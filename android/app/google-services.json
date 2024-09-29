@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "971341023478",
+    "project_id": "unihub-7590d",
+    "storage_bucket": "unihub-7590d.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:971341023478:android:4e6567cbd5e1358aee04d7",
+        "android_client_info": {
+          "package_name": "com.example.uni_hub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzfaNztwzK_gOEOUGsucyUxmXfbMgpz6E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
