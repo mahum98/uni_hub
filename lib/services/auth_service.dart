@@ -29,7 +29,7 @@ class AuthService {
       String message = '';
       if (e.code == 'user-not-found') {
         message = 'no user found';
-      }else if(e.code == 'wrong-passord'){
+      }else if(e.code == 'wrong-password'){
         message = 'Wrong password';
 
       }
