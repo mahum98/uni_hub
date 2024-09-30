@@ -18,6 +18,8 @@ class AuthService {
         email: email,
         password: password,
       );
+
+
       await Future.delayed(const Duration(seconds: 1));
       Navigator.pushReplacement(
           context,
