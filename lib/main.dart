@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:uni_hub/pages/login_page.dart';
+import 'package:uni_hub/authentication/login_page.dart';
+import 'package:uni_hub/authentication/start_page.dart';
+import 'package:uni_hub/services/auth_wrapper.dart';
+
+import 'package:uni_hub/themes/theme_data.dart';
+
+import 'authentication/login_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,11 +24,10 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
     debugShowCheckedModeBanner: false,
       title: 'University Hub',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      home: LoginPage(),
+      theme: lightMode, // Light theme
+      darkTheme: darkMode, // Dark theme
+      themeMode: ThemeMode.system,
+      home: const AuthWrapper(),
     );
   }
 }

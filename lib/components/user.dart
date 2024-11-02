@@ -1,0 +1,149 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:io';
+
+class User {
+  final String userID;
+  final String email;
+  final String username;
+  final String profilePicture;
+  final String userRole;
+  final int friendCount;
+  final String department;
+  final String about;
+
+
+  // Constructor
+  User({
+    required this.userID,
+    required this.email,
+    required this.username,
+    this.profilePicture = 'assets/avatar.png',
+    this.userRole = 'student',
+    this.friendCount = 0,
+    this.department='not specified',
+    this.about='hello there!'
+  });
+
+  // Factory method to create a User instance from Firestore document
+  factory User.fromFirestore(Map<String, dynamic> data) {
+    return User(
+      userID: data['userID'] ?? '',
+      email: data['email'] ?? '',
+      username: data['username'] ?? '',
+      profilePicture: data['profilePicture'] ?? 'assets/avatar.png',
+      userRole: data['userRole'] ?? 'student',
+      friendCount: data['friendCount'] ?? 0,
+      department: data['department'] ?? 'not specified',
+        about:data['about']?? 'hello there!',
+    );
+  }
+
+  // Method to convert User instance to Firestore data format
+  Map<String, dynamic> toFirestore() {
+    return {
+      'userID': userID,
+      'email': email,
+      'username': username,
+      'profilePicture': profilePicture,
+      'userRole': userRole,
+      'friendCount': friendCount,
+      'department': department,
+      'about':'about'
+    };
+  }
+}
+
+class UsersCollection {
+  final CollectionReference usersCollection = FirebaseFirestore.instance.collection('users');
+
+  // Checks if the email exists in usersCollection
+  Future<bool> isEmailInUsersCollection({required String email}) async {
+    QuerySnapshot querySnapshot = await usersCollection.where("email", isEqualTo: email).get();
+    return querySnapshot.docs.isNotEmpty;
+  }
+
+  // Checks if the username exists in usersCollection
+  Future<bool> isUsernameInUsersCollection({required String username}) async {
+    QuerySnapshot querySnapshot = await usersCollection.where("username", isEqualTo: username).get();
+    return querySnapshot.docs.isNotEmpty;
+  }
+
+  // Updates the user's profile picture in Firestore
+  Future<void> updateUserProfile(String userId, String profilePicture) async {
+    try {
+      await usersCollection.doc(userId).update({
+        "profilePicture": profilePicture,
+      });
+    } catch (e) {
+      print("Error updating user profile picture: $e");
+    }
+  }
+
+  // Uploads profile picture to Firebase Storage and returns the download URL
+  Future<String> uploadProfilePicture(File image) async {
+    try {
+      final storageRef = FirebaseStorage.instance.ref().child('profile_pics/${image.uri.pathSegments.last}');
+      final uploadTask = storageRef.putFile(image);
+      final snapshot = await uploadTask.whenComplete(() => null);
+      final downloadUrl = await snapshot.ref.getDownloadURL();
+      return downloadUrl;
+    } catch (e) {
+      print("Error uploading profile picture: $e");
+      rethrow;
+    }
+  }
+
+  // Searches for users by username
+  Future<List<Map<String, dynamic>>> searchByUsername(String query) async {
+    List<Map<String, dynamic>> users = [];
+    try {
+      var snapshot = await usersCollection
+          .where('username', isGreaterThanOrEqualTo: query)
+          .where('username', isLessThanOrEqualTo: query + '\uf8ff')
+          .get();
+
+      for (var doc in snapshot.docs) {
+        users.add({
+          'id': doc.id,
+          'username': doc['username'],
+          'email': doc['email'],
+          'userRole': doc['userRole'] ?? 'student',
+          'profilePicture': doc['profilePicture'] ?? 'assets/avatar.png',
+          'friendCount': doc['friendCount'] ?? 0,
+          'department':doc['department']?? 'not specified',
+          'about':doc['about']??'about',
+        });
+      }
+    } catch (e) {
+      print('Error fetching users: $e');
+    }
+    return users;
+  }
+
+  // Adds user information to Firestore
+  Future<void> addUserInfo({
+    required String userId,
+    required String userEmail,
+    required String userName,
+    required String userRole,
+    required String profilePicture,
+    required int friendCount,
+    required String department,
+    required String about,
+  }) async {
+    try {
+      await usersCollection.doc(userId).set({
+        "email": userEmail,
+        "username": userName,
+        "profilePicture": profilePicture,
+        "userRole": userRole,
+        "friendCount": friendCount,
+        "department": department,
+        "about": about,
+      });
+    } catch (e) {
+      print("Error adding user info: $e");
+    }
+  }
+}

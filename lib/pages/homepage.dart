@@ -1,11 +1,91 @@
-import 'package:uni_hub/services/auth_service.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uni_hub/pages/calendar_page.dart';
+import 'package:uni_hub/pages/feedpage.dart';
+import 'package:uni_hub/pages/search_page.dart';
+import 'package:uni_hub/pages/tasks_page.dart';
+import 'chats_page.dart';
 
-class Home extends StatelessWidget {
-  const Home({super.key});
+class Homepage extends StatefulWidget {
+  const Homepage({super.key});
+
+  @override
+  State<Homepage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<Homepage> {
+  int _selectedIndex = 0; // Default to FeedPage
+  String? userId;
+
+  @override
+  void initState() {
+    super.initState();
+    _getUserId();
+  }
+
+  // Fetch the current user's ID from Firebase Auth
+  void _getUserId() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      setState(() {
+        userId = user.uid;
+      });
+    }
+  }
+
+  // List of pages for navigation, passing userId if available
+  List<Widget> get _pages => [
+    FeedPage(),
+    SearchPage(),
+    CalendarPage(),
+    TasksPage(),
+    ChatsPage(),
+  ];
+
+  // Method to handle bottom nav bar tap
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold();
+    return Scaffold(
+        body: _pages[_selectedIndex],
+    bottomNavigationBar: ClipRRect(
+    borderRadius: const BorderRadius.only(
+    topLeft: Radius.circular(30.0),
+    topRight: Radius.circular(30.0),
+    ),// Display selected page
+      child:BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped, // Navigate to selected page
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            label: 'Search',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_month),
+            label: 'Calendar',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.task_alt_sharp),
+            label: 'Tasks',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.chat_bubble),
+            label: 'Chats',
+          ),
+        ],
+      ),
+    )
+    );
   }
 }

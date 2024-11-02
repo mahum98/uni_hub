@@ -1,10 +1,14 @@
 buildscript{
+    ext.kotlin_version = '1.8.22'
     repositories {
         google()
         jcenter()
     }
     dependencies{
         classpath 'com.google.gms:google-services:4.4.2'
+        classpath 'com.android.tools.build:gradle:8.2.0' // or latest compatible version
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.22"
+
     }
 }
 allprojects {
