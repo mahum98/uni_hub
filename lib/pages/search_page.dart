@@ -92,6 +92,7 @@ class _SearchPageState extends State<SearchPage> {
                             .of(context)
                             .colorScheme
                             .primary,
+                        elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('Today'),
@@ -106,6 +107,7 @@ class _SearchPageState extends State<SearchPage> {
                             .of(context)
                             .colorScheme
                             .primary,
+                        elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('Tomorrow'),
@@ -120,6 +122,7 @@ class _SearchPageState extends State<SearchPage> {
                             .of(context)
                             .colorScheme
                             .primary,
+                        elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('This week'),
@@ -134,6 +137,7 @@ class _SearchPageState extends State<SearchPage> {
                             .of(context)
                             .colorScheme
                             .primary,
+                        elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('Next week'),
@@ -149,6 +153,7 @@ class _SearchPageState extends State<SearchPage> {
                             .of(context)
                             .colorScheme
                             .primary,
+                        elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('This month'),

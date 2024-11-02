@@ -67,10 +67,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     return CustomScaffold(
       appBar: AppBar(
-        backgroundColor: Theme
-            .of(context)
-            .colorScheme
-            .secondary,
+        backgroundColor: Colors.purple,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -187,6 +184,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: Theme.of(context).extension<CustomColors>()!.secondaryContainerColor,
                     // Secondary color used here
                   borderRadius: BorderRadius.circular(12.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.5), // Shadow color with opacity
+                      spreadRadius: 1,                     // Spread radius
+                      blurRadius: 4,                        // Blur radius
+                      offset: Offset(0, 2),                 // Offset (horizontal, vertical)
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,6 +213,14 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   color:Theme.of(context).extension<CustomColors>()!.secondaryContainerColor, // Secondary color used here
                   borderRadius: BorderRadius.circular(12.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.5), // Shadow color with opacity
+                      spreadRadius: 1,                     // Spread radius
+                      blurRadius: 4,                        // Blur radius
+                      offset: Offset(0, 2),                 // Offset (horizontal, vertical)
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,6 +268,14 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   color: Theme.of(context).extension<CustomColors>()!.secondaryContainerColor, // Secondary color used here
                   borderRadius: BorderRadius.circular(12.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.5), // Shadow color with opacity
+                      spreadRadius: 1,                     // Spread radius
+                      blurRadius: 4,                        // Blur radius
+                      offset: Offset(0, 2),                 // Offset (horizontal, vertical)
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

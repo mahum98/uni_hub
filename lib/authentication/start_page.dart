@@ -16,6 +16,7 @@ class _StartPageState extends State<StartPage> {
   final String loginTop = "assets/Top2.png";
   final String circle = "assets/circle.png";
   final String bottomImage = "assets/cloud.png";
+  final String animation= "animations/1.json";
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +59,16 @@ class _StartPageState extends State<StartPage> {
                         SizedBox(
                             height:
                             constraints.maxHeight * 0.09), // Adjust height
+
                         Center(
-                          child: Lottie.network(
-                              'https://lottie.host/5d3f64d6-7835-4c64-85e6-bf087cdbf12d/a9rAt2ICyG.json'
-                          )
+                          child: Lottie.asset(
+                              //'https://lottie.host/5d3f64d6-7835-4c64-85e6-bf087cdbf12d/a9rAt2ICyG.json'
+                            animation,
+                            height: 300,
+                            reverse: true,
+                            repeat: true,
+                            fit: BoxFit.cover,
+                                                      )
                         ),
                         SizedBox(height: 10),
                         Center(

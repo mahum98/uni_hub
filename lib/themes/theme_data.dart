@@ -39,7 +39,7 @@ ThemeData lightMode = ThemeData(
     primary: Colors.deepPurple[300]!,
     secondary: Colors.purple[100]!,
     tertiary: Colors.purple[200]!,
-    surface: Colors.deepPurple,
+    surface: Colors.deepPurple[300]!,
     secondaryContainer: Colors.grey[200],
     background: Colors.white,
     onPrimary: Colors.white,
@@ -49,7 +49,7 @@ ThemeData lightMode = ThemeData(
   scaffoldBackgroundColor: Colors.white,
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.purple[300]!,
-    elevation: 0,
+    elevation: 5,
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
     backgroundColor: Colors.white,
