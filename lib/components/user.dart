@@ -12,18 +12,16 @@ class User {
   final String department;
   final String about;
 
-
   // Constructor
-  User({
-    required this.userID,
-    required this.email,
-    required this.username,
-    this.profilePicture = 'assets/avatar.png',
-    this.userRole = 'student',
-    this.friendCount = 0,
-    this.department='not specified',
-    this.about='hello there!'
-  });
+  User(
+      {required this.userID,
+      required this.email,
+      required this.username,
+      this.profilePicture = 'assets/avatar.png',
+      this.userRole = 'student',
+      this.friendCount = 0,
+      this.department = 'not specified',
+      this.about = 'hello there!'});
 
   // Factory method to create a User instance from Firestore document
   factory User.fromFirestore(Map<String, dynamic> data) {
@@ -35,7 +33,7 @@ class User {
       userRole: data['userRole'] ?? 'student',
       friendCount: data['friendCount'] ?? 0,
       department: data['department'] ?? 'not specified',
-        about:data['about']?? 'hello there!',
+      about: data['about'] ?? 'hello there!',
     );
   }
 
@@ -49,23 +47,26 @@ class User {
       'userRole': userRole,
       'friendCount': friendCount,
       'department': department,
-      'about':'about'
+      'about': 'about'
     };
   }
 }
 
 class UsersCollection {
-  final CollectionReference usersCollection = FirebaseFirestore.instance.collection('users');
+  final CollectionReference usersCollection =
+      FirebaseFirestore.instance.collection('users');
 
   // Checks if the email exists in usersCollection
   Future<bool> isEmailInUsersCollection({required String email}) async {
-    QuerySnapshot querySnapshot = await usersCollection.where("email", isEqualTo: email).get();
+    QuerySnapshot querySnapshot =
+        await usersCollection.where("email", isEqualTo: email).get();
     return querySnapshot.docs.isNotEmpty;
   }
 
   // Checks if the username exists in usersCollection
   Future<bool> isUsernameInUsersCollection({required String username}) async {
-    QuerySnapshot querySnapshot = await usersCollection.where("username", isEqualTo: username).get();
+    QuerySnapshot querySnapshot =
+        await usersCollection.where("username", isEqualTo: username).get();
     return querySnapshot.docs.isNotEmpty;
   }
 
@@ -83,7 +84,9 @@ class UsersCollection {
   // Uploads profile picture to Firebase Storage and returns the download URL
   Future<String> uploadProfilePicture(File image) async {
     try {
-      final storageRef = FirebaseStorage.instance.ref().child('profile_pics/${image.uri.pathSegments.last}');
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_pics/${image.uri.pathSegments.last}');
       final uploadTask = storageRef.putFile(image);
       final snapshot = await uploadTask.whenComplete(() => null);
       final downloadUrl = await snapshot.ref.getDownloadURL();
@@ -111,14 +114,30 @@ class UsersCollection {
           'userRole': doc['userRole'] ?? 'student',
           'profilePicture': doc['profilePicture'] ?? 'assets/avatar.png',
           'friendCount': doc['friendCount'] ?? 0,
-          'department':doc['department']?? 'not specified',
-          'about':doc['about']??'about',
+          'department': doc['department'] ?? 'not specified',
+          'about': doc['about'] ?? 'about',
         });
       }
     } catch (e) {
       print('Error fetching users: $e');
     }
     return users;
+  }
+
+  // Method to update about and department fields for a specific user
+  Future<void> updateUserAboutAndDepartment({
+    required String userId,
+    required String about,
+    required String department,
+  }) async {
+    try {
+      await usersCollection.doc(userId).update({
+        "about": about,
+        "department": department,
+      });
+    } catch (e) {
+      print("Error updating about and department: $e");
+    }
   }
 
   //add user to db

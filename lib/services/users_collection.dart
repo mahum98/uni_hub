@@ -67,6 +67,22 @@ class UsersCollection {
     }
     return users;
   }
+  // Updates the user's about and department fields in Firestore
+  Future<void> updateUserAboutAndDepartment({
+    required String userId,
+    required String about,
+    required String department,
+  }) async {
+    try {
+      await usersCollection.doc(userId).update({
+        "about": about,
+        "department": department,
+      });
+    } catch (e) {
+      print("Error updating about and department: $e");
+    }
+  }
+
 
   // Adds user information to Firestore
   Future<void> addUserInfo({

@@ -1,12 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
-
-import '../themes/theme_data.dart';
 
 class ProfilePage extends StatefulWidget {
   final String userId;
@@ -22,7 +19,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String username = '';
   String email = '';
   String department = '';
-  int groupsCount = 1; //example group count
+  int groupsCount = 1;
   int friendCount = 0;
   String about = '';
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -37,16 +34,14 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _getUserData() async {
     try {
       DocumentSnapshot userDoc =
-          await _firestore.collection('users').doc(widget.userId).get();
-      print("Fetched user document: ${userDoc.data()}");
-
+      await _firestore.collection('users').doc(widget.userId).get();
       if (userDoc.exists) {
         setState(() {
           username = userDoc.get('username') ?? 'Unknown';
           email = userDoc.get('email') ?? 'Unknown';
           department = userDoc.get('department') ?? 'Unknown';
           friendCount = userDoc.get('friendCount') ?? 0;
-          about = userDoc.get('about') ?? 'unknown';
+          about = userDoc.get('about') ?? 'Unknown';
         });
       } else {
         print("User document does not exist.");
@@ -70,18 +65,11 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _updateProfilePicture() async {
     if (selectedImage != null) {
       try {
-        // Step 1: Upload the picture and get the download URL
-        String downloadUrl =
-            await _userService.uploadProfilePicture(selectedImage!);
-
-        // Step 2: Update the user's profile picture URL in Firestore
+        String downloadUrl = await _userService.uploadProfilePicture(selectedImage!);
         await _userService.updateUserProfile(widget.userId, downloadUrl);
-
-        // Update the state to reflect the new profile picture
         setState(() {
           selectedImage = File(selectedImage!.path);
         });
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Profile picture updated successfully")),
         );
@@ -89,6 +77,65 @@ class _ProfilePageState extends State<ProfilePage> {
         print("Error updating profile picture: $e");
       }
     }
+  }
+
+  Future<void> _updateAboutAndDepartment(String newAbout, String newDepartment) async {
+    try {
+      await _userService.updateUserAboutAndDepartment(
+        userId: widget.userId,
+        about: newAbout,
+        department: newDepartment,
+      );
+      setState(() {
+        about = newAbout;
+        department = newDepartment;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Profile updated successfully")),
+      );
+    } catch (e) {
+      print("Error updating about and department: $e");
+    }
+  }
+
+  Future<void> _showEditDialog() async {
+    final TextEditingController aboutController = TextEditingController(text: about);
+    final TextEditingController departmentController = TextEditingController(text: department);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text("Edit Profile"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: aboutController,
+                decoration: InputDecoration(labelText: "About"),
+              ),
+              TextField(
+                controller: departmentController,
+                decoration: InputDecoration(labelText: "Department"),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () async {
+                await _updateAboutAndDepartment(aboutController.text, departmentController.text);
+                Navigator.of(context).pop();
+              },
+              child: Text("Save"),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -102,9 +149,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: Padding(
@@ -119,14 +164,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
-                      backgroundColor:
-                          Theme.of(context).colorScheme.onSecondary,
+                      backgroundColor: Theme.of(context).colorScheme.onSecondary,
                       child: CircleAvatar(
                         radius: MediaQuery.of(context).size.width * 0.195,
                         backgroundImage: selectedImage != null
                             ? FileImage(selectedImage!)
-                            : const AssetImage('assets/avatar.png')
-                                as ImageProvider,
+                            : const AssetImage('assets/avatar.png') as ImageProvider,
                       ),
                     ),
                     Positioned(
@@ -135,8 +178,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: CircleAvatar(
                           radius: 20,
                           backgroundColor: Colors.deepPurpleAccent[100],
-                          child: const Icon(Icons.edit,
-                              color: Colors.white, size: 16),
+                          child: const Icon(Icons.edit, color: Colors.white, size: 16),
                         ),
                       ),
                     ),
@@ -147,23 +189,11 @@ class _ProfilePageState extends State<ProfilePage> {
               Center(
                 child: Column(
                   children: [
-                    Text(
-                      username,
-                      style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[800]),
-                    ),
+                    Text(username, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.grey[800])),
                     const SizedBox(height: 4),
-                    Text(
-                      email,
-                      style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                    ),
+                    Text(email, style: TextStyle(fontSize: 16, color: Colors.grey[600])),
                     const SizedBox(height: 4),
-                    Text(
-                      'Department of $department',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                    ),
+                    Text('Department of $department', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
                   ],
                 ),
               ),
@@ -173,28 +203,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Column(
                     children: [
-                      Icon(Icons.group,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 30),
+                      Icon(Icons.group, color: Theme.of(context).colorScheme.primary, size: 30),
                       const SizedBox(height: 4),
-                      Text('$groupsCount Groups',
-                          style: const TextStyle(fontSize: 14)),
+                      Text('$groupsCount Groups', style: const TextStyle(fontSize: 14)),
                     ],
                   ),
                   Column(
                     children: [
-                      Icon(Icons.sentiment_satisfied,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 30),
+                      Icon(Icons.sentiment_satisfied, color: Theme.of(context).colorScheme.primary, size: 30),
                       const SizedBox(height: 4),
-                      Text('$friendCount Friends',
-                          style: const TextStyle(fontSize: 14)),
+                      Text('$friendCount Friends', style: const TextStyle(fontSize: 14)),
                     ],
                   ),
                 ],
               ),
               const SizedBox(height: 25),
-              // About Section
+              // About Section with Edit Button
               Container(
                 padding: const EdgeInsets.all(16.0),
                 decoration: BoxDecoration(
@@ -202,26 +226,27 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey
-                          .withOpacity(0.5), // Shadow color with opacity
-                      spreadRadius: 1, // Spread radius
-                      blurRadius: 4, // Blur radius
-                      offset: Offset(0, 2), // Offset (horizontal, vertical)
+                      color: Colors.grey.withOpacity(0.5),
+                      spreadRadius: 1,
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('About',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        )),
-                    SizedBox(height: 8),
-                    Text(
-                      about,
-                      style: TextStyle(fontSize: 16),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('About', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        SizedBox(height: 8),
+                        Text(about, style: TextStyle(fontSize: 16)),
+                      ],
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.edit, color: Colors.grey[600]),
+                      onPressed: _showEditDialog,
                     ),
                   ],
                 ),
@@ -245,44 +270,24 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Interests',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('Interests', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8.0,
                       children: [
                         Chip(
-                            label: Text('Sports',
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary))),
+                            label: Text('Sports', style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+                            backgroundColor: Theme.of(context).colorScheme.primary),
                         Chip(
-                            label: Text('Music',
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary))),
+                            label: Text('Music', style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+                            backgroundColor: Theme.of(context).colorScheme.primary),
                         Chip(
-                            label: Text('Photography',
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary))),
+                            label: Text('Photography', style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+                            backgroundColor: Theme.of(context).colorScheme.primary),
                         Chip(
-                            label: Text('Tech',
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary))),
-                      ].map((chip) {
-                        return Chip(
-                          label: chip.label,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primary,
-                        );
-                      }).toList(),
+                            label: Text('Tech', style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+                            backgroundColor: Theme.of(context).colorScheme.primary),
+                      ],
                     ),
                   ],
                 ),
@@ -306,16 +311,13 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Clubs',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('Clubs', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Tennis Club'),
                       subtitle: const Text('Sports Department'),
-                      trailing: Icon(Icons.shield_outlined,
-                          color: Theme.of(context).colorScheme.primary),
+                      trailing: Icon(Icons.shield_outlined, color: Theme.of(context).colorScheme.primary),
                     ),
                   ],
                 ),
@@ -327,4 +329,5 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
 }

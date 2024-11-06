@@ -46,7 +46,7 @@ class _LoginPageState extends State<LoginPage> {
             top: 100,
             right: 10,
             child: Opacity(
-              opacity: 0.7,
+              opacity: 0.6,
               child: Image.asset(
                 circle,
                 width: 300, // Dynamic width
