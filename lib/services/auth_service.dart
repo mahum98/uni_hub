@@ -35,6 +35,7 @@ class AuthService {
       // Step 3: Set default profile picture
       String defaultProfilePicture = 'assets/avatar.png';
       String defaultUserRole = 'student';
+      String defaultabout='hello there!';
 
       // Step 4: Save user info to Firestore with default profile picture
       String userId = userCredential.user!.uid;
@@ -43,6 +44,7 @@ class AuthService {
         userEmail: email,
         userName: username,
         profilePicture: defaultProfilePicture,
+        about: defaultabout,
         friendCount: 0,
         userRole: defaultUserRole,
       );
@@ -106,34 +108,3 @@ class AuthService {
     await _auth.signOut();
   }
 }
-
-
-
-// // Method to update the profile picture
-  // Future<void> updateProfilePicture({
-  //   required String userId,
-  //   required File newProfilePicture,
-  // }) async {
-  //   try {
-  //     // Step 1: Upload the new profile picture and get the download URL
-  //     print("Uploading new profile picture...");
-  //     String profilePictureUrl = await _usersCollection.uploadProfilePicture(newProfilePicture);
-  //     print("Profile picture uploaded.");
-  //
-  //     // Step 2: Update the Firestore user document with the new profile picture URL
-  //     print("Updating user profile picture in Firestore...");
-  //     await _usersCollection.updateUserProfile(userId, profilePictureUrl);
-  //     print("User profile picture updated in Firestore.");
-  //
-  //     Fluttertoast.showToast(
-  //       msg: 'Profile picture updated successfully!',
-  //       toastLength: Toast.LENGTH_SHORT,
-  //     );
-  //   } catch (e) {
-  //     print("Error updating profile picture: $e");
-  //     Fluttertoast.showToast(
-  //       msg: 'Failed to update profile picture',
-  //       toastLength: Toast.LENGTH_LONG,
-  //     );
-  //   }
-  // }

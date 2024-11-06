@@ -6,6 +6,8 @@ import 'package:uni_hub/authentication/signup_page.dart';
 import 'package:uni_hub/services/auth_service.dart';
 import 'package:uni_hub/pages/homepage.dart';
 
+import '../services/auth_wrapper.dart';
+
 class StartPage extends StatefulWidget {
   @override
   _StartPageState createState() => _StartPageState();
@@ -17,6 +19,17 @@ class _StartPageState extends State<StartPage> {
   final String circle = "assets/circle.png";
   final String bottomImage = "assets/cloud.png";
   final String animation= "animations/1.json";
+  @override
+  void initState() {
+    super.initState();
+    // Delay before navigating to AuthWrapper
+    Future.delayed(Duration(seconds: 5), () {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const AuthWrapper()),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,26 +92,6 @@ class _StartPageState extends State<StartPage> {
                               fontSize: 24,
                             ),
                           ),
-                        ),
-
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.surface, // Use the styleFrom method
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => LoginPage(), // Ensure LoginPage is defined
-                          ),
-                        );
-                      },// Provide a child widget for the button
-
-                    child: Text(
-                          "Continue",
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.onPrimary),
-                        ),
                         ),
                       ],
                     ),

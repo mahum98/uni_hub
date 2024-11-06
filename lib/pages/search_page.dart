@@ -67,7 +67,7 @@ class _SearchPageState extends State<SearchPage> {
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
                     ),
-                    fillColor: Colors.grey[200],
+                    fillColor: Theme.of(context).colorScheme.secondary,
                     filled: true,
                   ),
                   onChanged: (query) => _searchUsers(query),
@@ -80,18 +80,11 @@ class _SearchPageState extends State<SearchPage> {
                 Wrap(
                   spacing: 10.0,
                   runSpacing: 10.0,
-
                   children: [
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .onPrimary,
-                        backgroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
@@ -99,14 +92,8 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .onPrimary,
-                        backgroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
@@ -114,14 +101,8 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .onPrimary,
-                        backgroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
@@ -129,14 +110,8 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .onPrimary,
-                        backgroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
@@ -145,14 +120,8 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .onPrimary,
-                        backgroundColor: Theme
-                            .of(context)
-                            .colorScheme
-                            .primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
@@ -214,11 +183,11 @@ class _SearchPageState extends State<SearchPage> {
               right: 16.0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
+                  color: Theme.of(context).colorScheme.secondary,
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.2),
+                      color: Colors.deepPurple.withOpacity(0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -231,6 +200,7 @@ class _SearchPageState extends State<SearchPage> {
                   itemBuilder: (context, index) {
                     final user = _searchResults[index];
                     return ListTile(
+
                       leading: CircleAvatar(
                         backgroundImage: user['profilePicture'] != null
                             ? NetworkImage(user['profilePicture'])

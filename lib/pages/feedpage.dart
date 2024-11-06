@@ -56,7 +56,6 @@ class _FeedPageState extends State<FeedPage> {
   Widget build(BuildContext context) {
     return CustomScaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.secondary,
         elevation: 0,
         title: const Text(''),
         leading: IconButton(

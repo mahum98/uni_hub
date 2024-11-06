@@ -34,6 +34,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    return user == null ? StartPage() : Homepage();
+    return user == null ? LoginPage() : Homepage();
   }
 }

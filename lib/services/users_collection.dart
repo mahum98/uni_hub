@@ -56,6 +56,7 @@ class UsersCollection {
           'id': doc.id,
           'username': doc['username'],
           'email': doc['email'],
+          'about': doc['about'],
           'userRole': doc['userRole'] ?? 'student',
           'profilePicture': doc['profilePicture'] ?? 'assets/avatar.png',
           'friendCount': doc['friendCount'] ?? 0,
@@ -75,6 +76,7 @@ class UsersCollection {
     required String profilePicture,
     required String userRole,
     required int friendCount,
+    required String about,
   }) async {
     try {
       await usersCollection.doc(userId).set({
@@ -82,6 +84,7 @@ class UsersCollection {
         "username": userName,
         "profilePicture": profilePicture,
         "userRole": userRole,
+        "about":about,
         "friendCount": friendCount,
       });
     } catch (e) {

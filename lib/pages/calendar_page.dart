@@ -25,7 +25,11 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Calendar"),
+        title: Text("Calendar",
+        style: TextStyle(
+          fontWeight: FontWeight.bold
+        ),
+        ),
       ),
       body: Column(
         children: [
@@ -37,7 +41,7 @@ class _CalendarPageState extends State<CalendarPage> {
             onDaySelected: _onDaySelected,
             calendarStyle: CalendarStyle(
               selectedDecoration: BoxDecoration(
-                color: Colors.purple,
+                color: Theme.of(context).colorScheme.primary,
                 shape: BoxShape.circle,
               ),
               todayDecoration: BoxDecoration(
@@ -65,6 +69,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   margin: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                   child: ListTile(
                     leading: CircleAvatar(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       child: Text("A"), // Icon or initials for event category
                     ),
                     title: Text(event['title']),
@@ -80,7 +85,6 @@ class _CalendarPageState extends State<CalendarPage> {
       floatingActionButton: FloatingActionButton(
         onPressed: _addEvent,
         child: Icon(Icons.add),
-        backgroundColor: Colors.purple,
       ),
     );
   }

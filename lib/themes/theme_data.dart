@@ -1,95 +1,57 @@
 import 'package:flutter/material.dart';
 
-ThemeData darkMode = ThemeData(
-  colorScheme: ColorScheme.dark(
-    primary: Colors.purple[600]!,
-    secondary: Colors.purple[100]!,
-    tertiary: Colors.purple[200]!,
-    surface: Colors.grey[800]!,
-    secondaryContainer: Colors.grey[700],
-    background: Colors.black,
+final ThemeData darkMode = ThemeData(
+  colorScheme: const ColorScheme.dark().copyWith(
+    primary: Colors.deepPurple.shade200, // Light purple
+    secondary: Colors.grey.shade700,
+    tertiary: Colors.deepPurple.shade100,
+    surface: Colors.grey.shade900, // Dark grey surface
+    secondaryContainer: Colors.grey.shade700,
+    background: Colors.grey.shade900, // Dark grey background
     onPrimary: Colors.white,
     onSecondary: Colors.white,
     onSurface: Colors.white,
   ),
-  scaffoldBackgroundColor: Colors.black,
+  scaffoldBackgroundColor: Colors.grey.shade900, // Dark grey background
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.purple[600]!,
+    backgroundColor: Colors.deepPurple.shade200, // Light purple app bar
     elevation: 10,
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.black,
-    selectedItemColor: Colors.purple[600]!,
-    unselectedItemColor: Colors.grey,
+    backgroundColor: Colors.grey.shade700,
+    selectedItemColor: Colors.deepPurple.shade200,
+    unselectedItemColor: Colors.grey.shade500,
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
-    backgroundColor: Colors.purple[600]!,
+    backgroundColor: Colors.deepPurple.shade200,
     foregroundColor: Colors.white,
   ),
-  extensions: <ThemeExtension<dynamic>>[
-    CustomColors(
-      primaryContainerColor: Colors.orangeAccent[100]!,
-      secondaryContainerColor: Colors.grey[700]!,
-    ),
-  ],
 );
 
-ThemeData lightMode = ThemeData(
-  colorScheme: ColorScheme.light(
-    primary: Colors.deepPurple[300]!,
-    secondary: Colors.purple[100]!,
-    tertiary: Colors.purple[200]!,
-    surface: Colors.deepPurple[300]!,
-    secondaryContainer: Colors.grey[200],
-    background: Colors.white,
+final ThemeData lightMode = ThemeData(
+  colorScheme: const ColorScheme.light().copyWith(
+    primary: Colors.deepPurple.shade300, // Deep purple for light mode
+    secondary: Colors.deepPurple.shade50, // Light purple for secondary elements
+    tertiary: Colors.deepPurple.shade200,
+    surface: Colors.deepPurple.shade100, // Light purple surface
+    secondaryContainer: Colors.grey.shade200,
+    background: Colors.white, // White background
     onPrimary: Colors.white,
     onSecondary: Colors.black87,
     onSurface: Colors.black,
   ),
-  scaffoldBackgroundColor: Colors.white,
+  scaffoldBackgroundColor: Colors.white, // White background for light mode
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.purple[300]!,
+    backgroundColor: Colors.deepPurple.shade300, // Deep purple app bar
     elevation: 5,
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.white,
-    selectedItemColor: Colors.purple[300]!,
-    unselectedItemColor: Colors.grey,
+    backgroundColor: Colors.white, // Light purple background
+    selectedItemColor: Colors.deepPurple.shade300,
+    unselectedItemColor: Colors.grey.shade500,
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
-    backgroundColor: Colors.purple[300]!,
+    backgroundColor: Colors.deepPurple.shade300,
     foregroundColor: Colors.white,
   ),
-  extensions: <ThemeExtension<dynamic>>[
-    CustomColors(
-      primaryContainerColor: Colors.orange[100]!,
-      secondaryContainerColor: Colors.purple[50]!,
-    ),
-  ],
 );
-
-class CustomColors extends ThemeExtension<CustomColors> {
-  final Color primaryContainerColor;
-  final Color secondaryContainerColor;
-
-  CustomColors({required this.primaryContainerColor, required this.secondaryContainerColor});
-
-  @override
-  CustomColors copyWith({Color? primaryContainerColor, Color? secondaryContainerColor}) {
-    return CustomColors(
-      primaryContainerColor: primaryContainerColor ?? this.primaryContainerColor,
-      secondaryContainerColor: secondaryContainerColor ?? this.secondaryContainerColor,
-    );
-  }
-
-  @override
-  CustomColors lerp(ThemeExtension<CustomColors>? other, double t) {
-    if (other is! CustomColors) {
-      return this;
-    }
-    return CustomColors(
-      primaryContainerColor: Color.lerp(primaryContainerColor, other.primaryContainerColor, t)!,
-      secondaryContainerColor: Color.lerp(secondaryContainerColor, other.secondaryContainerColor, t)!,
-    );
-  }
-}

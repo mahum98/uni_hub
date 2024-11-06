@@ -94,7 +94,7 @@ class UsersCollection {
     }
   }
 
-  // Searches for users by username
+  //search user
   Future<List<Map<String, dynamic>>> searchByUsername(String query) async {
     List<Map<String, dynamic>> users = [];
     try {
@@ -121,7 +121,7 @@ class UsersCollection {
     return users;
   }
 
-  // Adds user information to Firestore
+  //add user to db
   Future<void> addUserInfo({
     required String userId,
     required String userEmail,
