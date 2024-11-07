@@ -16,6 +16,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   File? selectedImage;
+  String profilePicture = '';
   String username = '';
   String email = '';
   String department = '';
@@ -42,6 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
           department = userDoc.get('department') ?? 'Unknown';
           friendCount = userDoc.get('friendCount') ?? 0;
           about = userDoc.get('about') ?? 'Unknown';
+          profilePicture = userDoc.get('profilePicture') ?? 'assets/avatar.png';
         });
       } else {
         print("User document does not exist.");
@@ -65,11 +67,17 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _updateProfilePicture() async {
     if (selectedImage != null) {
       try {
+        // Upload image to Firebase Storage
         String downloadUrl = await _userService.uploadProfilePicture(selectedImage!);
+
+        // Update profile picture URL in Firestore
         await _userService.updateUserProfile(widget.userId, downloadUrl);
+
+        // Update state with the new profile picture URL
         setState(() {
-          selectedImage = File(selectedImage!.path);
+          profilePicture = downloadUrl;
         });
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Profile picture updated successfully")),
         );
@@ -329,5 +337,4 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
-
 }

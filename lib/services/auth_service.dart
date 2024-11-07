@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/homepage.dart';
-import 'package:uni_hub/services/users_collection.dart';
-import 'package:uni_hub/pages/homepage.dart';
+import 'package:uni_hub/components/user.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -35,7 +34,8 @@ class AuthService {
       // Step 3: Set default profile picture
       String defaultProfilePicture = 'assets/avatar.png';
       String defaultUserRole = 'student';
-      String defaultabout='hello there!';
+      String defaultDepartment = 'not specified';
+      String defaultAbout='hello there!';
 
       // Step 4: Save user info to Firestore with default profile picture
       String userId = userCredential.user!.uid;
@@ -43,8 +43,9 @@ class AuthService {
         userId: userId,
         userEmail: email,
         userName: username,
+        department: defaultDepartment,
         profilePicture: defaultProfilePicture,
-        about: defaultabout,
+        about: defaultAbout,
         friendCount: 0,
         userRole: defaultUserRole,
       );
