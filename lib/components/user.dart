@@ -12,7 +12,6 @@ class User {
   final String department;
   final String about;
 
-  // Constructor
   User(
       {required this.userID,
       required this.email,

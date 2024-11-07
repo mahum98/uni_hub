@@ -1,12 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/homepage.dart';
 import 'package:uni_hub/authentication/fields.dart';
-
 import '../components/user.dart';
 
 class SignUpPage extends StatefulWidget {
@@ -42,7 +38,7 @@ class _SignUpPageState extends State<SignUpPage> {
     // Check if the email has the allowed domain
     if (!isCuiEmail(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please use a "@cui.edu.pk" email to sign up.')),
+        SnackBar(content: Text('Please use a "@cui.com" email to sign up.')),
       );
       return;
     }

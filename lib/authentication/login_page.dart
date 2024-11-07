@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:uni_hub/authentication/fields.dart';
 import 'package:uni_hub/authentication/signup_page.dart';
 import 'package:uni_hub/services/auth_service.dart';
-import 'package:uni_hub/pages/homepage.dart';
 
 class LoginPage extends StatefulWidget {
   @override

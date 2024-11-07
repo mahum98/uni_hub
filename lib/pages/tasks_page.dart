@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-
 import '../themes/custom_scaffold.dart';
 
 class TasksPage extends StatelessWidget {

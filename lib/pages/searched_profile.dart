@@ -28,93 +28,83 @@ class _SearchedProfileState extends State<SearchedProfile> {
           .collection('users')
           .doc(widget.userId)
           .get();
-      if (userDoc.exists) {
-        return userDoc.data() as Map<String, dynamic>;
-      }
+      return userDoc.exists ? userDoc.data() as Map<String, dynamic> : null;
     } catch (e) {
       print("Error fetching user data: $e");
+      return null;
     }
-    return null;
   }
 
   Future<void> _checkFriendshipStatus() async {
-    try {
-      String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
-      if (currentUserId == null) {
-        throw Exception("No user is currently signed in.");
-      }
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
 
-      QuerySnapshot friendshipSnapshot = await FirebaseFirestore.instance
-          .collection('friendships')
-          .where('userId1', isEqualTo: currentUserId)
-          .where('userId2', isEqualTo: widget.userId)
-          .get();
+    final snapshot = await FirebaseFirestore.instance
+        .collection('friendships')
+        .where('userId1', isEqualTo: currentUserId)
+        .where('userId2', isEqualTo: widget.userId)
+        .get();
 
-      if (friendshipSnapshot.docs.isEmpty) {
-        friendshipSnapshot = await FirebaseFirestore.instance
-            .collection('friendships')
-            .where('userId1', isEqualTo: widget.userId)
-            .where('userId2', isEqualTo: currentUserId)
-            .get();
-      }
-
-      if (friendshipSnapshot.docs.isNotEmpty) {
-        String status = friendshipSnapshot.docs.first['status'];
-        setState(() {
-          _isRequested = status == 'pending';
-          _isFriend = status == 'accepted';
-        });
-      }
-    } catch (e) {
-      print("Error checking friendship status: $e");
+    if (snapshot.docs.isNotEmpty) {
+      final status = snapshot.docs.first['status'];
+      setState(() {
+        _isRequested = status == 'pending';
+        _isFriend = status == 'accepted';
+      });
     }
   }
 
   Future<void> _sendFriendRequest() async {
-    try {
-      String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
 
-      if (currentUserId == null) {
-        throw Exception("No user is currently signed in.");
-      }
+    // Fetch the current user's username
+    final currentUserDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUserId)
+        .get();
 
-      // Add friend request in friendships collection
-      await FirebaseFirestore.instance.collection('friendships').add({
+    final currentUsername = currentUserDoc.data()?['username'] ?? 'Someone';
+
+    // Add request in friendships and notifications collections
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final friendshipDocRef = FirebaseFirestore.instance.collection('friendships').doc();
+      final notificationDocRef = FirebaseFirestore.instance
+          .collection('user')
+          .doc(widget.userId)
+          .collection('notifications')
+          .doc();
+
+      // Set data for friendship request
+      transaction.set(friendshipDocRef, {
         'userId1': currentUserId,
         'userId2': widget.userId,
         'status': 'pending',
         'timestamp': Timestamp.now(),
       });
 
-      // Add notification in notifications collection
-      await FirebaseFirestore.instance.collection('notifications').add({
-        'userID': widget.userId,
-        'type': 'request',
-        'message': '$currentUserId has sent you a friend request.',
+      // Set data for notification with the username in the message
+      transaction.set(notificationDocRef, {
+        'type': 'friend_request',
+        'message': '$currentUsername has sent you a friend request.',
         'timestamp': Timestamp.now(),
         'isRead': false,
       });
+    });
 
-      setState(() {
-        _isRequested = true;
-      });
+    setState(() {
+      _isRequested = true;
+    });
 
-      Fluttertoast.showToast(
-        msg: 'Friend request sent!',
-        toastLength: Toast.LENGTH_SHORT,
-      );
-    } catch (e) {
-      print("Error sending friend request: $e");
-      Fluttertoast.showToast(
-        msg: 'Failed to send friend request',
-        toastLength: Toast.LENGTH_LONG,
-      );
-    }
+    Fluttertoast.showToast(
+      msg: 'Friend request sent!',
+      toastLength: Toast.LENGTH_SHORT,
+    );
   }
 
   Future<int> _getFriendsCount() async {
     try {
-      QuerySnapshot friendsSnapshot = await FirebaseFirestore.instance
+      QuerySnapshot friendsSnapshot1 = await FirebaseFirestore.instance
           .collection('friendships')
           .where('userId1', isEqualTo: widget.userId)
           .where('status', isEqualTo: 'accepted')
@@ -124,7 +114,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
           .where('userId2', isEqualTo: widget.userId)
           .where('status', isEqualTo: 'accepted')
           .get();
-      return friendsSnapshot.docs.length + friendsSnapshot2.docs.length;
+      return friendsSnapshot1.docs.length + friendsSnapshot2.docs.length;
     } catch (e) {
       print("Error fetching friends count: $e");
       return 0;
@@ -145,17 +135,12 @@ class _SearchedProfileState extends State<SearchedProfile> {
   }
 
   Map<String, String> _getUserDetails(Map<String, dynamic> userData) {
-    final String profilePictureUrl = userData['profilePicture'] ?? 'assets/avatar.png';
-    final String username = userData['username'] ?? 'Unknown User';
-    final String email = userData['email'] ?? 'No email provided';
-    final String department = userData['department'] ?? 'Unknown Department';
-    final String about = userData['about'] ?? 'No information available';
     return {
-      'profilePictureUrl': profilePictureUrl,
-      'username': username,
-      'email': email,
-      'department': department,
-      'about': about,
+      'profilePictureUrl': userData['profilePicture'] ?? 'assets/avatar.png',
+      'username': userData['username'] ?? 'Unknown User',
+      'email': userData['email'] ?? 'No email provided',
+      'department': userData['department'] ?? 'Unknown Department',
+      'about': userData['about'] ?? 'No information available',
     };
   }
 
@@ -164,7 +149,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        title: FutureBuilder<Map<String, dynamic>?> (
+        title: FutureBuilder<Map<String, dynamic>?>(
           future: _fetchUserData(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -174,21 +159,15 @@ class _SearchedProfileState extends State<SearchedProfile> {
               return const Text("User not found");
             }
             final userData = _getUserDetails(snapshot.data!);
-            final String username = userData['username']!;
-            return Text(
-              username,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            );
+            return Text(userData['username']!, style: const TextStyle(fontWeight: FontWeight.bold));
           },
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: FutureBuilder<Map<String, dynamic>?> (
+      body: FutureBuilder<Map<String, dynamic>?>(
         future: _fetchUserData(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -199,11 +178,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
           }
 
           final userData = _getUserDetails(snapshot.data!);
-          final String profilePictureUrl = userData['profilePictureUrl']!;
-          final String username = userData['username']!;
-          final String email = userData['email']!;
-          final String department = userData['department']!;
-          final String about = userData['about']!;
+          final profilePictureUrl = userData['profilePictureUrl']!;
+          final username = userData['username']!;
+          final email = userData['email']!;
+          final department = userData['department']!;
+          final about = userData['about']!;
 
           return Padding(
             padding: const EdgeInsets.all(16.0),
@@ -229,15 +208,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
                           style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.grey[800]),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          email,
-                          style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                        ),
+                        Text(email, style: TextStyle(fontSize: 16, color: Colors.grey[600])),
                         const SizedBox(height: 4),
-                        Text(
-                          'Department : $department',
-                          style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                        ),
+                        Text('Department : $department', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
                       ],
                     ),
                   ),
@@ -248,9 +221,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(child: CircularProgressIndicator());
                       }
-                      final friendsCount = snapshot.data ?? 0;
                       return Text(
-                        'Friends: $friendsCount',
+                        'Friends: ${snapshot.data ?? 0}',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       );
                     },
@@ -262,9 +234,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(child: CircularProgressIndicator());
                       }
-                      final groupsCount = snapshot.data ?? 0;
                       return Text(
-                        'Groups: $groupsCount',
+                        'Groups: ${snapshot.data ?? 0}',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       );
                     },
@@ -280,22 +251,16 @@ class _SearchedProfileState extends State<SearchedProfile> {
                           color: Colors.grey.withOpacity(0.5),
                           spreadRadius: 1,
                           blurRadius: 4,
-                          offset: Offset(0, 2),
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'About',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                        ),
+                        const Text('About', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
-                        Text(
-                          about,
-                          style: const TextStyle(fontSize: 16),
-                        ),
+                        Text(about, style: const TextStyle(fontSize: 16)),
                       ],
                     ),
                   ),
@@ -303,11 +268,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   if (!_isFriend)
                     ElevatedButton(
                       onPressed: _isRequested ? null : _sendFriendRequest,
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: _isRequested ? Colors.grey : Theme.of(context).colorScheme.primary,
-                      ),
-                      child: Text(_isRequested ? 'Friend Request Sent' : 'Add Friend'),
+                      child: Text(_isRequested ? 'Request Sent' : 'Send Friend Request'),
                     ),
                 ],
               ),

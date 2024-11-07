@@ -1,4 +1,3 @@
-// Helper class to represent a Friend
 class Friend {
   String username;
   String email;
@@ -8,7 +7,7 @@ class Friend {
     required this.email,
   });
 
-  // Convert Friend to a map for Firebase storage
+  // Convert friend to map
   Map<String, dynamic> toMap() {
     return {
       'username': username,

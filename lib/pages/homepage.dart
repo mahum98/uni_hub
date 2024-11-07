@@ -32,17 +32,13 @@ class _HomePageState extends State<Homepage> {
       });
     }
   }
-
-  // List of pages for navigation, passing userId if available
   List<Widget> get _pages => [
-    FeedPage(),
-    SearchPage(),
-    CalendarPage(),
-    TasksPage(),
-    ChatsPage(),
-  ];
-
-  // Method to handle bottom nav bar tap
+        FeedPage(),
+        SearchPage(),
+        CalendarPage(),
+        TasksPage(),
+        ChatsPage(),
+      ];
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
@@ -53,39 +49,38 @@ class _HomePageState extends State<Homepage> {
   Widget build(BuildContext context) {
     return Scaffold(
         body: _pages[_selectedIndex],
-    bottomNavigationBar: ClipRRect(
-    borderRadius: const BorderRadius.only(
-    topLeft: Radius.circular(30.0),
-    topRight: Radius.circular(30.0),
-    ),// Display selected page
-      child:BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped, // Navigate to selected page
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
+        bottomNavigationBar: ClipRRect(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(30.0),
+            topRight: Radius.circular(30.0),
+          ), // Display selected page
+          child: BottomNavigationBar(
+            currentIndex: _selectedIndex,
+            onTap: _onItemTapped, // Navigate to selected page
+            type: BottomNavigationBarType.fixed,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home),
+                label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.search),
+                label: 'Search',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.calendar_month),
+                label: 'Calendar',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.task_alt_sharp),
+                label: 'Tasks',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.chat_bubble),
+                label: 'Chats',
+              ),
+            ],
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            label: 'Search',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_month),
-            label: 'Calendar',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.task_alt_sharp),
-            label: 'Tasks',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.chat_bubble),
-            label: 'Chats',
-          ),
-        ],
-      ),
-    )
-    );
+        ));
   }
 }

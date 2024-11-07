@@ -21,12 +21,10 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String userId = _auth.currentUser!.uid;
+    final userId = _auth.currentUser!.uid;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notifications'),
-      ),
+      appBar: AppBar(title: const Text('Notifications')),
       body: StreamBuilder<QuerySnapshot>(
         stream: _firestore
             .collection('user')
@@ -35,31 +33,28 @@ class NotificationsPage extends StatelessWidget {
             .orderBy('timestamp', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final notifications = snapshot.data!.docs;
+          if (!snapshot.hasData) return const CircularProgressIndicator();
 
           return ListView.builder(
-            itemCount: notifications.length,
+            itemCount: snapshot.data!.docs.length,
             itemBuilder: (context, index) {
-              var notificationData = notifications[index];
-              String notificationId = notificationData.id;
-              String notificationType = notificationData['notificationType'];
-              DateTime timestamp =
-              (notificationData['timestamp'] as Timestamp).toDate();
+              final notification = snapshot.data!.docs[index];
+              final message = notification['message'];
+              final timestamp =
+                  (notification['timestamp'] as Timestamp).toDate();
 
               return ListTile(
-                title: Text(notificationType),
+                title: Text(message),
                 subtitle: Text('Received on ${timestamp.toLocal()}'),
                 trailing: IconButton(
-                  icon: Icon(Icons.check),
+                  icon: const Icon(Icons.check),
                   onPressed: () async {
-                    await updateNotificationStatus(notificationId);
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('Notification marked as read'),
-                    ));
+                    await _firestore
+                        .collection('user')
+                        .doc(userId)
+                        .collection('notifications')
+                        .doc(notification.id)
+                        .update({'status': 'read'});
                   },
                 ),
               );
