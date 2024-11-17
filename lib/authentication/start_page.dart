@@ -1,11 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'package:uni_hub/authentication/fields.dart';
-import 'package:uni_hub/authentication/login_page.dart';
-import 'package:uni_hub/authentication/signup_page.dart';
-import 'package:uni_hub/services/auth_service.dart';
-import 'package:uni_hub/pages/homepage.dart';
-
 import '../services/auth_wrapper.dart';
 
 class StartPage extends StatefulWidget {

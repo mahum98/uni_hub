@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/authentication/login_page.dart';
-import 'package:uni_hub/authentication/start_page.dart';
 import 'package:uni_hub/pages/homepage.dart';
 
 class AuthWrapper extends StatefulWidget {

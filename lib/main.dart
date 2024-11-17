@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:uni_hub/themes/theme_data.dart';
-
 import 'authentication/start_page.dart';
 
 Future<void> main() async {

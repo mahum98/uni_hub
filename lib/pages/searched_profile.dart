@@ -13,61 +13,61 @@ _SearchedProfileState createState() => _SearchedProfileState();
 }
 
 class _SearchedProfileState extends State<SearchedProfile> {
-bool _isRequested = false;
-bool _isFriend = false;
+  bool _isRequested = false;
+  bool _isFriend = false;
 
-@override
-void initState() {
-super.initState();
-_checkFriendshipStatus();
-}
+  @override
+  void initState() {
+    super.initState();
+    _checkFriendshipStatus();
+  }
 
-/// Fetch user data from Firestore
-Future<Map<String, dynamic>> _fetchUserData() async {
-try {
-DocumentSnapshot userDoc = await FirebaseFirestore.instance
-    .collection('users')
-    .doc(widget.userId)
-    .get();
+  /// Fetch user data from Firestore
+  Future<Map<String, dynamic>> _fetchUserData() async {
+    try {
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userId)
+          .get();
 
-if (!userDoc.exists) throw Exception('User not found');
+      if (!userDoc.exists) throw Exception('User not found');
 
-final userData = userDoc.data() as Map<String, dynamic>;
-return {
-'profilePicture': userData['profilePicture'] ?? 'assets/avatar.png',
-'username': userData['username'] ?? 'Unknown User',
-'email': userData['email'] ?? 'No email provided',
-'department': userData['department'] ?? 'Unknown Department',
-'interests': userData['interests'] is List
-? userData['interests'].cast<String>()
-    : [],
-'about': userData['about'] ?? 'No information available',
-};
-} catch (e) {
-print("Error fetching user data: $e");
-throw e;
-}
-}
+      final userData = userDoc.data() as Map<String, dynamic>;
+      return {
+        'profilePicture': userData['profilePicture'] ?? 'assets/avatar.png',
+        'username': userData['username'] ?? 'Unknown User',
+        'email': userData['email'] ?? 'No email provided',
+        'department': userData['department'] ?? 'Unknown Department',
+        'interests': userData['interests'] is List
+            ? userData['interests'].cast<String>()
+            : [],
+        'about': userData['about'] ?? 'No information available',
+      };
+    } catch (e) {
+      print("Error fetching user data: $e");
+      throw e;
+    }
+  }
 
-/// Check friendship status between current user and this profile
-Future<void> _checkFriendshipStatus() async {
-final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-if (currentUserId == null) return;
+  /// Check friendship status between current user and this profile
+  Future<void> _checkFriendshipStatus() async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
 
-final snapshot = await FirebaseFirestore.instance
-    .collection('friendships')
-    .where('userId1', whereIn: [currentUserId, widget.userId])
-    .where('userId2', whereIn: [currentUserId, widget.userId])
-    .get();
+    final snapshot = await FirebaseFirestore.instance
+        .collection('friendships')
+        .where('userId1', whereIn: [currentUserId, widget.userId])
+        .where('userId2', whereIn: [currentUserId, widget.userId])
+        .get();
 
-if (snapshot.docs.isNotEmpty) {
-final status = snapshot.docs.first['status'];
-setState(() {
-_isRequested = status == 'pending';
-_isFriend = status == 'accepted';
-});
-}
-}
+    if (snapshot.docs.isNotEmpty) {
+      final status = snapshot.docs.first['status'];
+      setState(() {
+        _isRequested = status == 'pending';
+        _isFriend = status == 'accepted';
+      });
+    }
+  }
 
 /// Send a friend request
 Future<void> _sendFriendRequest() async {
@@ -124,28 +124,75 @@ backgroundColor: Colors.red,
 }
 }
 
-/// Get friends count for the user
-Future<int> _getFriendsCount() async {
-try {
-QuerySnapshot friendsSnapshot1 = await FirebaseFirestore.instance
-    .collection('friendships')
-    .where('userId1', isEqualTo: widget.userId)
-    .where('status', isEqualTo: 'accepted')
-    .get();
+  /// Get friends count for the user
+  Future<int> _getFriendsCount() async {
+    try {
+      QuerySnapshot friendsSnapshot1 = await FirebaseFirestore.instance
+          .collection('friendships')
+          .where('userId1', isEqualTo: widget.userId)
+          .where('status', isEqualTo: 'accepted')
+          .get();
 
-QuerySnapshot friendsSnapshot2 = await FirebaseFirestore.instance
-    .collection('friendships')
-    .where('userId2', isEqualTo: widget.userId)
-    .where('status', isEqualTo: 'accepted')
-    .get();
+      QuerySnapshot friendsSnapshot2 = await FirebaseFirestore.instance
+          .collection('friendships')
+          .where('userId2', isEqualTo: widget.userId)
+          .where('status', isEqualTo: 'accepted')
+          .get();
 
-return friendsSnapshot1.docs.length + friendsSnapshot2.docs.length;
-} catch (e) {
-print("Error fetching friends count: $e");
-return 0;
-}
-}
+      return friendsSnapshot1.docs.length + friendsSnapshot2.docs.length;
+    } catch (e) {
+      print("Error fetching friends count: $e");
+      return 0;
+    }
+  }
 
+  /// Get groups count for the user
+  Future<int> _getGroupsCount() async {
+    try {
+      QuerySnapshot groupsSnapshot = await FirebaseFirestore.instance
+          .collection('groups')
+          .where('members', arrayContains: widget.userId)
+          .get();
+
+      return groupsSnapshot.docs.length;
+    } catch (e) {
+      print("Error fetching groups count: $e");
+      return 0;
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+      appBar: AppBar(
+        elevation: 0,
+        title: FutureBuilder<Map<String, dynamic>>(
+          future: _fetchUserData(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const CircularProgressIndicator();
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return const Text("User not found");
+            }
+            return Text(snapshot.data!['username'],
+                style: const TextStyle(fontWeight: FontWeight.bold));
+          },
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _fetchUserData(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const Center(child: Text("User not found"));
+          }
 /// Get groups count for the user
 Future<int> _getGroupsCount() async {
 try {

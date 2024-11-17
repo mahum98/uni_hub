@@ -1,6 +1,3 @@
-
-
-// Helper class to represent a FriendRequest
 class FriendRequest {
   String senderID;
   String senderUsername;

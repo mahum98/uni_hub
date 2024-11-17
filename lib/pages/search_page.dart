@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
-
 import '../components/user.dart';
 import '../services/auth_service.dart';
 import '../themes/custom_scaffold.dart';
@@ -90,15 +89,15 @@ class _SearchPageState extends State<SearchPage> {
                       onPressed: () {},
                       child: const Text('Today'),
                     ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('Tomorrow'),
-                    ),
+                    // ElevatedButton(
+                    //   style: ElevatedButton.styleFrom(
+                    //     foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    //     backgroundColor: Theme.of(context).colorScheme.primary,
+                    //     elevation: 5.0,
+                    //   ),
+                    //   onPressed: () {},
+                    //   child: const Text('Tomorrow'),
+                    // ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -108,16 +107,16 @@ class _SearchPageState extends State<SearchPage> {
                       onPressed: () {},
                       child: const Text('This week'),
                     ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('Next week'),
-
-                    ),
+                    // ElevatedButton(
+                    //   style: ElevatedButton.styleFrom(
+                    //     foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    //     backgroundColor: Theme.of(context).colorScheme.primary,
+                    //     elevation: 5.0,
+                    //   ),
+                    //   onPressed: () {},
+                    //   child: const Text('Next week'),
+                    //
+                    // ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.onPrimary,
