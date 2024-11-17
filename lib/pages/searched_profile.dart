@@ -54,18 +54,23 @@ class _SearchedProfileState extends State<SearchedProfile> {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     if (currentUserId == null) return;
 
-    final snapshot = await FirebaseFirestore.instance
-        .collection('friendships')
-        .where('userId1', whereIn: [currentUserId, widget.userId])
-        .where('userId2', whereIn: [currentUserId, widget.userId])
-        .get();
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('friendships')
+          .where('userId1', isEqualTo: widget.userId) // Request sent by this profile
+          .where('userId2', isEqualTo: currentUserId) // Current user is the recipient
+          .get();
 
-    if (snapshot.docs.isNotEmpty) {
-      final status = snapshot.docs.first['status'];
-      setState(() {
-        _isRequested = status == 'pending';
-        _isFriend = status == 'accepted';
-      });
+      if (snapshot.docs.isNotEmpty) {
+        final status = snapshot.docs.first['status'];
+        print('Friendship status: $status');
+        setState(() {
+          _isRequested = status == 'pending'; // Pending friend request
+          _isFriend = status == 'accepted';  // Already friends
+        });
+      }
+    } catch (e) {
+      print('Error checking friendship status: $e');
     }
   }
   /// Send a friend request
@@ -133,6 +138,48 @@ class _SearchedProfileState extends State<SearchedProfile> {
       print("Error sending friend request: $e");
       Fluttertoast.showToast(
         msg: 'Failed to send friend request. Please try again later.',
+        toastLength: Toast.LENGTH_SHORT,
+        backgroundColor: Colors.red,
+      );
+    }
+  }
+  Future<void> _acceptFriendRequest() async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    try {
+      // Find the friendship document
+      final snapshot = await FirebaseFirestore.instance
+          .collection('friendships')
+          .where('userId1', isEqualTo: widget.userId) // Sender of request
+          .where('userId2', isEqualTo: currentUserId) // Recipient of request
+          .get();
+
+      if (snapshot.docs.isNotEmpty) {
+        final docId = snapshot.docs.first.id;
+
+        // Update the status to 'accepted'
+        await FirebaseFirestore.instance
+            .collection('friendships')
+            .doc(docId)
+            .update({'status': 'accepted'});
+
+        setState(() {
+          _isFriend = true;
+          _isRequested = false;
+        });
+
+        Fluttertoast.showToast(
+          msg: 'Friend request accepted!',
+          toastLength: Toast.LENGTH_SHORT,
+        );
+      } else {
+        print('No pending friend request found.');
+      }
+    } catch (e) {
+      print('Error accepting friend request: $e');
+      Fluttertoast.showToast(
+        msg: 'Failed to accept the friend request.',
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Colors.red,
       );
@@ -337,12 +384,13 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   // Friend Request Button
                   if (!_isFriend && widget.userId != currentUserId)
                     ElevatedButton(
-                      onPressed:
-                          (widget.userId == currentUserId || _isRequested)
-                              ? null
-                              : _sendFriendRequest,
+                      onPressed: _isRequested
+                          ? (_isFriend ? null : _acceptFriendRequest) // Accept Request if pending
+                          : _sendFriendRequest, // Send Friend Request otherwise
                       child: Text(
-                        _isRequested ? 'Request Sent' : 'Send Friend Request',
+                        _isRequested
+                            ? (_isFriend ? 'You are friends' : 'Accept Friend Request')
+                            : 'Send Friend Request',
                       ),
                     ),
                 ],
