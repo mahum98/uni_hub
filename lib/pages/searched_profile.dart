@@ -68,56 +68,71 @@ class _SearchedProfileState extends State<SearchedProfile> {
       });
     }
   }
-
   /// Send a friend request
   Future<void> _sendFriendRequest() async {
+    // Get the current user's ID
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     if (currentUserId == null) return;
 
     try {
-      // Fetch current user's username
+      // Fetch the current user's username from the 'users' collection
       final currentUserDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(currentUserId)
           .get();
-      final currentUsername = currentUserDoc.data()?['username'] ?? 'Someone';
 
-      // Use a transaction to ensure atomicity
+      // Ensure the document exists and fetch the username
+      if (!currentUserDoc.exists) {
+        Fluttertoast.showToast(
+          msg: 'Failed to find your profile. Please try again.',
+          toastLength: Toast.LENGTH_SHORT,
+          backgroundColor: Colors.red,
+        );
+        return;
+      }
+
+      // Get the username field from the document
+      final currentUsername = currentUserDoc.data()?['username'] ?? 'Unknown User';
+
+      print('Fetched username: $currentUsername'); // Debugging log
+
+      // Use a Firestore transaction to ensure both operations are atomic
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        // Add request to the friendships collection
-        final friendshipDocRef =
-        FirebaseFirestore.instance.collection('friendships').doc();
+        // Add the friend request to the friendships collection
+        final friendshipDocRef = FirebaseFirestore.instance.collection('friendships').doc();
         transaction.set(friendshipDocRef, {
-          'userId1': currentUserId,
-          'userId2': widget.userId,
-          'status': 'pending',
-          'timestamp': Timestamp.now(),
+          'userId1': currentUserId, // Current user ID (sender)
+          'userId2': widget.userId, // Recipient user ID
+          'status': 'pending', // Request status
+          'timestamp': Timestamp.now(), // Request creation time
         });
 
-        // Add notification to the separate notifications collection
-        final notificationDocRef =
-        FirebaseFirestore.instance.collection('notifications').doc();
+        // Add the notification to the notifications collection
+        final notificationDocRef = FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, {
-          'userId': widget.userId,
-          'type': 'friend_request',
-          'message': '$currentUsername has sent you a friend request.',
-          'timestamp': Timestamp.now(),
-          'isRead': false,
+          'userId': widget.userId, // Recipient user ID
+          'type': 'friend_request', // Notification type
+          'message': '$currentUsername has sent you a friend request.', // Include username
+          'timestamp': Timestamp.now(), // Notification creation time
+          'isRead': false, // Mark as unread
         });
       });
 
+      // Update local state to reflect the friend request has been sent
       setState(() {
         _isRequested = true;
       });
 
+      // Show success toast
       Fluttertoast.showToast(
         msg: 'Friend request sent!',
         toastLength: Toast.LENGTH_SHORT,
       );
     } catch (e) {
+      // Log and handle errors
       print("Error sending friend request: $e");
       Fluttertoast.showToast(
-        msg: 'Failed to send friend request.',
+        msg: 'Failed to send friend request. Please try again later.',
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Colors.red,
       );
