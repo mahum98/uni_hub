@@ -320,18 +320,14 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     ),
                   const SizedBox(height: 20),
                   // Friend Request Button
-                  if (!_isFriend)
+                  if (!_isFriend && widget.userId != currentUserId)
                     ElevatedButton(
                       onPressed:
                           (widget.userId == currentUserId || _isRequested)
                               ? null
                               : _sendFriendRequest,
                       child: Text(
-                        widget.userId == currentUserId
-                            ? 'Cannot Add Yourself'
-                            : _isRequested
-                                ? 'Request Sent'
-                                : 'Send Friend Request',
+                        _isRequested ? 'Request Sent' : 'Send Friend Request',
                       ),
                     ),
                 ],

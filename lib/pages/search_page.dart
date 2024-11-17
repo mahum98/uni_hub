@@ -18,7 +18,6 @@ class _SearchPageState extends State<SearchPage> {
   bool _showDropdown = false;
   final AuthService _authService = AuthService();
 
-
   Future<void> _searchUsers(String query) async {
     if (query.isEmpty) {
       setState(() {
@@ -30,7 +29,7 @@ class _SearchPageState extends State<SearchPage> {
 
     print("Searching for users with query: $query");
     List<Map<String, dynamic>> results =
-    await _usersCollection.searchByUsername(query);
+        await _usersCollection.searchByUsername(query);
     print("Search results: $results");
 
     setState(() {
@@ -70,7 +69,8 @@ class _SearchPageState extends State<SearchPage> {
                     filled: true,
                   ),
                   onChanged: (query) => _searchUsers(query),
-                ), const SizedBox(height: 10),
+                ),
+                const SizedBox(height: 10),
                 const Text(
                   'Find by filter',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -82,7 +82,8 @@ class _SearchPageState extends State<SearchPage> {
                   children: [
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onPrimary,
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
@@ -100,7 +101,8 @@ class _SearchPageState extends State<SearchPage> {
                     // ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onPrimary,
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
@@ -119,7 +121,8 @@ class _SearchPageState extends State<SearchPage> {
                     // ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onPrimary,
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 5.0,
                       ),
@@ -174,7 +177,8 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 100),
               ],
             ),
-          ), if (_showDropdown)
+          ),
+          if (_showDropdown)
             Positioned(
               top: 75.0,
               // Adjust based on where you want the dropdown to appear
@@ -199,13 +203,12 @@ class _SearchPageState extends State<SearchPage> {
                   itemBuilder: (context, index) {
                     final user = _searchResults[index];
                     return ListTile(
-
                       leading: CircleAvatar(
                         backgroundImage: user['profilePicture'] != null
                             ? NetworkImage(user['profilePicture'])
                             : const AssetImage(
-                          'assets/avatar.png',
-                        ) as ImageProvider,
+                                'assets/avatar.png',
+                              ) as ImageProvider,
                       ),
                       title: Text(user['username']),
                       trailing: const Icon(Icons.arrow_forward),
@@ -235,7 +238,9 @@ class _SearchPageState extends State<SearchPage> {
       ),
     );
   }
-}class CategoryCard extends StatelessWidget {
+}
+
+class CategoryCard extends StatelessWidget {
   final String label;
   final String imagePath;
   final VoidCallback onTap;
@@ -247,7 +252,6 @@ class _SearchPageState extends State<SearchPage> {
     required this.onTap,
   }) : super(key: key);
 
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -256,7 +260,6 @@ class _SearchPageState extends State<SearchPage> {
         width: 150,
         height: 150,
         margin: const EdgeInsets.symmetric(horizontal: 8.0),
-
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.0),
           color: Colors.pink[100],
