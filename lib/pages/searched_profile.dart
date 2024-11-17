@@ -56,9 +56,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
     final snapshot = await FirebaseFirestore.instance
         .collection('friendships')
-        .where('userId1', whereIn: [currentUserId, widget.userId])
-        .where('userId2', whereIn: [currentUserId, widget.userId])
-        .get();
+        .where('userId1', whereIn: [currentUserId, widget.userId]).where(
+            'userId2',
+            whereIn: [currentUserId, widget.userId]).get();
 
     if (snapshot.docs.isNotEmpty) {
       final status = snapshot.docs.first['status'];
@@ -84,9 +84,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
       // Use a transaction to ensure atomicity
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-
         final friendshipDocRef =
-        FirebaseFirestore.instance.collection('friendships').doc();
+            FirebaseFirestore.instance.collection('friendships').doc();
         final notificationDocRef = FirebaseFirestore.instance
             .collection('user')
             .doc(widget.userId)
@@ -164,9 +163,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
       return 0;
     }
   }
+
   @override
   Widget build(BuildContext context) {
-
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
@@ -207,16 +207,13 @@ class _SearchedProfileState extends State<SearchedProfile> {
                 children: [
                   Center(
                     child: CircleAvatar(
-                      radius: MediaQuery
-                          .of(context)
-                          .size
-                          .width * 0.20,
+                      radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundImage: (userData['profilePicture']
-                          .toString()
-                          .startsWith('http'))
+                              .toString()
+                              .startsWith('http'))
                           ? NetworkImage(userData['profilePicture'])
-                          : const AssetImage(
-                          'assets/avatar.png') as ImageProvider,
+                          : const AssetImage('assets/avatar.png')
+                              as ImageProvider,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -256,10 +253,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
-                        color: Theme
-                            .of(context)
-                            .colorScheme
-                            .secondary,
+                        color: Theme.of(context).colorScheme.secondary,
                         borderRadius: BorderRadius.circular(12.0),
                         boxShadow: [
                           BoxShadow(
@@ -293,10 +287,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
-                        color: Theme
-                            .of(context)
-                            .colorScheme
-                            .secondary,
+                        color: Theme.of(context).colorScheme.secondary,
                         borderRadius: BorderRadius.circular(12.0),
                         boxShadow: [
                           BoxShadow(
@@ -319,8 +310,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                           Wrap(
                             spacing: 8.0,
                             runSpacing: 4.0,
-                            children: userData['interests'].map<Widget>((
-                                interest) {
+                            children:
+                                userData['interests'].map<Widget>((interest) {
                               return Chip(
                                 label: Text(
                                   interest,
@@ -336,10 +327,17 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   // Friend Request Button
                   if (!_isFriend)
                     ElevatedButton(
-                      onPressed: _isRequested ? null : _sendFriendRequest,
-                      child: Text(_isRequested
-                          ? 'Request Sent'
-                          : 'Send Friend Request'),
+                      onPressed:
+                          (widget.userId == currentUserId || _isRequested)
+                              ? null
+                              : _sendFriendRequest,
+                      child: Text(
+                        widget.userId == currentUserId
+                            ? 'Cannot Add Yourself'
+                            : _isRequested
+                                ? 'Request Sent'
+                                : 'Send Friend Request',
+                      ),
                     ),
                 ],
               ),
