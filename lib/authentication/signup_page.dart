@@ -18,6 +18,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final String signinTop = "assets/login_top.png";
   final String pink_circle = "assets/pink_circle.png";
   final String bottomImage = "assets/cloud.png";
+
   // Function to check the domain of the email
   bool isCuiEmail(String email) {
     return email.endsWith('@cui.com');
@@ -57,7 +58,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
       // Attempt to create a new user
       UserCredential userCredential =
-      await _auth.createUserWithEmailAndPassword(
+          await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
@@ -76,13 +77,15 @@ class _SignUpPageState extends State<SignUpPage> {
         friendCount: 0,
         department: 'not specified',
         about: 'hello there',
+        interests: [],
       );
 
       // Show success toast and navigate to HomePage
-      Fluttertoast.showToast(msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
+      Fluttertoast.showToast(
+          msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
       await Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => Homepage()),
-            (Route<dynamic> route) => false,
+        (Route<dynamic> route) => false,
       );
     } on FirebaseAuthException catch (e) {
       String message = '';

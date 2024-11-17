@@ -16,7 +16,8 @@ class AuthService {
   }) async {
     try {
       // Step 1: Check if the username already exists
-      bool isUsernameTaken = await _usersCollection.isUsernameInUsersCollection(username: username);
+      bool isUsernameTaken = await _usersCollection.isUsernameInUsersCollection(
+          username: username);
       if (isUsernameTaken) {
         Fluttertoast.showToast(
           msg: 'Username already taken, please choose another one.',
@@ -26,7 +27,8 @@ class AuthService {
       }
 
       // Step 2: Create a new user with Firebase Authentication
-      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+      UserCredential userCredential =
+          await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
@@ -35,7 +37,7 @@ class AuthService {
       String defaultProfilePicture = 'assets/avatar.png';
       String defaultUserRole = 'student';
       String defaultDepartment = 'not specified';
-      String defaultAbout='hello there!';
+      String defaultAbout = 'hello there!';
 
       // Step 4: Save user info to Firestore with default profile picture
       String userId = userCredential.user!.uid;
@@ -48,13 +50,15 @@ class AuthService {
         about: defaultAbout,
         friendCount: 0,
         userRole: defaultUserRole,
+        interests: [],
       );
 
       // Step 5: Show success toast and navigate to HomePage
-      Fluttertoast.showToast(msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
+      Fluttertoast.showToast(
+          msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => Homepage()),
-            (Route<dynamic> route) => false,
+        (Route<dynamic> route) => false,
       );
     } on FirebaseAuthException catch (e) {
       String message = e.code == 'email-already-in-use'
@@ -62,7 +66,8 @@ class AuthService {
           : 'An error occurred';
       Fluttertoast.showToast(msg: message, toastLength: Toast.LENGTH_LONG);
     } catch (e) {
-      Fluttertoast.showToast(msg: 'An unexpected error occurred', toastLength: Toast.LENGTH_LONG);
+      Fluttertoast.showToast(
+          msg: 'An unexpected error occurred', toastLength: Toast.LENGTH_LONG);
     }
   }
 
@@ -101,7 +106,8 @@ class AuthService {
         fontSize: 14.0,
       );
     } catch (e) {
-      Fluttertoast.showToast(msg: 'An unexpected error occurred', toastLength: Toast.LENGTH_LONG);
+      Fluttertoast.showToast(
+          msg: 'An unexpected error occurred', toastLength: Toast.LENGTH_LONG);
     }
   }
 

@@ -11,16 +11,19 @@ class User {
   final int friendCount;
   final String department;
   final String about;
+  List interests;
 
-  User(
-      {required this.userID,
-      required this.email,
-      required this.username,
-      this.profilePicture = 'assets/avatar.png',
-      this.userRole = 'student',
-      this.friendCount = 0,
-      this.department = 'not specified',
-      this.about = 'hello there!'});
+  User({
+    required this.userID,
+    required this.email,
+    required this.username,
+    this.profilePicture = 'assets/avatar.png',
+    this.userRole = 'student',
+    this.friendCount = 0,
+    this.department = 'not specified',
+    this.about = 'hello there!',
+    required this.interests,
+  });
 
   // Factory method to create a User instance from Firestore document
   factory User.fromFirestore(Map<String, dynamic> data) {
@@ -33,6 +36,7 @@ class User {
       friendCount: data['friendCount'] ?? 0,
       department: data['department'] ?? 'not specified',
       about: data['about'] ?? 'hello there!',
+      interests: data['interests'] ?? [],
     );
   }
 
@@ -46,7 +50,8 @@ class User {
       'userRole': userRole,
       'friendCount': friendCount,
       'department': department,
-      'about': 'about'
+      'about': about,
+      'interests': interests
     };
   }
 }
@@ -115,6 +120,7 @@ class UsersCollection {
           'friendCount': doc['friendCount'] ?? 0,
           'department': doc['department'] ?? 'not specified',
           'about': doc['about'] ?? 'about',
+          'interests': doc['interests'] ?? 'interests',
         });
       }
     } catch (e) {
@@ -139,6 +145,19 @@ class UsersCollection {
     }
   }
 
+  Future<void> updateInterests({
+    required String userId,
+    required List interests,
+  }) async {
+    try {
+      await usersCollection.doc(userId).update({
+        "interests": interests,
+      });
+    } catch (e) {
+      print("Error updating interests: $e");
+    }
+  }
+
   //add user to db
   Future<void> addUserInfo({
     required String userId,
@@ -149,6 +168,7 @@ class UsersCollection {
     required int friendCount,
     required String department,
     required String about,
+    required List interests,
   }) async {
     try {
       await usersCollection.doc(userId).set({
@@ -159,6 +179,7 @@ class UsersCollection {
         "friendCount": friendCount,
         "department": department,
         "about": about,
+        "interests": interests,
       });
     } catch (e) {
       print("Error adding user info: $e");
