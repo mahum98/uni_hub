@@ -84,9 +84,16 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
       // Use a transaction to ensure atomicity
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        // Add request to the friendships collection
+
         final friendshipDocRef =
         FirebaseFirestore.instance.collection('friendships').doc();
+        final notificationDocRef = FirebaseFirestore.instance
+            .collection('user')
+            .doc(widget.userId)
+            .collection('notifications')
+            .doc();
+
+        // Set data for friendship request
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId,
           'userId2': widget.userId,
@@ -94,11 +101,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'timestamp': Timestamp.now(),
         });
 
-        // Add notification to the separate notifications collection
-        final notificationDocRef =
-        FirebaseFirestore.instance.collection('notifications').doc();
+        // Set data for notification with the username in the message
         transaction.set(notificationDocRef, {
-          'userId': widget.userId,
           'type': 'friend_request',
           'message': '$currentUsername has sent you a friend request.',
           'timestamp': Timestamp.now(),
@@ -160,8 +164,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
       return 0;
     }
   }
-
+  @override
   Widget build(BuildContext context) {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
