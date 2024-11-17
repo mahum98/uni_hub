@@ -166,7 +166,6 @@ class _SearchedProfileState extends State<SearchedProfile> {
   }
   @override
   Widget build(BuildContext context) {
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
     return Scaffold(
       appBar: AppBar(
