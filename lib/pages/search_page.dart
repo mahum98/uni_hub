@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:uni_hub/pages/profile_page.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import '../components/user.dart';
 import '../services/auth_service.dart';
@@ -199,25 +201,33 @@ class _SearchPageState extends State<SearchPage> {
                   itemBuilder: (context, index) {
                     final user = _searchResults[index];
                     return ListTile(
-
                       leading: CircleAvatar(
                         backgroundImage: user['profilePicture'] != null
                             ? NetworkImage(user['profilePicture'])
-                            : const AssetImage(
-                          'assets/avatar.png',
-                        ) as ImageProvider,
+                            : const AssetImage('assets/avatar.png') as ImageProvider,
                       ),
                       title: Text(user['username']),
                       trailing: const Icon(Icons.arrow_forward),
                       onTap: () {
                         if (user['id'] != null) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  SearchedProfile(userId: user['id']),
-                            ),
-                          );
+                          // Check if it's the current user's account
+                          if (user['id'] == FirebaseAuth.instance.currentUser?.uid) {
+                            // Navigate to the current user's profile page
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                      builder: (context) => ProfilePage(userId: FirebaseAuth.instance.currentUser!.uid),
+                                    ),
+                            );
+                          } else {
+                            // Navigate to the searched profile page
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => SearchedProfile(userId: user['id']),
+                              ),
+                            );
+                          }
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
