@@ -68,7 +68,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
     // Add request in friendships and notifications collections
     await FirebaseFirestore.instance.runTransaction((transaction) async {
-      final friendshipDocRef = FirebaseFirestore.instance.collection('friendships').doc();
+      final friendshipDocRef =
+          FirebaseFirestore.instance.collection('friendships').doc();
       final notificationDocRef = FirebaseFirestore.instance
           .collection('user')
           .doc(widget.userId)
@@ -145,7 +146,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
@@ -159,7 +163,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
               return const Text("User not found");
             }
             final userData = _getUserDetails(snapshot.data!);
-            return Text(userData['username']!, style: const TextStyle(fontWeight: FontWeight.bold));
+            return Text(userData['username']!,
+                style: const TextStyle(fontWeight: FontWeight.bold));
           },
         ),
         leading: IconButton(
@@ -193,7 +198,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   Center(
                     child: CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
-                      backgroundColor: Theme.of(context).colorScheme.onSecondary,
+                      backgroundColor:
+                          Theme.of(context).colorScheme.onSecondary,
                       backgroundImage: profilePictureUrl.startsWith('http')
                           ? NetworkImage(profilePictureUrl)
                           : AssetImage('assets/avatar.png') as ImageProvider,
@@ -205,12 +211,19 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       children: [
                         Text(
                           username,
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.grey[800]),
+                          style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[800]),
                         ),
                         const SizedBox(height: 4),
-                        Text(email, style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+                        Text(email,
+                            style: TextStyle(
+                                fontSize: 16, color: Colors.grey[600])),
                         const SizedBox(height: 4),
-                        Text('Department : $department', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+                        Text('Department : $department',
+                            style: TextStyle(
+                                fontSize: 16, color: Colors.grey[600])),
                       ],
                     ),
                   ),
@@ -223,7 +236,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       }
                       return Text(
                         'Friends: ${snapshot.data ?? 0}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       );
                     },
                   ),
@@ -236,7 +250,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       }
                       return Text(
                         'Groups: ${snapshot.data ?? 0}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       );
                     },
                   ),
@@ -258,7 +273,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('About', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const Text('About',
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Text(about, style: const TextStyle(fontSize: 16)),
                       ],
@@ -267,8 +284,17 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   const SizedBox(height: 20),
                   if (!_isFriend)
                     ElevatedButton(
-                      onPressed: _isRequested ? null : _sendFriendRequest,
-                      child: Text(_isRequested ? 'Request Sent' : 'Send Friend Request'),
+                      onPressed:
+                          (widget.userId == currentUserId || _isRequested)
+                              ? null
+                              : _sendFriendRequest,
+                      child: Text(
+                        widget.userId == currentUserId
+                            ? 'Cannot Add Yourself'
+                            : _isRequested
+                                ? 'Request Sent'
+                                : 'Send Friend Request',
+                      ),
                     ),
                 ],
               ),
