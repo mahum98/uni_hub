@@ -160,9 +160,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
       return 0;
     }
   }
-
   @override
   Widget build(BuildContext context) {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
@@ -205,11 +205,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     child: CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundImage: (userData['profilePicture']
-                          .toString()
-                          .startsWith('http'))
+                              .toString()
+                              .startsWith('http'))
                           ? NetworkImage(userData['profilePicture'])
                           : const AssetImage('assets/avatar.png')
-                      as ImageProvider,
+                              as ImageProvider,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -276,18 +276,64 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       ),
                     ),
                   const SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: _isFriend
-                        ? null
-                        : _isRequested
-                        ? null
-                        : _sendFriendRequest,
-                    child: _isFriend
-                        ? const Text('You are friends')
-                        : _isRequested
-                        ? const Text('Friend request sent')
-                        : const Text('Send friend request'),
-                  ),
+                  // Interests Section
+                  if (userData['interests'] != null &&
+                      userData['interests'].isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(16.0),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.secondary,
+                        borderRadius: BorderRadius.circular(12.0),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.5),
+                            spreadRadius: 1,
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Interests',
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8.0,
+                            runSpacing: 4.0,
+                            children:
+                                userData['interests'].map<Widget>((interest) {
+                              return Chip(
+                                label: Text(
+                                  interest,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  // Friend Request Button
+                  if (!_isFriend)
+                    ElevatedButton(
+                      onPressed:
+                          (widget.userId == currentUserId || _isRequested)
+                              ? null
+                              : _sendFriendRequest,
+                      child: Text(
+                        widget.userId == currentUserId
+                            ? 'Cannot Add Yourself'
+                            : _isRequested
+                                ? 'Request Sent'
+                                : 'Send Friend Request',
+                      ),
+                    ),
                 ],
               ),
             ),
