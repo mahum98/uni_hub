@@ -36,7 +36,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _getUserData() async {
     try {
       DocumentSnapshot userDoc =
-          await _firestore.collection('users').doc(widget.userId).get();
+      await _firestore.collection('users').doc(widget.userId).get();
       if (userDoc.exists) {
         setState(() {
           username = userDoc.get('username') ?? 'Unknown';
@@ -71,7 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
       try {
         // Upload image to Firebase Storage
         String downloadUrl =
-            await _userService.uploadProfilePicture(selectedImage!);
+        await _userService.uploadProfilePicture(selectedImage!);
 
         // Update profile picture URL in Firestore
         await _userService.updateUserProfile(widget.userId, downloadUrl);
@@ -90,8 +90,8 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _updateAboutAndDepartment(
-      String newAbout, String newDepartment) async {
+  Future<void> _updateAboutAndDepartment(String newAbout,
+      String newDepartment) async {
     try {
       await _userService.updateUserAboutAndDepartment(
         userId: widget.userId,
@@ -129,9 +129,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _editAboutDialog() async {
     final TextEditingController aboutController =
-        TextEditingController(text: about);
+    TextEditingController(text: about);
     final TextEditingController departmentController =
-        TextEditingController(text: department);
+    TextEditingController(text: department);
     showDialog(
       context: context,
       builder: (context) {
@@ -192,7 +192,7 @@ class _ProfilePageState extends State<ProfilePage> {
             return AlertDialog(
               title: Text("Select Interests"),
               content: SizedBox(
-                height: 300, // Set height for scrollable area
+                height: 300, //height for scrollable area
                 child: SingleChildScrollView(
                   child: Column(
                     children: availableInterests.map((interest) {
@@ -232,12 +232,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return CustomScaffold(
       appBar: AppBar(
         elevation: 0,
         title: Text(
-          username,
-          style: TextStyle(fontWeight: FontWeight.bold),
+          "My Profile",
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -245,39 +246,42 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+        padding: const EdgeInsets.all(16.0),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Profile Picture
               Center(
                 child: Stack(
                   alignment: Alignment.bottomRight,
                   children: [
                     CircleAvatar(
-                      radius: MediaQuery.of(context).size.width * 0.20,
-                      backgroundColor:
-                          Theme.of(context).colorScheme.secondaryContainer,
+                      radius: MediaQuery
+                          .of(context)
+                          .size
+                          .width * 0.20,
+                      backgroundColor: theme.colorScheme.surface,
                       child: CircleAvatar(
-                        radius: MediaQuery.of(context).size.width * 0.195,
+                        radius: MediaQuery
+                            .of(context)
+                            .size
+                            .width * 0.195,
                         backgroundImage: selectedImage != null
                             ? FileImage(selectedImage!)
                             : const AssetImage('assets/avatar.png')
-                                as ImageProvider,
+                        as ImageProvider,
                       ),
                     ),
-                    Positioned(
-                      child: GestureDetector(
-                        onTap: _pickImage,
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primary,
-                          child: Icon(
-                            Icons.edit,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                            size: 16,
-                          ),
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: CircleAvatar(
+                        radius: 20,
+                        backgroundColor: theme.colorScheme.primary,
+                        child: Icon(
+                          Icons.edit,
+                          color: theme.colorScheme.onPrimary,
+                          size: 16,
                         ),
                       ),
                     ),
@@ -285,248 +289,195 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               const SizedBox(height: 20),
+
+              // User Information
               Center(
                 child: Column(
                   children: [
                     Text(
                       username,
-                      style: TextStyle(
-                        fontSize: 24,
+                      style: theme.textTheme.headlineLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       email,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withOpacity(0.7),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Department of $department',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withOpacity(0.7),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                Column(
-                  children: [
-                    Icon(
-                      Icons.group,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 30,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$groupsCount Groups',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-                Column(children: [
-                  Icon(
-                    Icons.sentiment_satisfied,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 30,
+              const SizedBox(height: 24),
+
+              // Statistics
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildStatItem(context, Icons.group, '$groupsCount Groups'),
+                  _buildStatItem(context, Icons.sentiment_satisfied,
+                      '$friendCount Friends'),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // About Section
+              _buildCardSection(
+                title: 'About',
+                content: Text(
+                  about,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
                   ),
-                  const SizedBox(height: 4),
-                  Text('$friendCount Friends',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ))
-                ])
-              ]),
-              const SizedBox(height: 20),
-              // About Section with Edit Button
-              Container(
-                margin: EdgeInsets.all(5),
-                padding: const EdgeInsets.all(16.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).shadowColor.withOpacity(0.5),
-                      spreadRadius: 1,
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'About',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            IconButton(
-                              icon: Icon(
-                                Icons.edit,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withOpacity(0.7),
-                              ),
-                              onPressed: _editAboutDialog,
-                            ),
-                          ]),
-                      const SizedBox(height: 8),
-                      Text(
-                        about,
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ]),
+                onEdit: _editAboutDialog,
               ),
+              const SizedBox(height: 16),
 
               // Interests Section
-              Container(
-                margin: EdgeInsets.all(5),
-                padding: const EdgeInsets.all(16.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).shadowColor.withOpacity(0.5),
-                      spreadRadius: 1,
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    )
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Interests',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
+              _buildCardSection(
+                title: 'Interests',
+                content: Wrap(
+                  spacing: 8.0,
+                  children: interests.map((interest) {
+                    return Chip(
+                      label: Text(
+                        interest,
+                        style: TextStyle(
+                          color: theme.colorScheme.onPrimary,
                         ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.edit,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withOpacity(0.7),
-                          ),
-                          onPressed: _editInterests,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8.0,
-                      children: interests.map((interest) {
-                        return Chip(
-                          label: Text(
-                            interest,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onPrimary,
-                            ),
-                          ),
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primary,
-                        );
-                      }).toList(),
-                    ),
-                  ],
+                      ),
+                      backgroundColor: theme.colorScheme.primary,
+                    );
+                  }).toList(),
                 ),
+                onEdit: _editInterests,
               ),
+              const SizedBox(height: 16),
+
               // Clubs Section
-              Container(
-                margin: EdgeInsets.all(5),
-                padding: const EdgeInsets.all(16.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).shadowColor.withOpacity(0.5),
-                      spreadRadius: 1,
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+              _buildCardSection(
+                title: 'Clubs',
+                content: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Tennis Club',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Clubs',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                  ),
+                  subtitle: Text(
+                    'Sports Department',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.7),
                     ),
-                    const SizedBox(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'Tennis Club',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      subtitle: Text(
-                        'Sports Department',
-                        style: TextStyle(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withOpacity(0.7),
-                        ),
-                      ),
-                      trailing: Icon(
-                        Icons.shield_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
+                  ),
+                  trailing: Icon(
+                    Icons.shield_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatItem(BuildContext context, IconData icon, String label) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Icon(
+          icon,
+          color: theme.colorScheme.primary,
+          size: 30,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCardSection({
+    required String title,
+    required Widget content,
+    VoidCallback? onEdit,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Theme
+            .of(context)
+            .colorScheme
+            .surface,
+        borderRadius: BorderRadius.circular(16.0),
+        boxShadow: [
+          BoxShadow(
+            color: Theme
+                .of(context)
+                .shadowColor
+                .withOpacity(0.1),
+            spreadRadius: 2,
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: Theme
+                    .of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme
+                      .of(context)
+                      .colorScheme
+                      .onSurface,
+                ),
+              ),
+              if (onEdit != null)
+                IconButton(
+                  icon: Icon(
+                    Icons.edit,
+                    color: Theme
+                        .of(context)
+                        .colorScheme
+                        .primary,
+                  ),
+                  onPressed: onEdit,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          content,
+        ],
       ),
     );
   }

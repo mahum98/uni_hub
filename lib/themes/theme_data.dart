@@ -1,55 +1,81 @@
 import 'package:flutter/material.dart';
 
 final ThemeData darkMode = ThemeData(
-  colorScheme: const ColorScheme.dark().copyWith(
-    primary: Colors.deepPurple.shade500, // Slightly lighter purple for contrast
-    secondary: Colors.deepPurple.shade600, // Darker but consistent secondary
-    tertiary: Colors.deepPurple.shade400,
-    surface: Colors.grey.shade900, // Darker surface
-    secondaryContainer: Colors.grey.shade800, // Black background for dark mode
+  colorScheme: ColorScheme.dark().copyWith(
+    primary: Colors.grey.shade700,
+    secondary: Colors.grey.shade500,
+    background: Colors.grey.shade900,
+    surface: Colors.grey.shade800,
     onPrimary: Colors.white,
-    onSecondary: Colors.white70,
-    onSurface: Colors.white, // Higher contrast white for clarity
+    onSurface: Colors.grey.shade400,
   ),
-  scaffoldBackgroundColor: Colors.black, // Black background for dark mode
+  scaffoldBackgroundColor: Colors.grey.shade700,
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.deepPurple.shade600, // Aligns better with primary
-    elevation: 5,
+    backgroundColor: Colors.grey.shade800,
+    elevation: 1,
+    iconTheme: IconThemeData(color: Colors.grey.shade300),
+    titleTextStyle: TextStyle(
+      color: Colors.grey.shade200,
+      fontWeight: FontWeight.w600,
+      fontSize: 18,
+    ),
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.grey.shade900, // Darker background
-    selectedItemColor: Colors.deepPurple.shade400, // Visible contrast
-    unselectedItemColor: Colors.grey.shade600, // Slightly higher contrast
+    backgroundColor: Colors.grey.shade900,
+    selectedItemColor: Colors.deepPurple.shade300,
+    unselectedItemColor: Colors.grey.shade500,
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
-    backgroundColor: Colors.deepPurple.shade500, // Matches primary color
+    backgroundColor: Colors.deepPurple.shade400,
     foregroundColor: Colors.white,
+  ),
+  textTheme: TextTheme(
+    headlineLarge: TextStyle(color: Colors.grey.shade400),
+    headlineMedium: TextStyle(color: Colors.grey.shade500),
+    headlineSmall: TextStyle(color: Colors.grey.shade600),
+    bodyLarge: TextStyle(color: Colors.grey.shade300, fontSize: 16), // General text
+    bodyMedium: TextStyle(color: Colors.grey.shade400, fontSize: 14), // Secondary text
+    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 12), // Labels or captions
+    titleMedium: TextStyle(color: Colors.grey.shade600, fontSize: 10), // Muted labels
   ),
 );
 
 final ThemeData lightMode = ThemeData(
-  colorScheme: const ColorScheme.light().copyWith(
-    primary: Colors.deepPurple.shade400, // Adjusted for better consistency
-    secondary: Colors.deepPurple.shade100, // Light purple, more contrast
-    tertiary: Colors.deepPurple.shade200,
-    surface: Colors.deepPurple.shade100, // Light purple surface
-    secondaryContainer: Colors.grey.shade200, // White background
+  colorScheme: ColorScheme.light().copyWith(
+    primary: Colors.deepPurple.shade300,
+    secondary: Colors.deepPurple.shade100,
+    background: Color(0xFFF8F8F9),
+    surface: Colors.deepPurple.shade50,
     onPrimary: Colors.white,
-    onSecondary: Colors.black87,
-    onSurface: Colors.black,
+    onSurface: Color(0xFF3A3A3C),
   ),
-  scaffoldBackgroundColor: Colors.white, // White background for light mode
+  scaffoldBackgroundColor: Color(0xFFF8F8F9),
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.deepPurple.shade400, // Matches primary
-    elevation: 5,
+    backgroundColor: Colors.deepPurple.shade200,
+    elevation: 1,
+    iconTheme: IconThemeData(color: Color(0xFF3A3A3C)),
+    titleTextStyle: TextStyle(
+      color: Color(0xFF3A3A3C),
+      fontWeight: FontWeight.w600,
+      fontSize: 18,
+    ),
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.white, // Light background
-    selectedItemColor: Colors.deepPurple.shade400,
-    unselectedItemColor: Colors.grey.shade600, // Adjusted for consistency
+    backgroundColor: Colors.white,
+    selectedItemColor: Colors.deepPurple.shade300,
+    unselectedItemColor: Colors.grey.shade500,
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
-    backgroundColor: Colors.deepPurple.shade400, // Matches primary
+    backgroundColor: Colors.deepPurple.shade400,
     foregroundColor: Colors.white,
+  ),
+  textTheme: TextTheme(
+    headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
+    headlineMedium: TextStyle(color: Colors.grey.shade600),
+    headlineSmall: TextStyle(color: Colors.grey.shade500),
+    bodyLarge: TextStyle(color: Color(0xFF3A3A3C), fontSize: 16), // General text
+    bodyMedium: TextStyle(color: Colors.grey.shade600, fontSize: 14), // Secondary text
+    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 12), // Labels or captions
+    titleMedium: TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
   ),
 );
