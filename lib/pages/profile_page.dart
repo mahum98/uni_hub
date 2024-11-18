@@ -296,7 +296,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     Text(
                       username,
-                      style: theme.textTheme.headlineLarge?.copyWith(
+                      style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.colorScheme.onSurface,
                       ),
@@ -351,20 +351,26 @@ class _ProfilePageState extends State<ProfilePage> {
                 title: 'Interests',
                 content: Wrap(
                   spacing: 8.0,
+                  runSpacing: 8.0, // To add vertical spacing between rows of chips
                   children: interests.map((interest) {
                     return Chip(
+                      padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0), // Adjust padding
                       label: Text(
                         interest,
-                        style: TextStyle(
+                        style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onPrimary,
                         ),
                       ),
                       backgroundColor: theme.colorScheme.primary,
+                      shape: RoundedRectangleBorder( // Rounded corners
+                        borderRadius: BorderRadius.circular(16.0),
+                      ),
                     );
                   }).toList(),
                 ),
                 onEdit: _editInterests,
               ),
+
               const SizedBox(height: 16),
 
               // Clubs Section

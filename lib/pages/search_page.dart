@@ -43,15 +43,9 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return CustomScaffold(
-      // appBar: AppBar(
-      //   backgroundColor: Colors.transparent,
-      //   elevation: 0,
-      //   title: Padding(
-      //     padding: const EdgeInsets.all(8.0),
-      //
-      //   ),
-      // ),
       body: Stack(
         children: [
           Padding(
@@ -63,19 +57,23 @@ class _SearchPageState extends State<SearchPage> {
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: "Search users...",
-                    prefixIcon: const Icon(Icons.search),
+                    hintStyle: theme.textTheme.bodyMedium, // Use theme for text
+                    prefixIcon: Icon(Icons.search, color: theme.iconTheme.color),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
                     ),
-                    fillColor: Theme.of(context).colorScheme.secondary,
+                    fillColor: theme.colorScheme.surface,
                     filled: true,
                   ),
                   onChanged: (query) => _searchUsers(query),
-                ), const SizedBox(height: 10),
-                const Text(
+                ),
+                const SizedBox(height: 10),
+                Text(
                   'Find by filter',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -84,45 +82,26 @@ class _SearchPageState extends State<SearchPage> {
                   children: [
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        backgroundColor: theme.colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('Today'),
                     ),
-                    // ElevatedButton(
-                    //   style: ElevatedButton.styleFrom(
-                    //     foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    //     backgroundColor: Theme.of(context).colorScheme.primary,
-                    //     elevation: 5.0,
-                    //   ),
-                    //   onPressed: () {},
-                    //   child: const Text('Tomorrow'),
-                    // ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        backgroundColor: theme.colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
                       child: const Text('This week'),
                     ),
-                    // ElevatedButton(
-                    //   style: ElevatedButton.styleFrom(
-                    //     foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    //     backgroundColor: Theme.of(context).colorScheme.primary,
-                    //     elevation: 5.0,
-                    //   ),
-                    //   onPressed: () {},
-                    //   child: const Text('Next week'),
-                    //
-                    // ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        backgroundColor: theme.colorScheme.primary,
                         elevation: 5.0,
                       ),
                       onPressed: () {},
@@ -131,9 +110,11 @@ class _SearchPageState extends State<SearchPage> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Find by category',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Expanded(
@@ -176,19 +157,19 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 100),
               ],
             ),
-          ), if (_showDropdown)
+          ),
+          if (_showDropdown)
             Positioned(
               top: 75.0,
-              // Adjust based on where you want the dropdown to appear
               left: 16.0,
               right: 16.0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondary,
+                  color: theme.colorScheme.secondary,
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.deepPurple.withOpacity(0.2),
+                      color: theme.shadowColor.withOpacity(0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -204,23 +185,25 @@ class _SearchPageState extends State<SearchPage> {
                       leading: CircleAvatar(
                         backgroundImage: user['profilePicture'] != null
                             ? NetworkImage(user['profilePicture'])
-                            : const AssetImage('assets/avatar.png') as ImageProvider,
+                            : const AssetImage('assets/avatar.png')
+                        as ImageProvider,
                       ),
-                      title: Text(user['username']),
-                      trailing: const Icon(Icons.arrow_forward),
+                      title: Text(
+                        user['username'],
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      trailing: Icon(Icons.arrow_forward, color: theme.iconTheme.color),
                       onTap: () {
                         if (user['id'] != null) {
-                          // Check if it's the current user's account
                           if (user['id'] == FirebaseAuth.instance.currentUser?.uid) {
-                            // Navigate to the current user's profile page
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                      builder: (context) => ProfilePage(userId: FirebaseAuth.instance.currentUser!.uid),
-                                    ),
+                                builder: (context) => ProfilePage(
+                                    userId: FirebaseAuth.instance.currentUser!.uid),
+                              ),
                             );
                           } else {
-                            // Navigate to the searched profile page
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -245,6 +228,7 @@ class _SearchPageState extends State<SearchPage> {
       ),
     );
   }
+
 }class CategoryCard extends StatelessWidget {
   final String label;
   final String imagePath;

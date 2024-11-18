@@ -71,10 +71,10 @@ final ThemeData lightMode = ThemeData(
   ),
   textTheme: TextTheme(
     headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
-    headlineMedium: TextStyle(color: Colors.grey.shade600),
+    headlineMedium: TextStyle(color: Colors.grey.shade800),
     headlineSmall: TextStyle(color: Colors.grey.shade500),
-    bodyLarge: TextStyle(color: Color(0xFF3A3A3C), fontSize: 16), // General text
-    bodyMedium: TextStyle(color: Colors.grey.shade600, fontSize: 14), // Secondary text
+    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16), // General text
+    bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 14), // Secondary text
     titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 12), // Labels or captions
     titleMedium: TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
   ),

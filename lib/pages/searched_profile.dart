@@ -4,6 +4,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/notification_model.dart';
 
+import '../themes/searched_scaffold.dart';
+
 class SearchedProfile extends StatefulWidget {
   final String userId;
 
@@ -237,7 +239,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    return Scaffold(
+    return SearchedScaffold(
       appBar: AppBar(
         elevation: 0,
         title: FutureBuilder<Map<String, dynamic>>(
