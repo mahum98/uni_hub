@@ -245,7 +245,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 8.0),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -322,116 +322,107 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Column(
-                    children: [
-                      Icon(
-                        Icons.group,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 30,
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                Column(
+                  children: [
+                    Icon(
+                      Icons.group,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 30,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$groupsCount Groups',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$groupsCount Groups',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                Column(children: [
+                  Icon(
+                    Icons.sentiment_satisfied,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 30,
                   ),
-                  Column(
-                    children: [
-                      Icon(
-                        Icons.sentiment_satisfied,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 30,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$friendCount Friends',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 25),
+                  const SizedBox(height: 4),
+                  Text('$friendCount Friends',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ))
+                ])
+              ]),
+              const SizedBox(height: 20),
               // About Section with Edit Button
               Container(
+                margin: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
                 padding: const EdgeInsets.all(16.0),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Theme.of(context).shadowColor.withOpacity(0.5),
+                      color: Theme.of(context).shadowColor.withOpacity(0.2),
                       spreadRadius: 1,
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'About',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.onSurface,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'About',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            about,
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Theme.of(context).colorScheme.onSurface,
+                            IconButton(
+                              icon: Icon(
+                                Icons.edit,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.7),
+                              ),
+                              onPressed: _editAboutDialog,
                             ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                          ]),
+                      const SizedBox(height: 8),
+                      Text(
+                        about,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.edit,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withOpacity(0.7),
-                      ),
-                      onPressed: _editAboutDialog,
-                    ),
-                  ],
-                ),
+                    ]),
               ),
-              const SizedBox(height: 20),
+
               // Interests Section
               Container(
+                margin: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
                 padding: const EdgeInsets.all(16.0),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Theme.of(context).shadowColor.withOpacity(0.5),
+                      color: Theme.of(context).shadowColor.withOpacity(0.2),
                       spreadRadius: 1,
                       blurRadius: 4,
                       offset: const Offset(0, 2),
-                    ),
+                    )
                   ],
                 ),
                 child: Column(
@@ -479,16 +470,16 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
               // Clubs Section
               Container(
+                margin: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
                 padding: const EdgeInsets.all(16.0),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Theme.of(context).shadowColor.withOpacity(0.5),
+                      color: Theme.of(context).shadowColor.withOpacity(0.2),
                       spreadRadius: 1,
                       blurRadius: 4,
                       offset: const Offset(0, 2),

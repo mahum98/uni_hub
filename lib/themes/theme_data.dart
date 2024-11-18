@@ -6,8 +6,7 @@ final ThemeData darkMode = ThemeData(
     secondary: Colors.deepPurple.shade600, // Darker but consistent secondary
     tertiary: Colors.deepPurple.shade400,
     surface: Colors.grey.shade900, // Darker surface
-    secondaryContainer: Colors.grey.shade800,
-    background: Colors.black, // Black background for dark mode
+    secondaryContainer: Colors.grey.shade800, // Black background for dark mode
     onPrimary: Colors.white,
     onSecondary: Colors.white70,
     onSurface: Colors.white, // Higher contrast white for clarity
@@ -34,8 +33,7 @@ final ThemeData lightMode = ThemeData(
     secondary: Colors.deepPurple.shade100, // Light purple, more contrast
     tertiary: Colors.deepPurple.shade200,
     surface: Colors.deepPurple.shade100, // Light purple surface
-    secondaryContainer: Colors.grey.shade200,
-    background: Colors.white, // White background
+    secondaryContainer: Colors.grey.shade200, // White background
     onPrimary: Colors.white,
     onSecondary: Colors.black87,
     onSurface: Colors.black,
