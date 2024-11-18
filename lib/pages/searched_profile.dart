@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uni_hub/components/notification_model.dart';
 
 class SearchedProfile extends StatefulWidget {
   final String userId;
@@ -77,7 +78,14 @@ class _SearchedProfileState extends State<SearchedProfile> {
   Future<void> _sendFriendRequest() async {
     // Get the current user's ID
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    if (currentUserId == null) return;
+    if (currentUserId == null) {
+      Fluttertoast.showToast(
+        msg: 'You must be logged in to send a friend request.',
+        toastLength: Toast.LENGTH_SHORT,
+        backgroundColor: Colors.red,
+      );
+      return;
+    }
 
     try {
       // Fetch the current user's username from the 'users' collection
@@ -86,7 +94,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
           .doc(currentUserId)
           .get();
 
-      // Ensure the document exists and fetch the username
+      // Ensure the user document exists
       if (!currentUserDoc.exists) {
         Fluttertoast.showToast(
           msg: 'Failed to find your profile. Please try again.',
@@ -96,14 +104,23 @@ class _SearchedProfileState extends State<SearchedProfile> {
         return;
       }
 
-      // Get the username field from the document
+      // Extract the current user's username
       final currentUsername = currentUserDoc.data()?['username'] ?? 'Unknown User';
-
       print('Fetched username: $currentUsername'); // Debugging log
 
-      // Use a Firestore transaction to ensure both operations are atomic
+      // Create a notification model instance
+      NotificationModel notification = NotificationModel(
+        userId: widget.userId, // Recipient user ID
+        senderId: currentUserId, // Current user ID (sender)
+        type: 'friend_request', // Notification type
+        message: '$currentUsername has sent you a friend request.', // Include sender's username
+        timestamp: Timestamp.now().toDate().toString(), // Notification creation time
+        isRead: false, // Mark as unread
+      );
+
+      // Use a Firestore transaction to ensure atomic operations
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        // Add the friend request to the friendships collection
+        // Add the friend request to the 'friendships' collection
         final friendshipDocRef = FirebaseFirestore.instance.collection('friendships').doc();
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId, // Current user ID (sender)
@@ -112,15 +129,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'timestamp': Timestamp.now(), // Request creation time
         });
 
-        // Add the notification to the notifications collection
+        // Add the notification to the 'notifications' collection
         final notificationDocRef = FirebaseFirestore.instance.collection('notifications').doc();
-        transaction.set(notificationDocRef, {
-          'userId': widget.userId, // Recipient user ID
-          'type': 'friend_request', // Notification type
-          'message': '$currentUsername has sent you a friend request.', // Include username
-          'timestamp': Timestamp.now(), // Notification creation time
-          'isRead': false, // Mark as unread
-        });
+        transaction.set(notificationDocRef, notification.toMap());
       });
 
       // Update local state to reflect the friend request has been sent
@@ -143,6 +154,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       );
     }
   }
+
   Future<void> _acceptFriendRequest() async {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     if (currentUserId == null) return;
