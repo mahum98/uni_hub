@@ -2,36 +2,36 @@ import 'package:flutter/material.dart';
 
 final ThemeData darkMode = ThemeData(
   colorScheme: const ColorScheme.dark().copyWith(
-    primary: Colors.deepPurple.shade200, // Light purple
-    secondary: Colors.grey.shade700,
-    tertiary: Colors.deepPurple.shade100,
-    surface: Colors.grey.shade900, // Dark grey surface
-    secondaryContainer: Colors.grey.shade700,
-    background: Colors.grey.shade900, // Dark grey background
+    primary: Colors.deepPurple.shade500, // Slightly lighter purple for contrast
+    secondary: Colors.deepPurple.shade600, // Darker but consistent secondary
+    tertiary: Colors.deepPurple.shade400,
+    surface: Colors.grey.shade900, // Darker surface
+    secondaryContainer: Colors.grey.shade800,
+    background: Colors.black, // Black background for dark mode
     onPrimary: Colors.white,
-    onSecondary: Colors.white,
-    onSurface: Colors.white,
+    onSecondary: Colors.white70,
+    onSurface: Colors.white, // Higher contrast white for clarity
   ),
-  scaffoldBackgroundColor: Colors.grey.shade900, // Dark grey background
+  scaffoldBackgroundColor: Colors.black, // Black background for dark mode
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.deepPurple.shade200, // Light purple app bar
-    elevation: 10,
+    backgroundColor: Colors.deepPurple.shade600, // Aligns better with primary
+    elevation: 5,
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.grey.shade700,
-    selectedItemColor: Colors.deepPurple.shade200,
-    unselectedItemColor: Colors.grey.shade500,
+    backgroundColor: Colors.grey.shade900, // Darker background
+    selectedItemColor: Colors.deepPurple.shade400, // Visible contrast
+    unselectedItemColor: Colors.grey.shade600, // Slightly higher contrast
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
-    backgroundColor: Colors.deepPurple.shade200,
+    backgroundColor: Colors.deepPurple.shade500, // Matches primary color
     foregroundColor: Colors.white,
   ),
 );
 
 final ThemeData lightMode = ThemeData(
   colorScheme: const ColorScheme.light().copyWith(
-    primary: Colors.deepPurple.shade300, // Deep purple for light mode
-    secondary: Colors.deepPurple.shade50, // Light purple for secondary elements
+    primary: Colors.deepPurple.shade400, // Adjusted for better consistency
+    secondary: Colors.deepPurple.shade100, // Light purple, more contrast
     tertiary: Colors.deepPurple.shade200,
     surface: Colors.deepPurple.shade100, // Light purple surface
     secondaryContainer: Colors.grey.shade200,
@@ -42,16 +42,16 @@ final ThemeData lightMode = ThemeData(
   ),
   scaffoldBackgroundColor: Colors.white, // White background for light mode
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.deepPurple.shade300, // Deep purple app bar
+    backgroundColor: Colors.deepPurple.shade400, // Matches primary
     elevation: 5,
   ),
   bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.white, // Light purple background
-    selectedItemColor: Colors.deepPurple.shade300,
-    unselectedItemColor: Colors.grey.shade500,
+    backgroundColor: Colors.white, // Light background
+    selectedItemColor: Colors.deepPurple.shade400,
+    unselectedItemColor: Colors.grey.shade600, // Adjusted for consistency
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
-    backgroundColor: Colors.deepPurple.shade300,
+    backgroundColor: Colors.deepPurple.shade400, // Matches primary
     foregroundColor: Colors.white,
   ),
 );

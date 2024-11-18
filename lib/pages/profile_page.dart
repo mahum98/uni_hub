@@ -142,10 +142,13 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               TextField(
                 controller: aboutController,
+                maxLines: null,
+                maxLength: 100,
                 decoration: InputDecoration(labelText: "About"),
               ),
               TextField(
                 controller: departmentController,
+                maxLength: 20,
                 decoration: InputDecoration(labelText: "Department"),
               ),
             ],
@@ -254,7 +257,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundColor:
-                          Theme.of(context).colorScheme.onSecondary,
+                          Theme.of(context).colorScheme.secondaryContainer,
                       child: CircleAvatar(
                         radius: MediaQuery.of(context).size.width * 0.195,
                         backgroundImage: selectedImage != null
@@ -268,9 +271,13 @@ class _ProfilePageState extends State<ProfilePage> {
                         onTap: _pickImage,
                         child: CircleAvatar(
                           radius: 20,
-                          backgroundColor: Colors.deepPurpleAccent[100],
-                          child: const Icon(Icons.edit,
-                              color: Colors.white, size: 16),
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          child: Icon(
+                            Icons.edit,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                            size: 16,
+                          ),
                         ),
                       ),
                     ),
@@ -281,19 +288,36 @@ class _ProfilePageState extends State<ProfilePage> {
               Center(
                 child: Column(
                   children: [
-                    Text(username,
-                        style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey[800])),
+                    Text(
+                      username,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(email,
-                        style:
-                            TextStyle(fontSize: 16, color: Colors.grey[600])),
+                    Text(
+                      email,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withOpacity(0.7),
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Department of $department',
-                        style:
-                            TextStyle(fontSize: 14, color: Colors.grey[600])),
+                    Text(
+                      'Department of $department',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withOpacity(0.7),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -303,22 +327,36 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Column(
                     children: [
-                      Icon(Icons.group,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 30),
+                      Icon(
+                        Icons.group,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 30,
+                      ),
                       const SizedBox(height: 4),
-                      Text('$groupsCount Groups',
-                          style: const TextStyle(fontSize: 14)),
+                      Text(
+                        '$groupsCount Groups',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
                     ],
                   ),
                   Column(
                     children: [
-                      Icon(Icons.sentiment_satisfied,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 30),
+                      Icon(
+                        Icons.sentiment_satisfied,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 30,
+                      ),
                       const SizedBox(height: 4),
-                      Text('$friendCount Friends',
-                          style: const TextStyle(fontSize: 14)),
+                      Text(
+                        '$friendCount Friends',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -332,28 +370,49 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.5),
+                      color: Theme.of(context).shadowColor.withOpacity(0.5),
                       spreadRadius: 1,
                       blurRadius: 4,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('About',
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'About',
                             style: TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold)),
-                        SizedBox(height: 8),
-                        Text(about, style: TextStyle(fontSize: 16)),
-                      ],
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            about,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.edit, color: Colors.grey[600]),
+                      icon: Icon(
+                        Icons.edit,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withOpacity(0.7),
+                      ),
                       onPressed: _editAboutDialog,
                     ),
                   ],
@@ -368,10 +427,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.5),
+                      color: Theme.of(context).shadowColor.withOpacity(0.5),
                       spreadRadius: 1,
                       blurRadius: 4,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
@@ -381,11 +440,22 @@ class _ProfilePageState extends State<ProfilePage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Interests',
-                            style: TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(
+                          'Interests',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
                         IconButton(
-                          icon: Icon(Icons.edit, color: Colors.grey[600]),
+                          icon: Icon(
+                            Icons.edit,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withOpacity(0.7),
+                          ),
                           onPressed: _editInterests,
                         ),
                       ],
@@ -395,10 +465,12 @@ class _ProfilePageState extends State<ProfilePage> {
                       spacing: 8.0,
                       children: interests.map((interest) {
                         return Chip(
-                          label: Text(interest,
-                              style: TextStyle(
-                                  color:
-                                      Theme.of(context).colorScheme.onPrimary)),
+                          label: Text(
+                            interest,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          ),
                           backgroundColor:
                               Theme.of(context).colorScheme.primary,
                         );
@@ -407,7 +479,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 20),
               // Clubs Section
               Container(
@@ -417,26 +488,46 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.5),
+                      color: Theme.of(context).shadowColor.withOpacity(0.5),
                       spreadRadius: 1,
                       blurRadius: 4,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Clubs',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(
+                      'Clubs',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Tennis Club'),
-                      subtitle: const Text('Sports Department'),
-                      trailing: Icon(Icons.shield_outlined,
-                          color: Theme.of(context).colorScheme.primary),
+                      title: Text(
+                        'Tennis Club',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Sports Department',
+                        style: TextStyle(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withOpacity(0.7),
+                        ),
+                      ),
+                      trailing: Icon(
+                        Icons.shield_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ],
                 ),
