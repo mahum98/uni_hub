@@ -36,7 +36,8 @@ class CustomScaffold extends StatelessWidget {
             bottom: 0,
             right: 0,
             child: Opacity(
-              opacity: 0.4, // Set the desired opacity value (e.g., 0.2 for 20% opacity)
+              opacity:
+                  0.4, // Set the desired opacity value (e.g., 0.2 for 20% opacity)
               child: Image.asset(
                 bottomImage,
                 width: 250,
@@ -47,7 +48,7 @@ class CustomScaffold extends StatelessWidget {
           if (body != null)
             SafeArea(
               child: Padding(
-                padding: const EdgeInsets.all(10.0),
+                padding: const EdgeInsets.all(8.0),
                 child: body,
               ),
             ),
@@ -56,4 +57,3 @@ class CustomScaffold extends StatelessWidget {
     );
   }
 }
-
