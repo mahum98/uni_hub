@@ -305,14 +305,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     Text(
                       email,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        color: theme.colorScheme.onSurface.withOpacity(0.9),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Department of $department',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        color: theme.colorScheme.onSurface.withOpacity(0.9),
                       ),
                     ),
                   ],
@@ -409,7 +409,7 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         Icon(
           icon,
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.onSurface,
           size: 30,
         ),
         const SizedBox(height: 4),
@@ -472,10 +472,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 IconButton(
                   icon: Icon(
                     Icons.edit,
-                    color: Theme
-                        .of(context)
-                        .colorScheme
-                        .primary,
                   ),
                   onPressed: onEdit,
                 ),

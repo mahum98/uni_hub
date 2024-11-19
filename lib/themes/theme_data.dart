@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 
 final ThemeData darkMode = ThemeData(
   colorScheme: ColorScheme.dark().copyWith(
-    primary: Colors.grey.shade700,
-    secondary: Colors.grey.shade500,
+    primary: Colors.grey.shade900,
+    secondary: Colors.grey.shade700,
     background: Colors.grey.shade900,
     surface: Colors.grey.shade800,
     onPrimary: Colors.white,
-    onSurface: Colors.grey.shade400,
+    onSurface: Colors.grey.shade50,
   ),
-  scaffoldBackgroundColor: Colors.grey.shade700,
+  scaffoldBackgroundColor: Colors.grey.shade800,
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.grey.shade800,
     elevation: 1,
-    iconTheme: IconThemeData(color: Colors.grey.shade300),
+    iconTheme: IconThemeData(color: Colors.grey.shade200),
     titleTextStyle: TextStyle(
-      color: Colors.grey.shade200,
+      color: Colors.grey.shade100,
       fontWeight: FontWeight.w600,
       fontSize: 18,
     ),
@@ -30,13 +30,13 @@ final ThemeData darkMode = ThemeData(
     foregroundColor: Colors.white,
   ),
   textTheme: TextTheme(
-    headlineLarge: TextStyle(color: Colors.grey.shade400),
-    headlineMedium: TextStyle(color: Colors.grey.shade500),
-    headlineSmall: TextStyle(color: Colors.grey.shade600),
-    bodyLarge: TextStyle(color: Colors.grey.shade300, fontSize: 16), // General text
-    bodyMedium: TextStyle(color: Colors.grey.shade400, fontSize: 14), // Secondary text
-    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 12), // Labels or captions
-    titleMedium: TextStyle(color: Colors.grey.shade600, fontSize: 10), // Muted labels
+    headlineLarge: TextStyle(color: Colors.grey.shade200),
+    headlineMedium: TextStyle(color: Colors.grey.shade300),
+    headlineSmall: TextStyle(color: Colors.grey.shade400),
+    bodyLarge: TextStyle(color: Colors.grey.shade200, fontSize: 16), // General text
+    bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 14), // Secondary text
+    titleLarge: TextStyle(color: Colors.grey.shade300, fontSize: 12), // Labels or captions
+    titleMedium: TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
   ),
 );
 
@@ -53,7 +53,7 @@ final ThemeData lightMode = ThemeData(
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.deepPurple.shade200,
     elevation: 1,
-    iconTheme: IconThemeData(color: Color(0xFF3A3A3C)),
+    iconTheme: IconThemeData(color: Colors.deepPurple.shade400,),
     titleTextStyle: TextStyle(
       color: Color(0xFF3A3A3C),
       fontWeight: FontWeight.w600,
