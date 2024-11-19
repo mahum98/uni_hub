@@ -60,8 +60,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('friendships')
-          .where('userId1', isEqualTo: widget.userId) // Request sent by this profile
-          .where('userId2', isEqualTo: currentUserId) // Current user is the recipient
+          .where('userId1',
+              isEqualTo: widget.userId) // Request sent by this profile
+          .where('userId2',
+              isEqualTo: currentUserId) // Current user is the recipient
           .get();
 
       if (snapshot.docs.isNotEmpty) {
@@ -69,13 +71,14 @@ class _SearchedProfileState extends State<SearchedProfile> {
         print('Friendship status: $status');
         setState(() {
           _isRequested = status == 'pending'; // Pending friend request
-          _isFriend = status == 'accepted';  // Already friends
+          _isFriend = status == 'accepted'; // Already friends
         });
       }
     } catch (e) {
       print('Error checking friendship status: $e');
     }
   }
+
   /// Send a friend request
   Future<void> _sendFriendRequest() async {
     // Get the current user's ID
@@ -107,23 +110,30 @@ class _SearchedProfileState extends State<SearchedProfile> {
       }
 
       // Extract the current user's username
-      final currentUsername = currentUserDoc.data()?['username'] ?? 'Unknown User';
+      final currentUsername =
+          currentUserDoc.data()?['username'] ?? 'Unknown User';
       print('Fetched username: $currentUsername'); // Debugging log
 
       // Create a notification model instance
       NotificationModel notification = NotificationModel(
-        userId: widget.userId, // Recipient user ID
-        senderId: currentUserId, // Current user ID (sender)
-        type: 'friend_request', // Notification type
-        message: '$currentUsername has sent you a friend request.', // Include sender's username
-        timestamp: Timestamp.now().toDate().toString(), // Notification creation time
+        userId: widget.userId,
+        // Recipient user ID
+        senderId: currentUserId,
+        // Current user ID (sender)
+        type: 'friend_request',
+        // Notification type
+        message: '$currentUsername has sent you a friend request.',
+        // Include sender's username
+        timestamp: Timestamp.now().toDate().toString(),
+        // Notification creation time
         isRead: false, // Mark as unread
       );
 
       // Use a Firestore transaction to ensure atomic operations
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         // Add the friend request to the 'friendships' collection
-        final friendshipDocRef = FirebaseFirestore.instance.collection('friendships').doc();
+        final friendshipDocRef =
+            FirebaseFirestore.instance.collection('friendships').doc();
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId, // Current user ID (sender)
           'userId2': widget.userId, // Recipient user ID
@@ -132,7 +142,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
         });
 
         // Add the notification to the 'notifications' collection
-        final notificationDocRef = FirebaseFirestore.instance.collection('notifications').doc();
+        final notificationDocRef =
+            FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, notification.toMap());
       });
 
@@ -236,6 +247,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       return 0;
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -320,7 +332,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   ),
                   const SizedBox(height: 20),
                   // About Section
-                  if (userData['about'] != null && userData['about']!.isNotEmpty)
+                  if (userData['about'] != null &&
+                      userData['about']!.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
@@ -328,7 +341,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                         borderRadius: BorderRadius.circular(12.0),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.grey.withOpacity(0.5),
+                            color: Colors.black.withOpacity(0.5),
                             spreadRadius: 1,
                             blurRadius: 4,
                             offset: const Offset(0, 2),
@@ -362,7 +375,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                         borderRadius: BorderRadius.circular(12.0),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.grey.withOpacity(0.5),
+                            color: Colors.black.withOpacity(0.5),
                             spreadRadius: 1,
                             blurRadius: 4,
                             offset: const Offset(0, 2),
@@ -399,11 +412,15 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   if (!_isFriend && widget.userId != currentUserId)
                     ElevatedButton(
                       onPressed: _isRequested
-                          ? (_isFriend ? null : _acceptFriendRequest) // Accept Request if pending
+                          ? (_isFriend
+                              ? null
+                              : _acceptFriendRequest) // Accept Request if pending
                           : _sendFriendRequest, // Send Friend Request otherwise
                       child: Text(
                         _isRequested
-                            ? (_isFriend ? 'You are friends' : 'Accept Friend Request')
+                            ? (_isFriend
+                                ? 'You are friends'
+                                : 'Accept Friend Request')
                             : 'Send Friend Request',
                       ),
                     ),

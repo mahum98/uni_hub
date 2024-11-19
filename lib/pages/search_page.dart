@@ -20,7 +20,6 @@ class _SearchPageState extends State<SearchPage> {
   bool _showDropdown = false;
   final AuthService _authService = AuthService();
 
-
   Future<void> _searchUsers(String query) async {
     if (query.isEmpty) {
       setState(() {
@@ -32,7 +31,7 @@ class _SearchPageState extends State<SearchPage> {
 
     print("Searching for users with query: $query");
     List<Map<String, dynamic>> results =
-    await _usersCollection.searchByUsername(query);
+        await _usersCollection.searchByUsername(query);
     print("Search results: $results");
 
     setState(() {
@@ -58,7 +57,8 @@ class _SearchPageState extends State<SearchPage> {
                   decoration: InputDecoration(
                     hintText: "Search users...",
                     hintStyle: theme.textTheme.bodyMedium, // Use theme for text
-                    prefixIcon: Icon(Icons.search, color: theme.iconTheme.color),
+                    prefixIcon:
+                        Icon(Icons.search, color: theme.iconTheme.color),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
@@ -186,28 +186,32 @@ class _SearchPageState extends State<SearchPage> {
                         backgroundImage: user['profilePicture'] != null
                             ? NetworkImage(user['profilePicture'])
                             : const AssetImage('assets/avatar.png')
-                        as ImageProvider,
+                                as ImageProvider,
                       ),
                       title: Text(
                         user['username'],
                         style: theme.textTheme.bodyMedium,
                       ),
-                      trailing: Icon(Icons.arrow_forward, color: theme.iconTheme.color),
+                      trailing: Icon(Icons.arrow_forward,
+                          color: theme.iconTheme.color),
                       onTap: () {
                         if (user['id'] != null) {
-                          if (user['id'] == FirebaseAuth.instance.currentUser?.uid) {
+                          if (user['id'] ==
+                              FirebaseAuth.instance.currentUser?.uid) {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => ProfilePage(
-                                    userId: FirebaseAuth.instance.currentUser!.uid),
+                                    userId:
+                                        FirebaseAuth.instance.currentUser!.uid),
                               ),
                             );
                           } else {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => SearchedProfile(userId: user['id']),
+                                builder: (context) =>
+                                    SearchedProfile(userId: user['id']),
                               ),
                             );
                           }
@@ -228,8 +232,9 @@ class _SearchPageState extends State<SearchPage> {
       ),
     );
   }
+}
 
-}class CategoryCard extends StatelessWidget {
+class CategoryCard extends StatelessWidget {
   final String label;
   final String imagePath;
   final VoidCallback onTap;
@@ -241,7 +246,6 @@ class _SearchPageState extends State<SearchPage> {
     required this.onTap,
   }) : super(key: key);
 
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -250,7 +254,6 @@ class _SearchPageState extends State<SearchPage> {
         width: 150,
         height: 150,
         margin: const EdgeInsets.symmetric(horizontal: 8.0),
-
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.0),
           color: Colors.pink[100],

@@ -36,7 +36,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _getUserData() async {
     try {
       DocumentSnapshot userDoc =
-      await _firestore.collection('users').doc(widget.userId).get();
+          await _firestore.collection('users').doc(widget.userId).get();
       if (userDoc.exists) {
         setState(() {
           username = userDoc.get('username') ?? 'Unknown';
@@ -71,7 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
       try {
         // Upload image to Firebase Storage
         String downloadUrl =
-        await _userService.uploadProfilePicture(selectedImage!);
+            await _userService.uploadProfilePicture(selectedImage!);
 
         // Update profile picture URL in Firestore
         await _userService.updateUserProfile(widget.userId, downloadUrl);
@@ -90,8 +90,8 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _updateAboutAndDepartment(String newAbout,
-      String newDepartment) async {
+  Future<void> _updateAboutAndDepartment(
+      String newAbout, String newDepartment) async {
     try {
       await _userService.updateUserAboutAndDepartment(
         userId: widget.userId,
@@ -129,9 +129,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _editAboutDialog() async {
     final TextEditingController aboutController =
-    TextEditingController(text: about);
+        TextEditingController(text: about);
     final TextEditingController departmentController =
-    TextEditingController(text: department);
+        TextEditingController(text: department);
     showDialog(
       context: context,
       builder: (context) {
@@ -257,20 +257,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   alignment: Alignment.bottomRight,
                   children: [
                     CircleAvatar(
-                      radius: MediaQuery
-                          .of(context)
-                          .size
-                          .width * 0.20,
+                      radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundColor: theme.colorScheme.surface,
                       child: CircleAvatar(
-                        radius: MediaQuery
-                            .of(context)
-                            .size
-                            .width * 0.195,
+                        radius: MediaQuery.of(context).size.width * 0.195,
                         backgroundImage: selectedImage != null
                             ? FileImage(selectedImage!)
                             : const AssetImage('assets/avatar.png')
-                        as ImageProvider,
+                                as ImageProvider,
                       ),
                     ),
                     GestureDetector(
@@ -305,14 +299,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     Text(
                       email,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.9),
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Department of $department',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.9),
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
                       ),
                     ),
                   ],
@@ -351,10 +345,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 title: 'Interests',
                 content: Wrap(
                   spacing: 8.0,
-                  runSpacing: 8.0, // To add vertical spacing between rows of chips
+                  runSpacing:
+                      8.0, // To add vertical spacing between rows of chips
                   children: interests.map((interest) {
                     return Chip(
-                      padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0), // Adjust padding
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 8.0, vertical: 4.0), // Adjust padding
                       label: Text(
                         interest,
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -362,7 +358,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                       backgroundColor: theme.colorScheme.primary,
-                      shape: RoundedRectangleBorder( // Rounded corners
+                      shape: RoundedRectangleBorder(
+                        // Rounded corners
                         borderRadius: BorderRadius.circular(16.0),
                       ),
                     );
@@ -409,7 +406,7 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         Icon(
           icon,
-          color: theme.colorScheme.onSurface,
+          color: theme.colorScheme.primary,
           size: 30,
         ),
         const SizedBox(height: 4),
@@ -431,17 +428,11 @@ class _ProfilePageState extends State<ProfilePage> {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: Theme
-            .of(context)
-            .colorScheme
-            .surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
-            color: Theme
-                .of(context)
-                .shadowColor
-                .withOpacity(0.1),
+            color: Theme.of(context).shadowColor.withOpacity(0.1),
             spreadRadius: 2,
             blurRadius: 8,
             offset: const Offset(0, 4),
@@ -456,22 +447,16 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               Text(
                 title,
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme
-                      .of(context)
-                      .colorScheme
-                      .onSurface,
-                ),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
               ),
               if (onEdit != null)
                 IconButton(
                   icon: Icon(
                     Icons.edit,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   onPressed: onEdit,
                 ),
