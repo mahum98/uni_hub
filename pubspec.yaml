@@ -99,6 +99,12 @@ flutter:
      - assets/social.png
      - assets/art.png
      - assets/logo.png
+     - assets/av1.png
+     - assets/av2.png
+     - assets/av3.png
+     - assets/av4.png
+     - assets/av5.png
+     - assets/av6.png
      - animations/1.json
 
   #   - images/a_dot_ham.jpeg

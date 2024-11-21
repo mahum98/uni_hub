@@ -11,7 +11,7 @@ final ThemeData darkMode = ThemeData(
   ),
   scaffoldBackgroundColor: Colors.grey.shade800,
   appBarTheme: AppBarTheme(
-    backgroundColor: Colors.grey.shade800,
+    backgroundColor: Colors.grey.shade700,
     elevation: 1,
     iconTheme: IconThemeData(color: Colors.grey.shade200),
     titleTextStyle: TextStyle(

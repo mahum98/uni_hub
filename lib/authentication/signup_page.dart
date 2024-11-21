@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/authentication/onBoardingPage.dart';
 import 'package:uni_hub/pages/homepage.dart';
 import 'package:uni_hub/authentication/fields.dart';
 import '../components/user.dart';
@@ -84,7 +85,7 @@ class _SignUpPageState extends State<SignUpPage> {
       Fluttertoast.showToast(
           msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
       await Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => Homepage()),
+        MaterialPageRoute(builder: (_) => OnboardingPage()),
         (Route<dynamic> route) => false,
       );
     } on FirebaseAuthException catch (e) {
