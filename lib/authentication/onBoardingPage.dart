@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:uni_hub/authentication/page1.dart';
-import 'package:uni_hub/authentication/page2.dart';
-import 'package:uni_hub/authentication/page3.dart';
+import 'package:uni_hub/authentication/AvatarSetupPage.dart';
+import 'package:uni_hub/authentication/InterestsSetupPage.dart';
+import 'package:uni_hub/authentication/AboutSetupPage.dart';
 import 'package:uni_hub/pages/homepage.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -32,6 +32,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
       MaterialPageRoute(builder: (context) => const Homepage()),
     );
   }
+  void _previousPage() {
+    if (_currentIndex > 0) {
+      _pageController.previousPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -44,9 +53,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           });
         },
         children: [
-          Page1(userId: widget.userId, nextPage: _nextPage), // Pass userId here
-          Page2(nextPage: _nextPage),
-          Page3(getStarted: _getStarted),
+          AvatarSetupPage(userId: widget.userId, nextPage: _nextPage),
+          InterestsSetupPage(userId: widget.userId, nextPage: _nextPage, previousPage: _previousPage),
+          AboutSetupPage(userId: widget.userId,getStarted: _getStarted, previousPage: _previousPage),
         ],
       ),
       bottomNavigationBar: Padding(
@@ -59,52 +68,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
               width: 10,
               height: 10,
               decoration: BoxDecoration(
-                color: _currentIndex == index ? Colors.blue : Colors.grey,
+                color: _currentIndex == index ? Theme.of(context).colorScheme.primary : Colors.grey,
                 shape: BoxShape.circle,
               ),
             );
           }),
         ),
       ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // Back Button
-            if (_currentIndex > 0)
-              FloatingActionButton(
-                onPressed: () {
-                  _pageController.previousPage(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                  );
-                },
-                child: const Icon(Icons.arrow_back, color: Colors.white),
-                backgroundColor: Colors.grey,
-              ),
-            // Next or Get Started Button
-            _currentIndex < 2
-                ? FloatingActionButton(
-              onPressed: _nextPage,
-              child: const Icon(Icons.arrow_forward, color: Colors.white),
-            )
-                : ElevatedButton(
-              onPressed: _getStarted,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 20.0, vertical: 10.0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-              ),
-              child: const Text("Get Started",
-                  style: TextStyle(fontSize: 16)),
-            ),
-          ],
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }

@@ -3,18 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/user.dart';
 
-class Page1 extends StatefulWidget {
+class AvatarSetupPage extends StatefulWidget {
   final String userId;
   final Function nextPage;
 
-  const Page1({Key? key, required this.userId, required this.nextPage})
+  const AvatarSetupPage({Key? key, required this.userId, required this.nextPage})
       : super(key: key);
 
   @override
-  _Page1State createState() => _Page1State();
+  _AvatarSetupPageState createState() => _AvatarSetupPageState();
 }
 
-class _Page1State extends State<Page1> {
+class _AvatarSetupPageState extends State<AvatarSetupPage> {
   String? selectedAvatar;
 
   @override
