@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/homepage.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/authentication/onBoardingPage.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -34,7 +35,7 @@ class AuthService {
       );
 
       // Step 3: Set default profile picture
-      String defaultProfilePicture = 'assets/avatar.png';
+      String defaultProfilePicture = 'assets/av1.png';
       String defaultUserRole = 'student';
       String defaultDepartment = 'not specified';
       String defaultAbout = 'hello there!';
@@ -57,7 +58,7 @@ class AuthService {
       Fluttertoast.showToast(
           msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => Homepage()),
+        MaterialPageRoute(builder: (_) => OnboardingPage(userId: userId,)),
         (Route<dynamic> route) => false,
       );
     } on FirebaseAuthException catch (e) {

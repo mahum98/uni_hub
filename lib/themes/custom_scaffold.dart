@@ -37,7 +37,7 @@ class CustomScaffold extends StatelessWidget {
             right: 0,
             child: Opacity(
               opacity:
-                  0.4, // Set the desired opacity value (e.g., 0.2 for 20% opacity)
+                  0.4,
               child: Image.asset(
                 bottomImage,
                 width: 250,

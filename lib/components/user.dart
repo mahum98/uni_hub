@@ -17,7 +17,7 @@ class User {
     required this.userID,
     required this.email,
     required this.username,
-    this.profilePicture = 'assets/avatar.png',
+    required this.profilePicture,
     this.userRole = 'student',
     this.friendCount = 0,
     this.department = 'not specified',
@@ -31,7 +31,7 @@ class User {
       userID: data['userID'] ?? '',
       email: data['email'] ?? '',
       username: data['username'] ?? '',
-      profilePicture: data['profilePicture'] ?? 'assets/avatar.png',
+      profilePicture: data['profilePicture'] ?? '',
       userRole: data['userRole'] ?? 'student',
       friendCount: data['friendCount'] ?? 0,
       department: data['department'] ?? 'not specified',
@@ -75,31 +75,33 @@ class UsersCollection {
   }
 
   // Updates the user's profile picture in Firestore
-  Future<void> updateUserProfile(String userId, String profilePicture) async {
+  Future<void> updatePfp(String userId, String profilePicture) async {
     try {
       await usersCollection.doc(userId).update({
         "profilePicture": profilePicture,
       });
+      print("User profile picture updated successfully in Firestore.");
     } catch (e) {
       print("Error updating user profile picture: $e");
     }
-  }
 
-  // Uploads profile picture to Firebase Storage and returns the download URL
-  Future<String> uploadProfilePicture(File image) async {
-    try {
-      final storageRef = FirebaseStorage.instance
-          .ref()
-          .child('profile_pics/${image.uri.pathSegments.last}');
-      final uploadTask = storageRef.putFile(image);
-      final snapshot = await uploadTask.whenComplete(() => null);
-      final downloadUrl = await snapshot.ref.getDownloadURL();
-      return downloadUrl;
-    } catch (e) {
-      print("Error uploading profile picture: $e");
-      rethrow;
-    }
-  }
+}
+  //
+  // // Uploads profile picture to Firebase Storage and returns the download URL
+  // Future<String> uploadProfilePicture(File image) async {
+  //   try {
+  //     final storageRef = FirebaseStorage.instance
+  //         .ref()
+  //         .child('profile_pics/${image.uri.pathSegments.last}');
+  //     final uploadTask = storageRef.putFile(image);
+  //     final snapshot = await uploadTask.whenComplete(() => null);
+  //     final downloadUrl = await snapshot.ref.getDownloadURL();
+  //     return downloadUrl;
+  //   } catch (e) {
+  //     print("Error uploading profile picture: $e");
+  //     rethrow;
+  //   }
+  // }
 
   //search user
   Future<List<Map<String, dynamic>>> searchByUsername(String query) async {
@@ -116,7 +118,7 @@ class UsersCollection {
           'username': doc['username'],
           'email': doc['email'],
           'userRole': doc['userRole'] ?? 'student',
-          'profilePicture': doc['profilePicture'] ?? 'assets/avatar.png',
+          'profilePicture': doc['profilePicture'],
           'friendCount': doc['friendCount'] ?? 0,
           'department': doc['department'] ?? 'not specified',
           'about': doc['about'] ?? 'about',

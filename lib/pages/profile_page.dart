@@ -15,7 +15,6 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  File? selectedImage;
   String profilePicture = '';
   String username = '';
   String email = '';
@@ -45,48 +44,13 @@ class _ProfilePageState extends State<ProfilePage> {
           friendCount = userDoc.get('friendCount') ?? 0;
           about = userDoc.get('about') ?? 'Unknown';
           interests = userDoc.get('interests') ?? [];
-          profilePicture = userDoc.get('profilePicture') ?? 'assets/avatar.png';
+          profilePicture = userDoc.get('profilePicture') ?? '';
         });
       } else {
         print("User document does not exist.");
       }
     } catch (e) {
       print("Error fetching user data: $e");
-    }
-  }
-
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      setState(() {
-        selectedImage = File(pickedFile.path);
-      });
-      await _updateProfilePicture();
-    }
-  }
-
-  Future<void> _updateProfilePicture() async {
-    if (selectedImage != null) {
-      try {
-        // Upload image to Firebase Storage
-        String downloadUrl =
-            await _userService.uploadProfilePicture(selectedImage!);
-
-        // Update profile picture URL in Firestore
-        await _userService.updateUserProfile(widget.userId, downloadUrl);
-
-        // Update state with the new profile picture URL
-        setState(() {
-          profilePicture = downloadUrl;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Profile picture updated successfully")),
-        );
-      } catch (e) {
-        print("Error updating profile picture: $e");
-      }
     }
   }
 
@@ -258,27 +222,25 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
-                      backgroundColor: theme.colorScheme.surface,
+                      backgroundColor: theme.colorScheme.primary,
                       child: CircleAvatar(
                         radius: MediaQuery.of(context).size.width * 0.195,
-                        backgroundImage: selectedImage != null
-                            ? FileImage(selectedImage!)
-                            : const AssetImage('assets/avatar.png')
+                        backgroundImage: AssetImage(profilePicture)
                                 as ImageProvider,
                       ),
                     ),
-                    GestureDetector(
-                      onTap: _pickImage,
-                      child: CircleAvatar(
-                        radius: 20,
-                        backgroundColor: theme.colorScheme.primary,
-                        child: Icon(
-                          Icons.edit,
-                          color: theme.colorScheme.onPrimary,
-                          size: 16,
-                        ),
-                      ),
-                    ),
+                    // GestureDetector(
+                    //   onTap: _pickImage,
+                    //   child: CircleAvatar(
+                    //     radius: 20,
+                    //     backgroundColor: theme.colorScheme.primary,
+                    //     child: Icon(
+                    //       Icons.edit,
+                    //       color: theme.colorScheme.onPrimary,
+                    //       size: 16,
+                    //     ),
+                    //   ),
+                    // ),
                   ],
                 ),
               ),
