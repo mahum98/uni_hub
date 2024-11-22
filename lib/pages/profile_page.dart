@@ -225,15 +225,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   alignment: Alignment.bottomRight,
                   children: [
                     CircleAvatar(
-                      radius: MediaQuery.of(context).size.width * 0.20,
-                      backgroundColor: theme.colorScheme.primary,
-                      child: CircleAvatar(
-                        radius: MediaQuery.of(context).size.width * 0.195,
+                        radius: MediaQuery.of(context).size.width * 0.20,
                         backgroundImage: AssetImage(profilePicture)
                                 as ImageProvider,
                       ),
-                    ),
-                    // GestureDetector(
+                                        // GestureDetector(
                     //   onTap: _pickImage,
                     //   child: CircleAvatar(
                     //     radius: 20,
