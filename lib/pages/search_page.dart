@@ -56,7 +56,8 @@ class _SearchPageState extends State<SearchPage> {
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: "Search users...",
-                    hintStyle: theme.textTheme.bodyMedium, // Use theme for text
+                    hintStyle: theme.textTheme.bodyMedium,
+                    // Use theme for text
                     prefixIcon:
                         Icon(Icons.search, color: theme.iconTheme.color),
                     border: OutlineInputBorder(
@@ -248,6 +249,7 @@ class CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -256,7 +258,7 @@ class CategoryCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 8.0),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.0),
-          color: Colors.pink[100],
+          color: theme.cardColor,
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20.0),
@@ -275,8 +277,7 @@ class CategoryCard extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
