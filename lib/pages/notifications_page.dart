@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
-import 'package:intl/intl.dart';
 
 class NotificationsPage extends StatelessWidget {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -55,7 +54,7 @@ class NotificationsPage extends StatelessWidget {
       body: StreamBuilder<QuerySnapshot>(
         stream: _firestore
             .collection('notifications')
-            .where('userID', isEqualTo: userId)
+            .where('receiverId', isEqualTo: userId)
             .orderBy('timestamp', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
@@ -85,7 +84,7 @@ class NotificationsPage extends StatelessWidget {
             itemCount: notifications.length,
             itemBuilder: (context, index) {
               final notification = notifications[index];
-              final timestamp = notification.timestamp;
+              final timestamp = notification.timestamp.toString();
               return ListTile(
                 title: Text(notification.message),
                 subtitle: Text(
