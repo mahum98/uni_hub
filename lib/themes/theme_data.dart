@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 final ThemeData darkMode = ThemeData(
   colorScheme: ColorScheme.dark().copyWith(
-    primary: Colors.grey.shade900,
+    primary: Color(0xFF6D5499),
     secondary: Colors.grey.shade700,
-    background: Colors.grey.shade900,
-    surface: Colors.grey.shade800,
+    surface: Color(0xFF4A474E),
     onPrimary: Colors.white,
     onSurface: Colors.grey.shade50,
+    errorContainer: Color(0xffBD6B78),
   ),
+  cardColor: Color(0xffBD6B78),
   scaffoldBackgroundColor: Colors.grey.shade800,
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.grey.shade700,
@@ -33,12 +34,12 @@ final ThemeData darkMode = ThemeData(
     headlineLarge: TextStyle(color: Colors.grey.shade200),
     headlineMedium: TextStyle(color: Colors.grey.shade300),
     headlineSmall: TextStyle(color: Colors.grey.shade400),
-    bodyLarge:
-        TextStyle(color: Colors.grey.shade200, fontSize: 16), // General text
-    bodyMedium:
-        TextStyle(color: Colors.grey.shade200, fontSize: 14), // Secondary text
-    titleLarge: TextStyle(
-        color: Colors.grey.shade300, fontSize: 12), // Labels or captions
+    bodyLarge: TextStyle(color: Colors.grey.shade200, fontSize: 16),
+    // General text
+    bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 14),
+    // Secondary text
+    titleLarge: TextStyle(color: Colors.grey.shade300, fontSize: 12),
+    // Labels or captions
     titleMedium:
         TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
   ),
@@ -48,11 +49,12 @@ final ThemeData lightMode = ThemeData(
   colorScheme: ColorScheme.light().copyWith(
     primary: Colors.deepPurple.shade300,
     secondary: Colors.deepPurple.shade100,
-    background: Color(0xFFF8F8F9),
     surface: Colors.deepPurple.shade50,
     onPrimary: Colors.white,
     onSurface: Color(0xFF3A3A3C),
+    errorContainer: Color(0xffECA8B3),
   ),
+  cardColor: Color(0xffECA8B3),
   scaffoldBackgroundColor: Color(0xFFF8F8F9),
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.deepPurple.shade200,
@@ -79,12 +81,12 @@ final ThemeData lightMode = ThemeData(
     headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
     headlineMedium: TextStyle(color: Colors.grey.shade800),
     headlineSmall: TextStyle(color: Colors.grey.shade500),
-    bodyLarge:
-        TextStyle(color: Colors.grey.shade800, fontSize: 16), // General text
-    bodyMedium:
-        TextStyle(color: Colors.grey.shade800, fontSize: 14), // Secondary text
-    titleLarge: TextStyle(
-        color: Colors.grey.shade500, fontSize: 12), // Labels or captions
+    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16),
+    // General text
+    bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 14),
+    // Secondary text
+    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+    // Labels or captions
     titleMedium:
         TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
   ),

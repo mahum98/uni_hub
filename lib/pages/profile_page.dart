@@ -216,6 +216,10 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               actions: [
                 TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text("Cancel"),
+                ),
+                TextButton(
                   onPressed: () async {
                     await _updateInterests(interests);
                     Navigator.of(context).pop();
@@ -351,15 +355,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     return Chip(
                       padding: EdgeInsets.symmetric(
                           horizontal: 8.0, vertical: 4.0), // Adjust padding
-                      label: Text(
-                        interest,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onPrimary,
-                        ),
-                      ),
+                      label: Text(interest),
                       backgroundColor: theme.colorScheme.primary,
                       shape: RoundedRectangleBorder(
-                        // Rounded corners
                         borderRadius: BorderRadius.circular(16.0),
                       ),
                     );
