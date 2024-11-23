@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -18,13 +20,50 @@ class SearchedProfile extends StatefulWidget {
 }
 
 class _SearchedProfileState extends State<SearchedProfile> {
-  bool _isRequested = false;
+  bool _sentRequest = false;
+  bool _receivedRequest = false;
   bool _isFriend = false;
+  final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+  late StreamSubscription _friendshipListener; //for realtime stream
+
+  void _friendshipStatusListener() {
+    if (currentUserId == null) return;
+    _friendshipListener = FirebaseFirestore.instance
+        .collection('friendships')
+        .where('userId1', whereIn: [currentUserId, widget.userId])
+        .where('userId2', whereIn: [currentUserId, widget.userId])
+        .snapshots()
+        .listen((snapshot) {
+          if (snapshot.docs.isNotEmpty) {
+            final status = snapshot.docs.first['status'];
+            setState(() {
+              if (snapshot.docs.first['userId1'].equals(currentUserId))
+                _sentRequest = status == 'pending';
+              else
+                _receivedRequest = status == 'pending';
+              _isFriend = status == 'accepted';
+            });
+          } else {
+            setState(() {
+              _sentRequest = false;
+              _receivedRequest = false;
+              _isFriend = false;
+            });
+          }
+        });
+  }
+
+  @override
+  void dispose() {
+    _friendshipListener.cancel(); // Clean up the listener
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    _checkFriendshipStatus();
+    _friendshipStatusListener();
   }
 
   /// Fetch user data from Firestore
@@ -44,33 +83,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
     }
   }
 
-  /// Check friendship status between current user and this profile
-  Future<void> _checkFriendshipStatus() async {
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    if (currentUserId == null) return;
-
-    try {
-      final snapshot = await FirebaseFirestore.instance
-          .collection('friendships')
-          .where('userId1', isEqualTo: widget.userId)
-          .where('userId2', isEqualTo: currentUserId)
-          .get();
-
-      if (snapshot.docs.isNotEmpty) {
-        final status = snapshot.docs.first['status'];
-        setState(() {
-          _isRequested = status == 'pending'; // Pending friend request
-          _isFriend = status == 'accepted'; // Already friends
-        });
-      }
-    } catch (e) {
-      print('Error checking friendship status: $e');
-    }
-  }
-
   /// Send a friend request
   Future<void> _sendFriendRequest() async {
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     if (currentUserId == null) {
       Fluttertoast.showToast(
         msg: 'You must be logged in to send a friend request.',
@@ -100,7 +114,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final friendshipDocRef =
-        await FirebaseFirestore.instance.collection('friendships').add({
+            FirebaseFirestore.instance.collection('friendships').doc();
+        transaction.set(friendshipDocRef, {
           'userId1': currentUserId,
           'userId2': widget.userId,
           'status': 'pending',
@@ -119,7 +134,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         });
       });
       setState(() {
-        _isRequested = true;
+        _sentRequest = true;
       });
 
       Fluttertoast.showToast(
@@ -141,16 +156,18 @@ class _SearchedProfileState extends State<SearchedProfile> {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('friendships')
-          .where('userId1', isEqualTo: widget.userId)
-          .where('userId2', isEqualTo: currentUserId)
-          .get();
+          .where('userId1', whereIn: [currentUserId, widget.userId]).where(
+              'userId2',
+              whereIn: [currentUserId, widget.userId]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
+
         await FirebaseFirestore.instance
             .collection('friendships')
             .doc(docId)
             .update({'status': 'accepted'});
+
         setState(() {
           _isFriend = true; // Update state
         });
