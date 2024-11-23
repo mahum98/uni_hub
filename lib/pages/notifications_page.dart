@@ -39,7 +39,7 @@ class NotificationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? userId = _auth.currentUser?.uid;
-
+    final theme = Theme.of(context);
     if (userId == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Notifications')),
@@ -54,7 +54,7 @@ class NotificationsPage extends StatelessWidget {
       body: StreamBuilder<QuerySnapshot>(
         stream: _firestore
             .collection('notifications')
-            .where('userID', isEqualTo: userId)
+            .where('receiverId', isEqualTo: userId)
             .orderBy('timestamp', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
@@ -84,16 +84,16 @@ class NotificationsPage extends StatelessWidget {
             itemCount: notifications.length,
             itemBuilder: (context, index) {
               final notification = notifications[index];
-              final timestamp = notification.timestamp;
-
+              final timestamp = notification.timestamp.toString();
               return ListTile(
                 title: Text(notification.message),
                 subtitle: Text(
                   'Received on $timestamp',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: theme.textTheme.bodyMedium,
                 ),
-                tileColor:
-                notification.isRead ? Colors.grey[200] : Colors.white,
+                tileColor: notification.isRead
+                    ? theme.colorScheme.secondary
+                    : theme.colorScheme.primary,
                 trailing: IconButton(
                   icon: const Icon(Icons.check),
                   onPressed: () async {
@@ -102,11 +102,19 @@ class NotificationsPage extends StatelessWidget {
                   },
                 ),
                 onTap: () {
-                  if (notification.type == 'friend_request') {
-                    navigateToProfile(context, notification.senderId);
-                  } else {
-                    debugPrint(
-                        'No specific action for notification type: ${notification.type}');
+                  switch (notification.type) {
+                    case 'friend_request':
+                      navigateToProfile(context, notification.senderId);
+                      break;
+                    case 'event_update':
+                      /* Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => EventDetails(eventId: notification.eventId)),
+                      );*/
+                      break;
+                    default:
+                      debugPrint(
+                          'Unknown notification type: ${notification.type}');
                   }
                 },
               );
