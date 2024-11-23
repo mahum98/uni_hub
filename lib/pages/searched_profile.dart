@@ -62,8 +62,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
   @override
   void initState() {
-    super.initState();
     _checkFriendshipStatus();
+    super.initState();
   }
 
   /// Fetch user data from Firestore
