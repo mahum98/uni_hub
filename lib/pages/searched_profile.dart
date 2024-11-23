@@ -25,45 +25,45 @@ class _SearchedProfileState extends State<SearchedProfile> {
   bool _isFriend = false;
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
-  late StreamSubscription _friendshipListener; //for realtime stream
-
-  void _friendshipStatusListener() {
+  Future<void> _checkFriendshipStatus() async {
     if (currentUserId == null) return;
-    _friendshipListener = FirebaseFirestore.instance
-        .collection('friendships')
-        .where('userId1', whereIn: [currentUserId, widget.userId])
-        .where('userId2', whereIn: [currentUserId, widget.userId])
-        .snapshots()
-        .listen((snapshot) {
-          if (snapshot.docs.isNotEmpty) {
-            final status = snapshot.docs.first['status'];
-            setState(() {
-              if (snapshot.docs.first['userId1'].equals(currentUserId))
-                _sentRequest = status == 'pending';
-              else
-                _receivedRequest = status == 'pending';
-              _isFriend = status == 'accepted';
-            });
-          } else {
-            setState(() {
-              _sentRequest = false;
-              _receivedRequest = false;
-              _isFriend = false;
-            });
-          }
-        });
-  }
 
-  @override
-  void dispose() {
-    _friendshipListener.cancel(); // Clean up the listener
-    super.dispose();
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('friendships')
+          .where('userId1', whereIn: [currentUserId, widget.userId]).where(
+              'userId2',
+              whereIn: [currentUserId, widget.userId]).get();
+
+      if (snapshot.docs.isNotEmpty) {
+        final doc = snapshot.docs.first.data();
+        final userId1 = doc['userId1'];
+        final userId2 = doc['userId2'];
+        final status = doc['status'];
+
+        setState(() {
+          // Determine who sent the request
+          _sentRequest = (userId1 == currentUserId && status == 'pending');
+          _receivedRequest = (userId2 == currentUserId && status == 'pending');
+          _isFriend = (status == 'accepted');
+        });
+      } else {
+        // No friendship record found
+        setState(() {
+          _sentRequest = false;
+          _receivedRequest = false;
+          _isFriend = false;
+        });
+      }
+    } catch (e) {
+      print('Error checking friendship status: $e');
+    }
   }
 
   @override
   void initState() {
     super.initState();
-    _friendshipStatusListener();
+    _checkFriendshipStatus();
   }
 
   /// Fetch user data from Firestore
