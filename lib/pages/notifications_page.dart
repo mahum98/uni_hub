@@ -3,11 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
-import 'package:intl/intl.dart';
 
 class NotificationsPage extends StatelessWidget {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
   // Function to mark a notification as read
   Future<void> markNotificationAsRead(
@@ -39,9 +38,8 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String? userId = _auth.currentUser?.uid;
     final theme = Theme.of(context);
-    if (userId == null) {
+    if (currentUserId == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Notifications')),
         body: const Center(
@@ -55,7 +53,7 @@ class NotificationsPage extends StatelessWidget {
       body: StreamBuilder<QuerySnapshot>(
         stream: _firestore
             .collection('notifications')
-            .where('userID', isEqualTo: userId)
+            .where('receiverId', isEqualTo: currentUserId)
             .orderBy('timestamp', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
@@ -86,6 +84,7 @@ class NotificationsPage extends StatelessWidget {
             itemBuilder: (context, index) {
               final notification = notifications[index];
               final timestamp = notification.timestamp;
+              final senderId = notification.senderId;
               return ListTile(
                 title: Text(notification.message),
                 subtitle: Text(
@@ -105,7 +104,7 @@ class NotificationsPage extends StatelessWidget {
                 onTap: () {
                   switch (notification.type) {
                     case 'friend_request':
-                      navigateToProfile(context, notification.senderId);
+                      navigateToProfile(context, senderId);
                       break;
                     case 'event_update':
                       /* Navigator.push(

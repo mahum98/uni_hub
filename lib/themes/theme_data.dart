@@ -34,14 +34,14 @@ final ThemeData darkMode = ThemeData(
     headlineLarge: TextStyle(color: Colors.grey.shade200),
     headlineMedium: TextStyle(color: Colors.grey.shade300),
     headlineSmall: TextStyle(color: Colors.grey.shade400),
-    bodyLarge: TextStyle(color: Colors.grey.shade200, fontSize: 16),
+    bodyLarge: TextStyle(color: Colors.grey.shade200, fontSize: 18),
     // General text
-    bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 14),
+    bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 16),
     // Secondary text
-    titleLarge: TextStyle(color: Colors.grey.shade300, fontSize: 12),
+    titleLarge: TextStyle(color: Colors.grey.shade300, fontSize: 14),
     // Labels or captions
     titleMedium:
-        TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
+        TextStyle(color: Colors.grey.shade400, fontSize: 12), // Muted labels
   ),
 );
 
@@ -81,13 +81,13 @@ final ThemeData lightMode = ThemeData(
     headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
     headlineMedium: TextStyle(color: Colors.grey.shade800),
     headlineSmall: TextStyle(color: Colors.grey.shade500),
-    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16),
+    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 18),
     // General text
-    bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 14),
+    bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 16),
     // Secondary text
-    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 14),
     // Labels or captions
     titleMedium:
-        TextStyle(color: Colors.grey.shade400, fontSize: 10), // Muted labels
+        TextStyle(color: Colors.grey.shade400, fontSize: 12), // Muted labels
   ),
 );
