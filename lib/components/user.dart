@@ -1,7 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:io';
+class Data {
+  static const List<String> availableInterests = [
+    'Sports',
+    'Music',
+    'Photography',
+    'Tech',
+    'Art',
+    'Gaming',
+    'Travel',
+    'Food',
+    'Reading',
+  ];
 
+  static const List<String> availableDepartments = [
+    'Computer Science',
+    'Art and Design',
+    'Business Studies',
+    'Electrical and Mechanical Engineering',
+    'Physics',
+    'Chemistry',
+    'Biological and Environmental Sciences',
+    'Psychology',
+    'Mathematics',
+    'Education',
+  ];
+}
 class User {
   final String userID;
   final String email;
@@ -132,14 +157,24 @@ class UsersCollection {
   }
 
   // Method to update about and department fields for a specific user
-  Future<void> updateUserAboutAndDepartment({
+  Future<void> updateUserAbout({
     required String userId,
     required String about,
-    required String department,
   }) async {
     try {
       await usersCollection.doc(userId).update({
         "about": about,
+      });
+    } catch (e) {
+      print("Error updating about: $e");
+    }
+  }
+  Future<void> updateUserDepartment({
+    required String userId,
+    required String department,
+  }) async {
+    try {
+      await usersCollection.doc(userId).update({
         "department": department,
       });
     } catch (e) {

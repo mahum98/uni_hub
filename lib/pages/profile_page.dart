@@ -54,20 +54,18 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _updateAboutAndDepartment(
-      String newAbout, String newDepartment) async {
+  Future<void> _updateAbout(
+      String newAbout) async {
     try {
-      await _userService.updateUserAboutAndDepartment(
+      await _userService.updateUserAbout(
         userId: widget.userId,
         about: newAbout,
-        department: newDepartment,
-      );
+              );
       setState(() {
-        about = newAbout;
-        department = newDepartment;
+        about = newAbout;;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Profile updated successfully")),
+        SnackBar(content: Text("Profile updated")),
       );
     } catch (e) {
       print("Error updating about and department: $e");
@@ -94,8 +92,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _editAboutDialog() async {
     final TextEditingController aboutController =
         TextEditingController(text: about);
-    final TextEditingController departmentController =
-        TextEditingController(text: department);
     showDialog(
       context: context,
       builder: (context) {
@@ -110,11 +106,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 maxLength: 100,
                 decoration: InputDecoration(labelText: "About"),
               ),
-              TextField(
-                controller: departmentController,
-                maxLength: 20,
-                decoration: InputDecoration(labelText: "Department"),
-              ),
             ],
           ),
           actions: [
@@ -124,8 +115,8 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             TextButton(
               onPressed: () async {
-                await _updateAboutAndDepartment(
-                    aboutController.text, departmentController.text);
+                await _updateAbout(
+                    aboutController.text);
                 Navigator.of(context).pop();
               },
               child: Text("Save"),
@@ -136,17 +127,6 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  List availableInterests = [
-    'Sports',
-    'Music',
-    'Photography',
-    'Tech',
-    'Art',
-    'Gaming',
-    'Travel',
-    'Reading'
-  ];
-
   Future<void> _editInterests() async {
     showDialog(
       context: context,
@@ -156,10 +136,10 @@ class _ProfilePageState extends State<ProfilePage> {
             return AlertDialog(
               title: Text("Select Interests"),
               content: SizedBox(
-                height: 300, //height for scrollable area
+                height: 300,
                 child: SingleChildScrollView(
                   child: Column(
-                    children: availableInterests.map((interest) {
+                    children: Data.availableInterests.map((interest) {
                       final isSelected = interests.contains(interest);
                       return CheckboxListTile(
                         value: isSelected,

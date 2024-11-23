@@ -16,17 +16,8 @@ class InterestsSetupPage extends StatefulWidget {
 }
 
 class _InterestsSetupPageState extends State<InterestsSetupPage> {
-  List<String> availableInterests = [
-    'Sports',
-    'Music',
-    'Photography',
-    'Tech',
-    'Art',
-    'Gaming',
-    'Travel',
-    'Food'
-        'Reading'
-  ];
+  final List<String> availableInterests = Data.availableInterests;
+
   List<String> selectedInterests = [];
   bool isNextEnabled = false;
 
@@ -74,7 +65,7 @@ class _InterestsSetupPageState extends State<InterestsSetupPage> {
               Expanded(
                 child: GridView.builder(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3, // 2 items per row
+                    crossAxisCount: 3,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                   ),
@@ -127,13 +118,7 @@ class _InterestsSetupPageState extends State<InterestsSetupPage> {
                   onPressed: isNextEnabled
                       ? () {
                           _updateInterests();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content:
-                                  Text("Interests saved: $selectedInterests"),
-                            ),
-                          );
-                        }
+                         }
                       : null, // Button is disabled if condition is not met
                 ),
               ],
