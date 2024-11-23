@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -73,10 +72,7 @@ class _HomePageState extends State<Homepage> {
 
     String? token = await messaging.getToken();
     print("FCM Token: $token");
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(userId)
-        .update({'fcmToken': token});
+    // You can send this token to your server to send personalized notifications
   }
 
   List<Widget> get _pages => [

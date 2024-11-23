@@ -1,12 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../themes/searched_scaffold.dart';
-import 'package:intl/intl.dart';
 
 class SearchedProfile extends StatefulWidget {
   final String userId;
@@ -75,7 +73,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       Fluttertoast.showToast(
         msg: 'You must be logged in to send a friend request.',
         toastLength: Toast.LENGTH_SHORT,
-        backgroundColor: Theme.of(context).colorScheme.errorContainer,
+        backgroundColor: Colors.red,
       );
       return;
     }
@@ -90,7 +88,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         Fluttertoast.showToast(
           msg: 'Failed to find your profile. Please try again.',
           toastLength: Toast.LENGTH_SHORT,
-          backgroundColor: Theme.of(context).colorScheme.errorContainer,
+          backgroundColor: Colors.red,
         );
         return;
       }
@@ -100,26 +98,15 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final friendshipDocRef =
-            FirebaseFirestore.instance.collection('friendships').doc();
+        FirebaseFirestore.instance.collection('friendships').doc();
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId,
           'userId2': widget.userId,
           'status': 'pending',
           'timestamp': Timestamp.now(),
         });
-        final notificationDocRef =
-            FirebaseFirestore.instance.collection('notifications').doc();
-        transaction.set(notificationDocRef, {
-          'senderId': currentUserId,
-          'receiverId': widget.userId,
-          'type': 'friend_request',
-          'timestamp': DateFormat('MMM d, yyyy, h:mm a')
-              .format(Timestamp.now().toDate()),
-          'message': '$currentUsername has sent you friend request',
-          'isRead': false,
-        });
-        // RemoteNotification.fromMap((notificationDocRef.toMap()));
       });
+
       setState(() {
         _isRequested = true;
       });
@@ -133,7 +120,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       Fluttertoast.showToast(
         msg: 'Failed to send friend request. Please try again later.',
         toastLength: Toast.LENGTH_SHORT,
-        backgroundColor: Theme.of(context).colorScheme.errorContainer,
+        backgroundColor: Colors.red,
       );
     }
   }
@@ -290,7 +277,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     ElevatedButton(
                       onPressed: _isRequested ? null : _sendFriendRequest,
                       child: Text(
-                        _isRequested ? 'Request Sent' : 'Send Friend Request',
+                        _isRequested
+                            ? 'Request Sent'
+                            : 'Send Friend Request',
                       ),
                     ),
                 ],
