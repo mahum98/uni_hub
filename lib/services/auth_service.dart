@@ -30,13 +30,13 @@ class AuthService {
 
       // Step 2: Create a new user with Firebase Authentication
       UserCredential userCredential =
-      await _auth.createUserWithEmailAndPassword(
+          await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
 
       // Step 3: Set default profile picture
-      String defaultProfilePicture = 'assets/av1.png';
+      String defaultProfilePicture = 'assets/profile_avatars/av1.png';
       String defaultUserRole = 'student';
       String defaultDepartment = 'not specified';
       String defaultAbout = 'hello there!';
@@ -59,8 +59,11 @@ class AuthService {
       Fluttertoast.showToast(
           msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => OnboardingPage(userId: userId,)),
-            (Route<dynamic> route) => false,
+        MaterialPageRoute(
+            builder: (_) => OnboardingPage(
+                  userId: userId,
+                )),
+        (Route<dynamic> route) => false,
       );
     } on FirebaseAuthException catch (e) {
       String message = e.code == 'email-already-in-use'
@@ -114,5 +117,4 @@ class AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
   }
-
 }

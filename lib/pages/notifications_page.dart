@@ -86,6 +86,8 @@ class NotificationsPage extends StatelessWidget {
               final timestamp = notification.timestamp;
               final senderId = notification.senderId;
               return ListTile(
+                iconColor: theme.colorScheme.onSurface,
+                leading: Icon(Icons.person_add_alt_rounded),
                 title: Text(notification.message),
                 subtitle: Text(
                   'Received on $timestamp',
@@ -94,25 +96,57 @@ class NotificationsPage extends StatelessWidget {
                 tileColor: notification.isRead
                     ? theme.colorScheme.secondary
                     : theme.colorScheme.primary,
-                trailing: Icon(Icons.arrow_forward),
+                trailing: const Icon(Icons.arrow_forward),
                 onTap: () async {
                   switch (notification.type) {
                     case 'friend_request':
                       await markNotificationAsRead(
                           context, snapshot.data!.docs[index].id);
-                      ;
                       navigateToProfile(context, senderId);
                       break;
                     case 'event_update':
-                      /* Navigator.push(
+                      /*Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => EventDetails(eventId: notification.eventId)),
+                        MaterialPageRoute(
+                            builder: (context) =>
+                                EventDetails(eventId: notification.eventId)),
                       );*/
                       break;
                     default:
                       debugPrint(
                           'Unknown notification type: ${notification.type}');
                   }
+                },
+                onLongPress: () {
+                  showMenu(
+                    context: context,
+                    position: RelativeRect.fromLTRB(
+                      MediaQuery.of(context).size.width *
+                          0.8, // Position near the tile
+                      MediaQuery.of(context).size.height *
+                          0.2, // Adjust based on the tapped ListTile
+                      1,
+                      1,
+                    ),
+                    items: [
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete',
+                            style: TextStyle(color: theme.colorScheme.error)),
+                      ),
+                    ],
+                  ).then((value) async {
+                    if (value == 'delete') {
+                      // Delete the notification
+                      await FirebaseFirestore.instance
+                          .collection('notifications')
+                          .doc(snapshot.data!.docs[index].id)
+                          .delete();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Notification deleted')),
+                      );
+                    }
+                  });
                 },
               );
             },

@@ -182,34 +182,40 @@ class _SearchPageState extends State<SearchPage> {
                   itemCount: _searchResults.length,
                   itemBuilder: (context, index) {
                     final user = _searchResults[index];
-                    final profilePicture = user['profilePicture'] ?? ''; // Handle null cases gracefully.
+                    final profilePicture = user['profilePicture'] ??
+                        ''; // Handle null cases gracefully.
 
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundImage: profilePicture.isNotEmpty
                             ? NetworkImage(profilePicture)
-                            : const AssetImage('assets/av1.png') as ImageProvider,
+                            : const AssetImage('assets/profile_avatars/av1.png')
+                                as ImageProvider,
                       ),
                       title: Text(
                         user['username'],
                         style: theme.textTheme.bodyMedium,
                       ),
-                      trailing: Icon(Icons.arrow_forward, color: theme.iconTheme.color),
+                      trailing: Icon(Icons.arrow_forward,
+                          color: theme.iconTheme.color),
                       onTap: () {
                         if (user['id'] != null) {
-                          if (user['id'] == FirebaseAuth.instance.currentUser?.uid) {
+                          if (user['id'] ==
+                              FirebaseAuth.instance.currentUser?.uid) {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    ProfilePage(userId: FirebaseAuth.instance.currentUser!.uid),
+                                builder: (context) => ProfilePage(
+                                    userId:
+                                        FirebaseAuth.instance.currentUser!.uid),
                               ),
                             );
                           } else {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => SearchedProfile(userId: user['id']),
+                                builder: (context) =>
+                                    SearchedProfile(userId: user['id']),
                               ),
                             );
                           }
@@ -224,7 +230,6 @@ class _SearchPageState extends State<SearchPage> {
                     );
                   },
                 ),
-
               ),
             ),
         ],

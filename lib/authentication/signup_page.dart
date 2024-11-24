@@ -33,7 +33,8 @@ class _SignUpPageState extends State<SignUpPage> {
 
     if (!isCuiEmail(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please use a "@cui.com" email to sign up.')),
+        const SnackBar(
+            content: Text('Please use a "@cui.com" email to sign up.')),
       );
       return;
     }
@@ -49,7 +50,8 @@ class _SignUpPageState extends State<SignUpPage> {
         return;
       }
 
-      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+      UserCredential userCredential =
+          await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
@@ -74,7 +76,7 @@ class _SignUpPageState extends State<SignUpPage> {
         MaterialPageRoute(
           builder: (_) => OnboardingPage(userId: userId),
         ),
-            (route) => false,
+        (route) => false,
       );
     } on FirebaseAuthException catch (e) {
       String message;
@@ -126,14 +128,17 @@ class _SignUpPageState extends State<SignUpPage> {
                         const SizedBox(height: 40),
                         ElevatedButton(
                           onPressed: () {
-                            signUp(selectedAvatar: "assets/av1.png");
+                            signUp(
+                                selectedAvatar:
+                                    "assets/profile_avatars/av1.png");
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
                             padding: const EdgeInsets.symmetric(
                                 vertical: 16.0, horizontal: 24.0),
-                            minimumSize:
-                            Size(MediaQuery.of(context).size.width * 0.8, 50),
+                            minimumSize: Size(
+                                MediaQuery.of(context).size.width * 0.8, 50),
                           ),
                           child: Text(
                             "Create Account",
