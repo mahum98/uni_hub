@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:uni_hub/authentication/AvatarSetupPage.dart';
-import 'package:uni_hub/authentication/InterestsSetupPage.dart';
-import 'package:uni_hub/authentication/AboutSetupPage.dart';
+import 'package:uni_hub/authentication/avatar_setup_page.dart';
+import 'package:uni_hub/authentication/interests_setup_page.dart';
+import 'package:uni_hub/authentication/about_setup_page.dart';
 import 'package:uni_hub/pages/homepage.dart';
 
 class OnboardingPage extends StatefulWidget {

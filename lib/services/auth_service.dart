@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/appManagerPages/app_manager_home.dart';
 import 'package:uni_hub/pages/homepage.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/authentication/onBoardingPage.dart';
+import 'package:uni_hub/authentication/on_boarding_page.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -29,7 +30,7 @@ class AuthService {
 
       // Step 2: Create a new user with Firebase Authentication
       UserCredential userCredential =
-          await _auth.createUserWithEmailAndPassword(
+      await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
@@ -59,7 +60,7 @@ class AuthService {
           msg: 'Signup successful!', toastLength: Toast.LENGTH_SHORT);
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => OnboardingPage(userId: userId,)),
-        (Route<dynamic> route) => false,
+            (Route<dynamic> route) => false,
       );
     } on FirebaseAuthException catch (e) {
       String message = e.code == 'email-already-in-use'
@@ -115,4 +116,5 @@ class AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
   }
+
 }
