@@ -316,7 +316,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     child: CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundImage: _getProfilePicture(
-                          userData['profilePicture'] ?? 'assets/av1.png'),
+                          userData['profilePicture'] ??
+                              'assets/profile_avatars/av1.png'),
                       backgroundColor: Colors.grey[300],
                     ),
                   ),

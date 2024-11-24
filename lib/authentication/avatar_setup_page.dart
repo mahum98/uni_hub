@@ -7,7 +7,8 @@ class AvatarSetupPage extends StatefulWidget {
   final String userId;
   final Function nextPage;
 
-  const AvatarSetupPage({Key? key, required this.userId, required this.nextPage})
+  const AvatarSetupPage(
+      {Key? key, required this.userId, required this.nextPage})
       : super(key: key);
 
   @override
@@ -20,11 +21,13 @@ class _AvatarSetupPageState extends State<AvatarSetupPage> {
   @override
   void initState() {
     super.initState();
-    selectedAvatar = "assets/av1.png"; // Default selected avatar
+    selectedAvatar =
+        "assets/profile_avatars/av1.png"; // Default selected avatar
   }
 
   Future<void> _updateProfilePicture() async {
-    if (selectedAvatar == null || selectedAvatar == "assets/av1.png") {
+    if (selectedAvatar == null ||
+        selectedAvatar == "assets/profile_avatars/av1.png") {
       // Show a message if no changes were made
       Fluttertoast.showToast(
         msg: "Default profile picture already selected.",
@@ -76,7 +79,8 @@ class _AvatarSetupPageState extends State<AvatarSetupPage> {
                 ),
                 itemCount: 6,
                 itemBuilder: (context, index) {
-                  final avatarPath = "assets/av${index + 1}.png";
+                  final avatarPath =
+                      "assets/profile_avatars/av${index + 1}.png";
                   return GestureDetector(
                     onTap: () {
                       setState(() {
