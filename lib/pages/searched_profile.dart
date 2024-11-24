@@ -173,11 +173,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'message': '$currentUsername has sent you friend request',
           'isRead': false,
         });
-        await sendFriendRequestNotification(
+        /*await sendFriendRequestNotification(
           senderId: currentUserId ?? '',
           receiverId: widget.userId,
           senderName: currentUsername,
-        );
+        );*/
       });
       setState(() {
         _sentRequest = true;
