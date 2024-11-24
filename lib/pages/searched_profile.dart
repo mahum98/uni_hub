@@ -7,7 +7,9 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:uni_hub/pages/chat_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../services/fcm.dart';
 import '../themes/searched_scaffold.dart';
 import 'package:intl/intl.dart';
 
@@ -25,6 +27,46 @@ class _SearchedProfileState extends State<SearchedProfile> {
   bool _receivedRequest = false;
   bool _isFriend = false;
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+  Future<void> sendFriendRequestNotification({
+    required String senderId,
+    required String receiverId,
+    required String senderName,
+  }) async {
+    try {
+      // Fetch the receiver's FCM token from Firestore
+      final receiverSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(receiverId)
+          .get();
+
+      if (!receiverSnapshot.exists) {
+        print('Receiver not found');
+        return;
+      }
+
+      final receiverToken = receiverSnapshot.data()?['fcmToken'];
+
+      if (receiverToken == null || receiverToken.isEmpty) {
+        print('Receiver FCM token not found');
+        return;
+      }
+
+      // Send notification
+      await FCMService.sendNotification(
+        receiverToken: receiverToken,
+        title: 'Friend Request',
+        body: '$senderName has sent you a friend request!',
+        data: {
+          'type': 'friend_request',
+          'senderId': senderId,
+          'receiverId': receiverId,
+        },
+      );
+    } catch (e) {
+      print('Error sending friend request notification: $e');
+    }
+  }
 
   Future<void> _checkFriendshipStatus() async {
     if (currentUserId == null) return;
@@ -94,13 +136,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
       );
       return;
     }
-
     try {
       final currentUserDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(currentUserId)
           .get();
-
       if (!currentUserDoc.exists) {
         Fluttertoast.showToast(
           msg: 'Failed to find your profile. Please try again.',
@@ -109,7 +149,6 @@ class _SearchedProfileState extends State<SearchedProfile> {
         );
         return;
       }
-
       final currentUsername =
           currentUserDoc.data()?['username'] ?? 'Unknown User';
 
@@ -133,6 +172,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'message': '$currentUsername has sent you friend request',
           'isRead': false,
         });
+        await sendFriendRequestNotification(
+          senderId: currentUserId ?? '',
+          receiverId: widget.userId,
+          senderName: currentUsername,
+        );
       });
       setState(() {
         _sentRequest = true;
@@ -383,7 +427,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
                               ? ElevatedButton(
                                   onPressed: null, child: Text('Request Sent'))
                               : ElevatedButton(
-                                  onPressed: _sendFriendRequest,
+                                  onPressed: () async {
+                                    _sendFriendRequest;
+                                  },
                                   child: Text('Send Friend Request'))
                       : ElevatedButton(
                           onPressed: () async {
