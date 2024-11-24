@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uni_hub/authentication/admin_login.dart';
 import 'package:uni_hub/authentication/fields.dart';
 import 'package:uni_hub/authentication/signup_page.dart';
 import 'package:uni_hub/services/auth_service.dart';
@@ -132,7 +133,19 @@ class _LoginPageState extends State<LoginPage> {
                             );
                           },
                           child: Text("Don't have an account? Sign Up"),
-                        )
+                        ),
+                    SizedBox(height: 10),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AdminLoginPage(),
+                          ),
+                        );
+                      },
+                      child: Text("Login as Admin"),
+                    )
                       ],
                     ),
                   ),
