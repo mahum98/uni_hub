@@ -104,10 +104,12 @@ class ClubsCollection {
       for (var doc in snapshot.docs) {
         clubs.add({
           'clubID': doc.id,
-          'clubName': doc['clubName'],
-          'clubDescription': doc['clubDescription'],
-          'memberCount': doc['memberCount'],
-          'createdAt': (doc['createdAt'] as Timestamp).toDate(),
+          'clubName': doc['clubName'] ?? 'Unknown Club', // Default value
+          'clubDescription': doc['clubDescription'] ??
+              'No description provided.',
+          'memberCount': doc['memberCount'] ?? 0,
+          'createdAt': (doc['createdAt'] as Timestamp?)?.toDate() ??
+              DateTime.now(),
         });
       }
     } catch (e) {
@@ -116,7 +118,7 @@ class ClubsCollection {
     return clubs;
   }
 }
-class ClubMembership {
+  class ClubMembership {
   final CollectionReference usersCollection =
   FirebaseFirestore.instance.collection('users');
   final CollectionReference clubsCollection =

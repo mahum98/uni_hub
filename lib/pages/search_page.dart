@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/profile_page.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import '../components/user.dart';
@@ -16,11 +17,12 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _searchController = TextEditingController();
   final UsersCollection _usersCollection = UsersCollection();
+  final ClubsCollection _clubsCollection = ClubsCollection();
   List<Map<String, dynamic>> _searchResults = [];
   bool _showDropdown = false;
   final AuthService _authService = AuthService();
 
-  Future<void> _searchUsers(String query) async {
+  Future<void> _searchUsersAndClubs(String query) async {
     if (query.isEmpty) {
       setState(() {
         _searchResults.clear();
@@ -29,15 +31,28 @@ class _SearchPageState extends State<SearchPage> {
       return;
     }
 
-    print("Searching for users with query: $query");
-    List<Map<String, dynamic>> results =
+    print("Searching for users and clubs with query: $query");
+
+    // Search for users
+    List<Map<String, dynamic>> userResults =
         await _usersCollection.searchByUsername(query);
-    print("Search results: $results");
+
+    // Search for clubs
+    List<Map<String, dynamic>> clubResults =
+        await _clubsCollection.searchByClubName(query);
+
+    // Combine results and add a type field to distinguish them
+    List<Map<String, dynamic>> combinedResults = [
+      ...userResults.map((user) => {...user, 'type': 'user'}),
+      ...clubResults.map((club) => {...club, 'type': 'club'}),
+    ];
 
     setState(() {
-      _searchResults = results;
+      _searchResults = combinedResults;
       _showDropdown = _searchResults.isNotEmpty;
     });
+
+    print("Combined search results: $_searchResults");
   }
 
   @override
@@ -67,7 +82,7 @@ class _SearchPageState extends State<SearchPage> {
                     fillColor: theme.colorScheme.surface,
                     filled: true,
                   ),
-                  onChanged: (query) => _searchUsers(query),
+                  onChanged: (query) => _searchUsersAndClubs(query),
                 ),
                 const SizedBox(height: 10),
                 Text(

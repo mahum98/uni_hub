@@ -5,18 +5,19 @@ class MyClubsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2, // Number of tabs
+      length: 2,
       child: CustomScaffold(
         appBar: AppBar(
           title: const Text('My Clubs'),
-          bottom: TabBar(
-            labelColor: Theme.of(context).colorScheme.primary, // Selected tab text color
-            unselectedLabelColor: Theme.of(context).colorScheme.secondary, // Unselected tab text color
-            indicatorColor: Theme.of(context).colorScheme.primary, // Tab indicator color
-            tabs: const [
-              Tab(text: "Memberships"),
-              Tab(text: "Administration"),
-            ],
+          bottom:
+            TabBar(
+              labelColor: Theme.of(context).colorScheme.primary, // Selected tab color
+              unselectedLabelColor: Theme.of(context).colorScheme.secondary, // Unselected tab color
+              indicatorColor: Theme.of(context).colorScheme.primary, // Tab indicator color
+              tabs: const [
+                Tab(text: "Memberships"),
+                Tab(text: "Administration"),
+              ],
           ),
         ),
         body: TabBarView(
@@ -38,7 +39,7 @@ class MyClubsPage extends StatelessWidget {
                     "Administration Content Here",
                     style: TextStyle(fontSize: 18),
                   ),
-                  const SizedBox(height: 20), // Add spacing between text and button
+                  const SizedBox(height: 20),
                   ElevatedButton(
                     onPressed: () {
                       // Add your button press logic here
