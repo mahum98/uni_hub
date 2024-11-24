@@ -13,7 +13,7 @@ class ChatsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChatPageScaffold(
       appBar: AppBar(
-        title: const Text('Chats'),
+        title: const Text('My Chats'),
         actions: [
           IconButton(
             icon: const Icon(Icons.chat),
@@ -69,53 +69,58 @@ class ChatsPage extends StatelessWidget {
                   final otherUserProfile =
                       otherUserData['profilePicture'] ?? '';
 
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: otherUserProfile.isNotEmpty
-                          ? AssetImage(otherUserProfile)
-                          : null,
-                      child: otherUserProfile.isEmpty
-                          ? const Icon(Icons.person)
-                          : null,
-                    ),
-                    tileColor: Theme.of(context).colorScheme.secondary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    title: Text(
-                      otherUserName,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    subtitle: FutureBuilder<QuerySnapshot>(
-                      future: FirebaseFirestore.instance
-                          .collection('chats')
-                          .doc(chat.id)
-                          .collection('messages')
-                          .orderBy('timestamp', descending: true)
-                          .limit(1)
-                          .get(),
-                      builder: (context, messageSnapshot) {
-                        if (!messageSnapshot.hasData ||
-                            messageSnapshot.data!.docs.isEmpty) {
-                          return const Text('No messages yet');
-                        }
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 5.0,
+                        horizontal: 2.0),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundImage: otherUserProfile.isNotEmpty
+                            ? AssetImage(otherUserProfile)
+                            : null,
+                        child: otherUserProfile.isEmpty
+                            ? const Icon(Icons.person)
+                            : null,
+                      ),
+                      tileColor: Theme.of(context).colorScheme.secondary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      title: Text(
+                        otherUserName,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      subtitle: FutureBuilder<QuerySnapshot>(
+                        future: FirebaseFirestore.instance
+                            .collection('chats')
+                            .doc(chat.id)
+                            .collection('messages')
+                            .orderBy('timestamp', descending: true)
+                            .limit(1)
+                            .get(),
+                        builder: (context, messageSnapshot) {
+                          if (!messageSnapshot.hasData ||
+                              messageSnapshot.data!.docs.isEmpty) {
+                            return const Text('No messages yet');
+                          }
 
-                        final lastMessage =
-                            messageSnapshot.data!.docs.first['text'] ?? '';
-                        return Text(
-                          lastMessage,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        );
-                      },
-                    ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ChatScreen(
-                          chatId: chat.id,
-                          otherUsername: otherUserName,
+                          final lastMessage =
+                              messageSnapshot.data!.docs.first['text'] ?? '';
+                          return Text(
+                            lastMessage,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          );
+                        },
+                      ),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChatScreen(
+                            chatId: chat.id,
+                            otherUsername: otherUserName,
+                          ),
                         ),
                       ),
                     ),
@@ -157,7 +162,34 @@ Stream<List<QueryDocumentSnapshot>> getFriendships(
 class StartNewChatScreen extends StatelessWidget {
   final String currentUserId;
 
-  const StartNewChatScreen({required this.currentUserId});
+  const StartNewChatScreen({required this.currentUserId, Key? key})
+      : super(key: key);
+
+  Future<DocumentReference> _getOrCreateChat(String friendId) async {
+    // Check if a chat already exists between the current user and the selected friend
+    final chatQuery = await FirebaseFirestore.instance
+        .collection('chats')
+        .where('participants', arrayContains: currentUserId)
+        .get();
+
+    // Look for a chat with the selected friend
+    for (var doc in chatQuery.docs) {
+      List<dynamic> participants = doc['participants'];
+      if (participants.contains(friendId)) {
+        // Chat already exists, return its reference
+        return doc.reference;
+      }
+    }
+
+    // If no chat exists, create a new one
+    final newChatRef = FirebaseFirestore.instance.collection('chats').doc();
+    await newChatRef.set({
+      'participants': [currentUserId, friendId],
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    return newChatRef;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -209,35 +241,17 @@ class StartNewChatScreen extends StatelessWidget {
                     ),
                     title: Text(friendName),
                     onTap: () async {
-                      final chatQuery = await FirebaseFirestore.instance
-                          .collection('chats')
-                          .where('participants', arrayContainsAny: [
-                            [currentUserId, friendId],
-                            [friendId, currentUserId],
-                          ])
-                          .limit(1)
-                          .get();
+                      // Get or create the chat
+                      final chatRef = await _getOrCreateChat(friendId);
 
-                      DocumentReference chatRef;
-
-                      if (chatQuery.docs.isEmpty) {
-                        // Create a new chat if none exists
-                        chatRef = FirebaseFirestore.instance
-                            .collection('chats')
-                            .doc();
-                        await chatRef.set({
-                          'participants': [currentUserId, friendId],
-                          'createdAt': FieldValue.serverTimestamp(),
-                        });
-                      } else {
-                        chatRef = chatQuery.docs.first.reference;
-                      }
-
+                      // Navigate to the ChatScreen with the chat ID and friend's username
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
                           builder: (context) => ChatScreen(
-                              chatId: chatRef.id, otherUsername: friendName),
+                            chatId: chatRef.id,
+                            otherUsername: friendName,
+                          ),
                         ),
                       );
                     },

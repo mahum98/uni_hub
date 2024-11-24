@@ -166,7 +166,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
             // Input Bar
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(10.0),
               child: Row(
                 children: [
                   Expanded(
@@ -175,7 +175,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       minLines: 1,
                       maxLines: 4,
                       decoration: InputDecoration(
-                        hintText: "Type a message...",
+                        hintText: "Type a message...",hintStyle: TextStyle(fontSize: 16),
                         filled: true,
                         fillColor: Theme.of(context).colorScheme.surface,
                         contentPadding: const EdgeInsets.symmetric(

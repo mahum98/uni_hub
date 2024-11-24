@@ -39,7 +39,7 @@ final ThemeData darkMode = ThemeData(
     // General text
     bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 16),
     // Secondary text
-    titleLarge: TextStyle(color: Colors.grey.shade300, fontSize: 14),
+    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 14),
     // Labels or captions
     titleMedium:
         TextStyle(color: Colors.grey.shade400, fontSize: 12), // Muted labels
@@ -87,7 +87,7 @@ final ThemeData lightMode = ThemeData(
     // General text
     bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 16),
     // Secondary text
-    titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+    titleLarge: TextStyle(color: Colors.grey.shade700, fontSize: 14),
     // Labels or captions
     titleMedium:
         TextStyle(color: Colors.grey.shade500, fontSize: 12), // Muted labels
