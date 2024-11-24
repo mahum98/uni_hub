@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/pages/calendar_page.dart';
 import 'package:uni_hub/pages/profile_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../authentication/login_page.dart';
@@ -16,7 +17,6 @@ class FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<FeedPage> {
   String? userId;
-  final AuthService _authService = AuthService(); // Initialize AuthService
 
   @override
   void initState() {
@@ -31,24 +31,6 @@ class _FeedPageState extends State<FeedPage> {
       setState(() {
         userId = user.uid;
       });
-    }
-  }
-
-  // Log out method
-  void _logOut() async {
-    try {
-      await _authService.signOut();
-      // Navigate to LoginPage after signing out
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => LoginPage()),
-      );
-    } catch (e) {
-      // Show error message on sign out failure
-      Fluttertoast.showToast(
-        msg: 'Error signing out. Please try again.',
-        toastLength: Toast.LENGTH_LONG,
-      );
     }
   }
 
@@ -82,9 +64,15 @@ class _FeedPageState extends State<FeedPage> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout_outlined),
-            onPressed: _logOut, // Call the logout method
-          ),
+              icon: Icon(Icons.calendar_month),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CalendarPage(),
+                  ),
+                );
+              }),
         ],
       ),
       body: const Center(

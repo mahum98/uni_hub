@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/pages/calendar_page.dart';
 import 'package:uni_hub/pages/feedpage.dart';
+import 'package:uni_hub/pages/my_clubs_page.dart';
 import 'package:uni_hub/pages/search_page.dart';
 import 'package:uni_hub/pages/tasks_page.dart';
 import 'chats_page.dart';
@@ -83,7 +84,7 @@ class _HomePageState extends State<Homepage> {
   List<Widget> get _pages => [
         FeedPage(),
         SearchPage(),
-        CalendarPage(),
+        MyClubsPage(),
         TasksPage(),
         ChatsPage(),
       ];
@@ -117,8 +118,8 @@ class _HomePageState extends State<Homepage> {
                 label: 'Search',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.calendar_month),
-                label: 'Calendar',
+                icon: Icon(Icons.group),
+                label: 'My Clubs',
               ),
               BottomNavigationBarItem(
                 icon: Icon(Icons.task_alt_sharp),
