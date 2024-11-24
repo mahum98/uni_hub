@@ -15,9 +15,9 @@ class NotificationsPage extends StatelessWidget {
       await _firestore.collection('notifications').doc(notificationId).update({
         'isRead': true,
       });
-      ScaffoldMessenger.of(context).showSnackBar(
+      /*ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Notification marked as read!')),
-      );
+      );*/
     } catch (e) {
       debugPrint('Error updating notification: $e');
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,16 +94,13 @@ class NotificationsPage extends StatelessWidget {
                 tileColor: notification.isRead
                     ? theme.colorScheme.secondary
                     : theme.colorScheme.primary,
-                trailing: IconButton(
-                  icon: const Icon(Icons.check),
-                  onPressed: () async {
-                    await markNotificationAsRead(
-                        context, snapshot.data!.docs[index].id);
-                  },
-                ),
-                onTap: () {
+                trailing: Icon(Icons.arrow_forward),
+                onTap: () async {
                   switch (notification.type) {
                     case 'friend_request':
+                      await markNotificationAsRead(
+                          context, snapshot.data!.docs[index].id);
+                      ;
                       navigateToProfile(context, senderId);
                       break;
                     case 'event_update':

@@ -7,9 +7,7 @@ import '../themes/custom_scaffold.dart';
 import 'chat_screen.dart';
 
 class ChatsPage extends StatelessWidget {
-  final DocumentReference currentUserRef = FirebaseFirestore.instance
-      .collection('users')
-      .doc(FirebaseAuth.instance.currentUser!.uid);
+  final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +21,7 @@ class ChatsPage extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) =>
-                    StartNewChatScreen(currentUserRef: currentUserRef),
+                    StartNewChatScreen(currentUserId: currentUserId),
               ),
             ),
           ),
@@ -32,7 +30,7 @@ class ChatsPage extends StatelessWidget {
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('chats')
-            .where('participants', arrayContains: currentUserRef)
+            .where('participants', arrayContains: currentUserId)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -47,15 +45,17 @@ class ChatsPage extends StatelessWidget {
             itemCount: chats.length,
             itemBuilder: (context, index) {
               final chat = chats[index];
-              final participants = chat['participants'] as List<dynamic>;
+              final participants = List<String>.from(chat['participants']);
 
-              // Get the other user's reference
-              final DocumentReference otherUserRef =
-                  participants.firstWhere((ref) => ref != currentUserRef)
-                      as DocumentReference;
+              // Get the other user's ID
+              final String otherUserId =
+                  participants.firstWhere((id) => id != currentUserId);
 
               return FutureBuilder<DocumentSnapshot>(
-                future: otherUserRef.get(),
+                future: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(otherUserId)
+                    .get(),
                 builder: (context, userSnapshot) {
                   if (!userSnapshot.hasData) {
                     return const ListTile(
@@ -64,16 +64,24 @@ class ChatsPage extends StatelessWidget {
                   }
 
                   final otherUserData = userSnapshot.data!;
-                  final otherUserName = otherUserData['username'] ??
-                      'Unknown User'; // Fetch username dynamically.
+                  final otherUserName =
+                      otherUserData['username'] ?? 'Unknown User';
                   final otherUserProfile =
-                      otherUserData['profilePicture'] ?? Icon(Icons.favorite);
+                      otherUserData['profilePicture'] ?? '';
+
                   return ListTile(
                     leading: CircleAvatar(
-                        backgroundImage: AssetImage(otherUserProfile)),
+                      backgroundImage: otherUserProfile.isNotEmpty
+                          ? NetworkImage(otherUserProfile)
+                          : null,
+                      child: otherUserProfile.isEmpty
+                          ? const Icon(Icons.person)
+                          : null,
+                    ),
                     tileColor: Theme.of(context).colorScheme.secondary,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     title: Text(
                       otherUserName,
                       style: Theme.of(context).textTheme.bodyLarge,
@@ -94,7 +102,7 @@ class ChatsPage extends StatelessWidget {
 
                         final lastMessage =
                             messageSnapshot.data!.docs.first['text'] ??
-                                'start chat...';
+                                'Start chat...';
                         return Text(
                           lastMessage,
                           maxLines: 1,
@@ -106,7 +114,10 @@ class ChatsPage extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => ChatScreen(chatId: chat.id, otherUsername: otherUserName,),
+                        builder: (context) => ChatScreen(
+                          chatId: chat.id,
+                          otherUsername: otherUserName,
+                        ),
                       ),
                     ),
                   );
@@ -121,18 +132,18 @@ class ChatsPage extends StatelessWidget {
 }
 
 Stream<List<QueryDocumentSnapshot>> getFriendships(
-    DocumentReference currentUserId) async* {
+    String currentUserId) async* {
   // Query for userId1 matches
   final userId1Stream = FirebaseFirestore.instance
       .collection('friendships')
-      .where('userId1', isEqualTo: currentUserId.id)
+      .where('userId1', isEqualTo: currentUserId)
       .where('status', isEqualTo: 'accepted')
       .snapshots();
 
   // Query for userId2 matches
   final userId2Stream = FirebaseFirestore.instance
       .collection('friendships')
-      .where('userId2', isEqualTo: currentUserId.id)
+      .where('userId2', isEqualTo: currentUserId)
       .where('status', isEqualTo: 'accepted')
       .snapshots();
 
@@ -145,16 +156,16 @@ Stream<List<QueryDocumentSnapshot>> getFriendships(
 }
 
 class StartNewChatScreen extends StatelessWidget {
-  final DocumentReference currentUserRef;
+  final String currentUserId;
 
-  const StartNewChatScreen({required this.currentUserRef});
+  const StartNewChatScreen({required this.currentUserId});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Start New Chat')),
       body: StreamBuilder<List<QueryDocumentSnapshot>>(
-        stream: getFriendships(currentUserRef),
+        stream: getFriendships(currentUserId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -168,10 +179,9 @@ class StartNewChatScreen extends StatelessWidget {
             itemCount: friendships.length,
             itemBuilder: (context, index) {
               final friendship = friendships[index];
-              final String friendId =
-                  (friendship['userId1'] == currentUserRef.id)
-                      ? friendship['userId2']
-                      : friendship['userId1'];
+              final String friendId = (friendship['userId1'] == currentUserId)
+                  ? friendship['userId2']
+                  : friendship['userId1'];
 
               return FutureBuilder<DocumentSnapshot>(
                 future: FirebaseFirestore.instance
@@ -203,8 +213,8 @@ class StartNewChatScreen extends StatelessWidget {
                       final chatQuery = await FirebaseFirestore.instance
                           .collection('chats')
                           .where('participants', arrayContainsAny: [
-                            [currentUserRef.id, friendId],
-                            [friendId, currentUserRef.id],
+                            [currentUserId, friendId],
+                            [friendId, currentUserId],
                           ])
                           .limit(1)
                           .get();
@@ -217,7 +227,7 @@ class StartNewChatScreen extends StatelessWidget {
                             .collection('chats')
                             .doc();
                         await chatRef.set({
-                          'participants': [currentUserRef.id, friendId],
+                          'participants': [currentUserId, friendId],
                           'createdAt': FieldValue.serverTimestamp(),
                         });
                       } else {
@@ -227,7 +237,8 @@ class StartNewChatScreen extends StatelessWidget {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => ChatScreen(chatId: chatRef.id, otherUsername: friendName),
+                          builder: (context) => ChatScreen(
+                              chatId: chatRef.id, otherUsername: friendName),
                         ),
                       );
                     },

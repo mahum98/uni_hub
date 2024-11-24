@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:uni_hub/pages/chat_screen.dart';
+import 'package:uni_hub/pages/chats_page.dart';
 
 import '../themes/searched_scaffold.dart';
 import 'package:intl/intl.dart';
@@ -233,6 +235,43 @@ class _SearchedProfileState extends State<SearchedProfile> {
     }
   }
 
+  Future<void> navigateToChat(BuildContext context, String userId) async {
+    final querySnapshot = await FirebaseFirestore.instance
+        .collection('chats')
+        .where('participants', arrayContains: currentUserId)
+        .get();
+
+    DocumentReference? chatRef;
+
+    // Check if a chat exists with the specified participants
+    for (var doc in querySnapshot.docs) {
+      final participants = List<String>.from(doc['participants']);
+      if (participants.contains(userId)) {
+        chatRef = doc.reference;
+        break;
+      }
+    }
+
+    // If no chat exists, create a new one
+    if (chatRef == null) {
+      chatRef = FirebaseFirestore.instance.collection('chats').doc();
+      await chatRef.set({
+        'participants': [currentUserId, userId],
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatScreen(
+          chatId: chatRef!.id,
+          otherUsername: '',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -335,17 +374,22 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       ),
                     ),
                   const SizedBox(height: 20),
-                  if (!_isFriend && widget.userId != currentUserId)
-                    _receivedRequest
-                        ? ElevatedButton(
-                            onPressed: _acceptFriendRequest,
-                            child: Text('Accept Friend Request'))
-                        : _sentRequest
-                            ? ElevatedButton(
-                                onPressed: null, child: Text('Request Sent'))
-                            : ElevatedButton(
-                                onPressed: _sendFriendRequest,
-                                child: Text('Send Friend Request')),
+                  (!_isFriend && widget.userId != currentUserId)
+                      ? _receivedRequest
+                          ? ElevatedButton(
+                              onPressed: _acceptFriendRequest,
+                              child: Text('Accept Friend Request'))
+                          : _sentRequest
+                              ? ElevatedButton(
+                                  onPressed: null, child: Text('Request Sent'))
+                              : ElevatedButton(
+                                  onPressed: _sendFriendRequest,
+                                  child: Text('Send Friend Request'))
+                      : ElevatedButton(
+                          onPressed: () async {
+                            await navigateToChat(context, widget.userId);
+                          },
+                          child: Text('Message'))
                 ],
               ),
             ),
