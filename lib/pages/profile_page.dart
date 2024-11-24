@@ -238,7 +238,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             highlightColor: theme.colorScheme.primary,
                             child: CircleAvatar(
                               radius: MediaQuery.of(context).size.width * 0.20,
-                              backgroundColor: Colors.white,
+                              backgroundColor: theme.colorScheme.secondary,
                             ),
                           )
                         : CircleAvatar(
@@ -246,18 +246,18 @@ class _ProfilePageState extends State<ProfilePage> {
                             backgroundImage:
                                 AssetImage(profilePicture) as ImageProvider,
                           ),
-                    // GestureDetector(
-                    //   onTap: _pickImage,
-                    //   child: CircleAvatar(
-                    //     radius: 20,
-                    //     backgroundColor: theme.colorScheme.primary,
-                    //     child: Icon(
-                    //       Icons.edit,
-                    //       color: theme.colorScheme.onPrimary,
-                    //       size: 16,
-                    //     ),
-                    //   ),
-                    // ),
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: CircleAvatar(
+                        radius: 20,
+                        backgroundColor: theme.colorScheme.primary,
+                        child: Icon(
+                          Icons.edit,
+                          color: theme.colorScheme.onPrimary,
+                          size: 16,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -537,4 +537,6 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
+  void _pickImage() {}
 }
