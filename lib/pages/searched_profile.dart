@@ -489,9 +489,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                               ? ElevatedButton(
                                   onPressed: null, child: Text('Request Sent'))
                               : ElevatedButton(
-                                  onPressed: () async {
-                                    _sendFriendRequest;
-                                  },
+                                  onPressed: _sendFriendRequest,
                                   child: Text('Send Friend Request'))
                       : ElevatedButton(
                           onPressed: () async {
