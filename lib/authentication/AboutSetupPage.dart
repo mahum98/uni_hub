@@ -27,7 +27,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
 
   final UsersCollection _userService = UsersCollection();
   final TextEditingController aboutController = TextEditingController();
-final List<String> availableDepartments = Data.availableDepartments;
+  final List<String> availableDepartments = Data.availableDepartments;
 
   @override
   void dispose() {
@@ -162,7 +162,7 @@ final List<String> availableDepartments = Data.availableDepartments;
                           .toList(),
                       onChanged: (value) {
                         setState(() {
-                          selectedDepartment = value as String?;
+                          selectedDepartment = value;
                         });
                       },
                       buttonStyleData: ButtonStyleData(
@@ -177,7 +177,7 @@ final List<String> availableDepartments = Data.availableDepartments;
                       ),
                       dropdownStyleData: DropdownStyleData(
                         maxHeight: MediaQuery.of(context).size.height * 0.3,
-                        width: MediaQuery.of(context).size.width* 0.92,
+                        width: MediaQuery.of(context).size.width * 0.92,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           color: Theme.of(context).colorScheme.surface,
@@ -214,7 +214,7 @@ final List<String> availableDepartments = Data.availableDepartments;
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(8),
-                 // border: Border.all(color: Theme.of(context).colorScheme.primary),
+                  // border: Border.all(color: Theme.of(context).colorScheme.primary),
                 ),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,

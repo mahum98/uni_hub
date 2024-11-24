@@ -13,7 +13,21 @@ class ChatsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomScaffold(
-      appBar: AppBar(title: const Text('Chats')),
+      appBar: AppBar(
+        title: const Text('Chats'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.chat),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    StartNewChatScreen(currentUserRef: currentUserRef),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('chats')
@@ -94,6 +108,128 @@ class ChatsPage extends StatelessWidget {
                         builder: (context) => ChatScreen(chatId: chat.id),
                       ),
                     ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+Stream<List<QueryDocumentSnapshot>> getFriendships(
+    DocumentReference currentUserId) async* {
+  // Query for userId1 matches
+  final userId1Stream = FirebaseFirestore.instance
+      .collection('friendships')
+      .where('userId1', isEqualTo: currentUserId.id)
+      .where('status', isEqualTo: 'accepted')
+      .snapshots();
+
+  // Query for userId2 matches
+  final userId2Stream = FirebaseFirestore.instance
+      .collection('friendships')
+      .where('userId2', isEqualTo: currentUserId.id)
+      .where('status', isEqualTo: 'accepted')
+      .snapshots();
+
+  // Combine the results from both streams
+  await for (final userId1Snapshot in userId1Stream) {
+    final userId2Snapshot = await userId2Stream.first;
+    final combinedDocs = [...userId1Snapshot.docs, ...userId2Snapshot.docs];
+    yield combinedDocs;
+  }
+}
+
+class StartNewChatScreen extends StatelessWidget {
+  final DocumentReference currentUserRef;
+
+  const StartNewChatScreen({required this.currentUserRef});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Start New Chat')),
+      body: StreamBuilder<List<QueryDocumentSnapshot>>(
+        stream: getFriendships(currentUserRef),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No friends found.'));
+          }
+
+          final friendships = snapshot.data!;
+          return ListView.builder(
+            itemCount: friendships.length,
+            itemBuilder: (context, index) {
+              final friendship = friendships[index];
+              final String friendId =
+                  (friendship['userId1'] == currentUserRef.id)
+                      ? friendship['userId2']
+                      : friendship['userId1'];
+
+              return FutureBuilder<DocumentSnapshot>(
+                future: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(friendId)
+                    .get(),
+                builder: (context, userSnapshot) {
+                  if (!userSnapshot.hasData) {
+                    return const ListTile(
+                      title: Text('Loading...'),
+                    );
+                  }
+
+                  final friendData = userSnapshot.data!;
+                  final friendName = friendData['username'] ?? 'Unknown User';
+                  final friendProfile = friendData['profilePicture'] ?? '';
+
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundImage: friendProfile.isNotEmpty
+                          ? NetworkImage(friendProfile)
+                          : null,
+                      child: friendProfile.isEmpty
+                          ? const Icon(Icons.person)
+                          : null,
+                    ),
+                    title: Text(friendName),
+                    onTap: () async {
+                      final chatQuery = await FirebaseFirestore.instance
+                          .collection('chats')
+                          .where('participants', arrayContainsAny: [
+                            [currentUserRef.id, friendId],
+                            [friendId, currentUserRef.id],
+                          ])
+                          .limit(1)
+                          .get();
+
+                      DocumentReference chatRef;
+
+                      if (chatQuery.docs.isEmpty) {
+                        // Create a new chat if none exists
+                        chatRef = FirebaseFirestore.instance
+                            .collection('chats')
+                            .doc();
+                        await chatRef.set({
+                          'participants': [currentUserRef.id, friendId],
+                          'createdAt': FieldValue.serverTimestamp(),
+                        });
+                      } else {
+                        chatRef = chatQuery.docs.first.reference;
+                      }
+
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChatScreen(chatId: chatRef.id),
+                        ),
+                      );
+                    },
                   );
                 },
               );
