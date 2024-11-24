@@ -22,8 +22,9 @@ class AboutSetupPage extends StatefulWidget {
 class _AboutSetupPageState extends State<AboutSetupPage> {
   String? selectedDepartment;
   String about = '';
-  bool isAboutSaved = false; // Tracks if "About" is saved
-  bool isDepartmentSaved = false; // Tracks if "Department" is saved
+  bool isAboutSaved = false;
+  bool isDepartmentSaved = false;
+  bool isDataSaved = false; // Tracks if data has been saved
 
   final UsersCollection _userService = UsersCollection();
   final TextEditingController aboutController = TextEditingController();
@@ -43,44 +44,6 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
     widget.getStarted();
   }
 
-  Future<void> _updateAbout() async {
-    try {
-      await _userService.updateUserAbout(
-        userId: widget.userId,
-        about: aboutController.text.trim(),
-      );
-
-      setState(() {
-        isAboutSaved = true;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("About updated successfully")),
-      );
-    } catch (e) {
-      debugPrint("Error updating about: $e");
-    }
-  }
-
-  Future<void> _updateDepartment() async {
-    try {
-      await _userService.updateUserDepartment(
-        userId: widget.userId,
-        department: selectedDepartment!,
-      );
-
-      setState(() {
-        isDepartmentSaved = true;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Department updated successfully")),
-      );
-    } catch (e) {
-      debugPrint("Error updating department: $e");
-    }
-  }
-
   Future<void> _updateData() async {
     try {
       if (selectedDepartment != null) {
@@ -96,6 +59,10 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
         );
       }
 
+      setState(() {
+        isDataSaved = true; // Mark data as saved
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Data saved successfully")),
       );
@@ -108,6 +75,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
     setState(() {
       selectedDepartment = null;
       aboutController.clear();
+      isDataSaved = false; // Reset saved state when clearing
     });
   }
 
@@ -152,13 +120,13 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                       items: availableDepartments
                           .map(
                             (dept) => DropdownMenuItem<String>(
-                              value: dept,
-                              child: Text(
-                                dept,
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            ),
-                          )
+                          value: dept,
+                          child: Text(
+                            dept,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      )
                           .toList(),
                       onChanged: (value) {
                         setState(() {
@@ -171,7 +139,6 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          //border: Border.all(color: Theme.of(context).colorScheme.primary),
                           color: Theme.of(context).colorScheme.surface,
                         ),
                       ),
@@ -210,11 +177,10 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                 maxLength: 100,
                 maxLines: null,
                 padding:
-                    const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+                const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(8),
-                  // border: Border.all(color: Theme.of(context).colorScheme.primary),
                 ),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
@@ -231,7 +197,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                     child: const Text(
                       "Clear All",
                       style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
                   ElevatedButton(
@@ -239,7 +205,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                     child: const Text(
                       "Save",
                       style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -256,10 +222,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                     onPressed: _goBack,
                   ),
                   ElevatedButton(
-                    onPressed: selectedDepartment != null &&
-                            aboutController.text.trim().isNotEmpty
-                        ? _goNext
-                        : null,
+                    onPressed: isDataSaved ? _goNext : null,
                     child: const Text("Get Started"),
                   ),
                 ],

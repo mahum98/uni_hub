@@ -17,7 +17,6 @@ class AppManagerAuth {
     required BuildContext context,
   }) async {
     try {
-      // Attempt Firebase Authentication login
       UserCredential userCredential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
