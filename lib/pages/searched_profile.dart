@@ -9,6 +9,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:uni_hub/pages/chat_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:shimmer/shimmer.dart';
 import '../services/fcm.dart';
 import '../themes/searched_scaffold.dart';
 import 'package:intl/intl.dart';
@@ -317,6 +318,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     return SearchedScaffold(
       appBar: AppBar(
@@ -343,7 +345,67 @@ class _SearchedProfileState extends State<SearchedProfile> {
         future: _fetchUserData(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return Shimmer.fromColors(
+                baseColor: theme.scaffoldBackgroundColor,
+                highlightColor: theme.colorScheme.primary,
+                child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: CircleAvatar(
+                              radius: MediaQuery.of(context).size.width * 0.20,
+                              backgroundColor: theme.colorScheme.secondary,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Center(
+                            child: Column(
+                              children: [
+                                Text(
+                                  '',
+                                  style: const TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(''),
+                                const SizedBox(height: 4),
+                                Text(''),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(''),
+                          const SizedBox(height: 10),
+                          Text(''),
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(16.0),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.secondary,
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '',
+                                  style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(''),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    )));
           }
           if (snapshot.hasError || !snapshot.hasData) {
             return const Center(child: Text("User not found"));
@@ -362,7 +424,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       backgroundImage: _getProfilePicture(
                           userData['profilePicture'] ??
                               'assets/profile_avatars/av1.png'),
-                      backgroundColor: Colors.grey[300],
+                      backgroundColor: theme.colorScheme.primary,
                     ),
                   ),
                   const SizedBox(height: 20),
