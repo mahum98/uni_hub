@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../themes/chat_page_scaffold.dart';
 import '../themes/custom_scaffold.dart';
 import 'chat_screen.dart';
 
@@ -12,7 +13,7 @@ class ChatsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomScaffold(
+    return ChatPageScaffold(
       appBar: AppBar(
         title: const Text('Chats'),
         actions: [
@@ -105,7 +106,7 @@ class ChatsPage extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => ChatScreen(chatId: chat.id),
+                        builder: (context) => ChatScreen(chatId: chat.id, otherUsername: otherUserName,),
                       ),
                     ),
                   );
@@ -226,7 +227,7 @@ class StartNewChatScreen extends StatelessWidget {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => ChatScreen(chatId: chatRef.id),
+                          builder: (context) => ChatScreen(chatId: chatRef.id, otherUsername: friendName),
                         ),
                       );
                     },

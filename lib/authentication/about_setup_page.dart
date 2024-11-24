@@ -24,7 +24,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
   String about = '';
   bool isAboutSaved = false;
   bool isDepartmentSaved = false;
-  bool isDataSaved = false; // Tracks if data has been saved
+  bool isDataSaved = false;
 
   final UsersCollection _userService = UsersCollection();
   final TextEditingController aboutController = TextEditingController();
@@ -60,7 +60,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
       }
 
       setState(() {
-        isDataSaved = true; // Mark data as saved
+        isDataSaved = true;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -188,7 +188,6 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
               ),
               const SizedBox(height: 30),
 
-              // Save and Clear Buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

@@ -4,6 +4,7 @@ final ThemeData darkMode = ThemeData(
   colorScheme: ColorScheme.dark().copyWith(
     primary: Color(0xFF6D5499),
     secondary: Colors.grey.shade700,
+    tertiary: Colors.grey.shade300,
     surface: Color(0xFF4A474E),
     onPrimary: Colors.white,
     onSurface: Colors.grey.shade50,
@@ -49,6 +50,7 @@ final ThemeData lightMode = ThemeData(
   colorScheme: ColorScheme.light().copyWith(
     primary: Colors.deepPurple.shade300,
     secondary: Colors.deepPurple.shade100,
+    tertiary: Colors.deepOrange.shade50,
     surface: Colors.deepPurple.shade50,
     onPrimary: Colors.white,
     onSurface: Color(0xFF3A3A3C),

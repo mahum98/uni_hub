@@ -80,13 +80,11 @@ class AuthService {
     required BuildContext context,
   }) async {
     try {
-      // Attempt Firebase Authentication login
+      // Firebase Authentication login
       await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
-
-      // Navigate to HomePage after successful login
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (_) => Homepage()));
     } on FirebaseAuthException catch (e) {
