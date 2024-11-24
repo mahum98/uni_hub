@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/authentication/login_page.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
@@ -29,12 +30,14 @@ class _ProfilePageState extends State<ProfilePage> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final UsersCollection _userService = UsersCollection();
   final AuthService _authService = AuthService();
-
+  final ValueNotifier<bool> _isLoading = ValueNotifier(false);
+  bool isLoading = true;
   @override
   void initState() {
     super.initState();
-    _getUserData();
+    _getUserData().whenComplete(() => isLoading = false);
   }
+
   // Log out method
   void _logOut() async {
     try {
@@ -51,7 +54,6 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
   }
-
 
   Future<void> _getUserData() async {
     try {
@@ -75,15 +77,15 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _updateAbout(
-      String newAbout) async {
+  Future<void> _updateAbout(String newAbout) async {
     try {
       await _userService.updateUserAbout(
         userId: widget.userId,
         about: newAbout,
-              );
+      );
       setState(() {
-        about = newAbout;;
+        about = newAbout;
+        ;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Profile updated")),
@@ -136,8 +138,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             TextButton(
               onPressed: () async {
-                await _updateAbout(
-                    aboutController.text);
+                await _updateAbout(aboutController.text);
                 Navigator.of(context).pop();
               },
               child: Text("Save"),
@@ -215,10 +216,10 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         actions: [
           IconButton(
-          icon: const Icon(Icons.logout_outlined),
-          onPressed: _logOut, // Call the logout method
-        ),
-    ],
+            icon: const Icon(Icons.logout_outlined),
+            onPressed: _logOut, // Call the logout method
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -231,12 +232,21 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Stack(
                   alignment: Alignment.bottomRight,
                   children: [
-                    CircleAvatar(
-                        radius: MediaQuery.of(context).size.width * 0.20,
-                        backgroundImage: AssetImage(profilePicture)
-                                as ImageProvider,
-                      ),
-                                        // GestureDetector(
+                    isLoading
+                        ? Shimmer.fromColors(
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: CircleAvatar(
+                              radius: MediaQuery.of(context).size.width * 0.20,
+                              backgroundColor: Colors.white,
+                            ),
+                          )
+                        : CircleAvatar(
+                            radius: MediaQuery.of(context).size.width * 0.20,
+                            backgroundImage:
+                                AssetImage(profilePicture) as ImageProvider,
+                          ),
+                    // GestureDetector(
                     //   onTap: _pickImage,
                     //   child: CircleAvatar(
                     //     radius: 20,
@@ -257,32 +267,67 @@ class _ProfilePageState extends State<ProfilePage> {
               Center(
                 child: Column(
                   children: [
-                    Text(
-                      username,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
+                    isLoading
+                        ? Shimmer.fromColors(
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Text(
+                              '',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            username,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
                     const SizedBox(height: 4),
-                    Text(
-                      email,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                    ),
+                    isLoading
+                        ? Shimmer.fromColors(
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Text(
+                              '',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurface
+                                    .withOpacity(0.7),
+                              ),
+                            ))
+                        : Text(
+                            email,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color:
+                                  theme.colorScheme.onSurface.withOpacity(0.7),
+                            ),
+                          ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Department of $department',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                    ),
+                    isLoading
+                        ? Shimmer.fromColors(
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Text(
+                              '',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurface
+                                    .withOpacity(0.7),
+                              ),
+                            ))
+                        : Text(
+                            'Department of $department',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color:
+                                  theme.colorScheme.onSurface.withOpacity(0.7),
+                            ),
+                          ),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
-
               // Statistics
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -293,69 +338,130 @@ class _ProfilePageState extends State<ProfilePage> {
                 ],
               ),
               const SizedBox(height: 24),
-
-              // About Section
-              _buildCardSection(
-                title: 'About',
-                content: Text(
-                  about,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onEdit: _editAboutDialog,
-              ),
-              const SizedBox(height: 16),
-
-              // Interests Section
-              _buildCardSection(
-                title: 'Interests',
-                content: Wrap(
-                  spacing: 8.0,
-                  runSpacing:
-                      8.0, // To add vertical spacing between rows of chips
-                  children: interests.map((interest) {
-                    return Chip(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 8.0, vertical: 4.0), // Adjust padding
-                      label: Text(interest),
-                      backgroundColor: theme.colorScheme.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16.0),
+              isLoading
+                  ? Shimmer.fromColors(
+                      baseColor: theme.scaffoldBackgroundColor,
+                      highlightColor: theme.colorScheme.primary,
+                      child: Container(
+                          padding: const EdgeInsets.all(16.0),
+                          height: 100,
+                          decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(16.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(context)
+                                      .shadowColor
+                                      .withOpacity(0.1),
+                                  spreadRadius: 2,
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                )
+                              ])))
+                  :
+                  // About Section
+                  _buildCardSection(
+                      title: 'About',
+                      content: Text(
+                        about,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    );
-                  }).toList(),
-                ),
-                onEdit: _editInterests,
-              ),
+                      onEdit: _editAboutDialog,
+                    ),
+              const SizedBox(height: 16),
+              isLoading
+                  ? Shimmer.fromColors(
+                      baseColor: theme.scaffoldBackgroundColor,
+                      highlightColor: theme.colorScheme.primary,
+                      child: Container(
+                          padding: const EdgeInsets.all(16.0),
+                          height: 100,
+                          decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(16.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(context)
+                                      .shadowColor
+                                      .withOpacity(0.1),
+                                  spreadRadius: 2,
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                )
+                              ])))
+                  :
+                  // Interests Section
+                  _buildCardSection(
+                      title: 'Interests',
+                      content: Wrap(
+                        spacing: 8.0,
+                        runSpacing:
+                            8.0, // To add vertical spacing between rows of chips
+                        children: interests.map((interest) {
+                          return Chip(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.0,
+                                vertical: 4.0), // Adjust padding
+                            label: Text(interest),
+                            backgroundColor: theme.colorScheme.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.0),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      onEdit: _editInterests,
+                    ),
 
               const SizedBox(height: 16),
-
-              // Clubs Section
-              _buildCardSection(
-                title: 'Clubs',
-                content: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    'Tennis Club',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
+              isLoading
+                  ? Shimmer.fromColors(
+                      baseColor: theme.scaffoldBackgroundColor,
+                      highlightColor: theme.colorScheme.primary,
+                      child: Container(
+                          padding: const EdgeInsets.all(16.0),
+                          height: 100,
+                          decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(16.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(context)
+                                      .shadowColor
+                                      .withOpacity(0.1),
+                                  spreadRadius: 2,
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                )
+                              ])))
+                  :
+                  // Clubs Section
+                  _buildCardSection(
+                      title: 'Clubs',
+                      content: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Tennis Club',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Sports Department',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                          ),
+                        ),
+                        trailing: Icon(
+                          Icons.shield_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    'Sports Department',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface.withOpacity(0.7),
-                    ),
-                  ),
-                  trailing: Icon(
-                    Icons.shield_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
