@@ -1,12 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
   final String otherUsername;
 
-  const ChatScreen({Key? key, required this.chatId, required this.otherUsername}) : super(key: key);
+  const ChatScreen(
+      {Key? key, required this.chatId, required this.otherUsername})
+      : super(key: key);
 
   @override
   _ChatScreenState createState() => _ChatScreenState();
@@ -83,7 +86,8 @@ class _ChatScreenState extends State<ChatScreen> {
                               : Alignment.centerLeft,
                           child: ConstrainedBox(
                             constraints: BoxConstraints(
-                              maxWidth: MediaQuery.of(context).size.width * 0.75,
+                              maxWidth:
+                                  MediaQuery.of(context).size.width * 0.75,
                             ),
                             child: Container(
                               padding: const EdgeInsets.all(12.0),
@@ -105,20 +109,50 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                                 ],
                               ),
-                              child: Text(
-                                message['text'],
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(
-                                  color: isMe
-                                      ? Theme.of(context)
-                                      .colorScheme
-                                      .onPrimary
-                                      : Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: isMe
+                                    ? CrossAxisAlignment.end
+                                    : CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    message['text'],
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: isMe
+                                              ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimary
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                        ),
+                                  ),
+                                  const SizedBox(
+                                      height:
+                                          4), // Add spacing between text and timestamp
+                                  Text(
+                                    DateFormat('hh:mm a').format(
+                                      (message['timestamp'] as Timestamp)
+                                          .toDate(),
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: isMe
+                                              ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimary
+                                                  .withOpacity(0.7)
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withOpacity(0.7),
+                                        ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -138,6 +172,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _messageController,
+                      minLines: 1,
+                      maxLines: 4,
                       decoration: InputDecoration(
                         hintText: "Type a message...",
                         filled: true,

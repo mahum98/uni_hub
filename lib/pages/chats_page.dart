@@ -72,7 +72,7 @@ class ChatsPage extends StatelessWidget {
                   return ListTile(
                     leading: CircleAvatar(
                       backgroundImage: otherUserProfile.isNotEmpty
-                          ? NetworkImage(otherUserProfile)
+                          ? AssetImage(otherUserProfile)
                           : null,
                       child: otherUserProfile.isEmpty
                           ? const Icon(Icons.person)
@@ -101,8 +101,7 @@ class ChatsPage extends StatelessWidget {
                         }
 
                         final lastMessage =
-                            messageSnapshot.data!.docs.first['text'] ??
-                                'Start chat...';
+                            messageSnapshot.data!.docs.first['text'] ?? '';
                         return Text(
                           lastMessage,
                           maxLines: 1,

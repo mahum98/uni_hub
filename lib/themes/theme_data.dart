@@ -90,6 +90,6 @@ final ThemeData lightMode = ThemeData(
     titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 14),
     // Labels or captions
     titleMedium:
-        TextStyle(color: Colors.grey.shade400, fontSize: 12), // Muted labels
+        TextStyle(color: Colors.grey.shade500, fontSize: 12), // Muted labels
   ),
 );
