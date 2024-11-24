@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/authentication/login_page.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
+import 'package:uni_hub/services/auth_service.dart';
 
 class ProfilePage extends StatefulWidget {
   final String userId;
@@ -25,12 +28,30 @@ class _ProfilePageState extends State<ProfilePage> {
   List interests = [];
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final UsersCollection _userService = UsersCollection();
+  final AuthService _authService = AuthService();
 
   @override
   void initState() {
     super.initState();
     _getUserData();
   }
+  // Log out method
+  void _logOut() async {
+    try {
+      await _authService.signOut();
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => LoginPage()),
+      );
+    } catch (e) {
+      // Show error message on sign out failure
+      Fluttertoast.showToast(
+        msg: 'Error signing out. Please try again.',
+        toastLength: Toast.LENGTH_LONG,
+      );
+    }
+  }
+
 
   Future<void> _getUserData() async {
     try {
@@ -192,6 +213,12 @@ class _ProfilePageState extends State<ProfilePage> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+          icon: const Icon(Icons.logout_outlined),
+          onPressed: _logOut, // Call the logout method
+        ),
+    ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
