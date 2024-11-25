@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:io';
 class Data {
@@ -84,6 +85,29 @@ class User {
 class UsersCollection {
   final CollectionReference usersCollection =
       FirebaseFirestore.instance.collection('users');
+
+  // Fetches current user's details using FirebaseAuth
+  Future<Map<String, String>> getCurrentUserDetails() async {
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) {
+  throw Exception("No user is currently signed in!");
+  }
+
+  final userDoc = await usersCollection.doc(user.uid).get();
+
+  if (!userDoc.exists) {
+  throw Exception("User document not found in Firestore!");
+  }
+
+  final userData = userDoc.data() as Map<String, dynamic>;
+
+  return {
+  'userId': user.uid,
+  'username': userData['username'] ?? '',
+  'email': user.email ?? '',
+  };
+  }
 
   // Checks if the email exists in usersCollection
   Future<bool> isEmailInUsersCollection({required String email}) async {

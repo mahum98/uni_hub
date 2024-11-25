@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/profile_page.dart';
+import 'package:uni_hub/pages/searched_club_page.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import '../components/user.dart';
 import '../services/auth_service.dart';
@@ -23,7 +24,7 @@ class _SearchPageState extends State<SearchPage> {
   final AuthService _authService = AuthService();
 
   Future<void> _searchUsersAndClubs(String query) async {
-    if (query.isEmpty) {
+    if (query.trim().isEmpty) {
       setState(() {
         _searchResults.clear();
         _showDropdown = false;
@@ -33,26 +34,51 @@ class _SearchPageState extends State<SearchPage> {
 
     print("Searching for users and clubs with query: $query");
 
-    // Search for users
-    List<Map<String, dynamic>> userResults =
-        await _usersCollection.searchByUsername(query);
+    try {
+      // Fetch user and club results in parallel
+      final userFuture = _usersCollection.searchByUsername(query);
+      final clubFuture = _clubsCollection.searchByClubName(query);
 
-    // Search for clubs
-    List<Map<String, dynamic>> clubResults =
-        await _clubsCollection.searchByClubName(query);
+      final results = await Future.wait([userFuture, clubFuture]);
 
-    // Combine results and add a type field to distinguish them
-    List<Map<String, dynamic>> combinedResults = [
-      ...userResults.map((user) => {...user, 'type': 'user'}),
-      ...clubResults.map((club) => {...club, 'type': 'club'}),
-    ];
+      final userResults = results[0] as List<Map<String, dynamic>>;
+      final clubResults = results[1] as List<Club>;
 
-    setState(() {
-      _searchResults = combinedResults;
-      _showDropdown = _searchResults.isNotEmpty;
-    });
+      // Combine and distinguish results
+      List<Map<String, dynamic>> combinedResults = [
+        ...userResults.map((user) => {...user, 'type': 'user'}),
+        ...clubResults.map((club) => {
+              'clubID': club.clubID,
+              'clubName': club.clubName,
+              'clubDescription': club.clubDescription,
+              'memberCount': club.memberCount,
+              'createdAt': club.createdAt.toIso8601String(),
+              'type': 'club',
+            }),
+      ];
 
-    print("Combined search results: $_searchResults");
+      // Sort results by relevance (optional)
+      combinedResults.sort((a, b) {
+        String aName = a['type'] == 'user' ? a['username'] : a['clubName'];
+        String bName = b['type'] == 'user' ? b['username'] : b['clubName'];
+        return aName.toLowerCase().compareTo(bName.toLowerCase());
+      });
+
+      setState(() {
+        _searchResults = combinedResults;
+        _showDropdown = combinedResults.isNotEmpty;
+      });
+
+      print("Combined search results: $_searchResults");
+    } catch (e) {
+      print("Error during search: $e");
+
+      // Handle partial results gracefully
+      setState(() {
+        _searchResults = [];
+        _showDropdown = false;
+      });
+    }
   }
 
   @override
@@ -60,145 +86,146 @@ class _SearchPageState extends State<SearchPage> {
     final theme = Theme.of(context);
 
     return CustomScaffold(
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        body: Stack(children: [
+      Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: "Search users...",
+                hintStyle: theme.textTheme.bodyMedium,
+                // Use theme for text
+                prefixIcon: Icon(Icons.search, color: theme.iconTheme.color),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: BorderSide.none,
+                ),
+                fillColor: theme.colorScheme.surface,
+                filled: true,
+              ),
+              onChanged: (query) => _searchUsersAndClubs(query),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Find by filter',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10.0,
+              runSpacing: 10.0,
               children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: "Search users...",
-                    hintStyle: theme.textTheme.bodyMedium,
-                    // Use theme for text
-                    prefixIcon:
-                        Icon(Icons.search, color: theme.iconTheme.color),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide.none,
-                    ),
-                    fillColor: theme.colorScheme.surface,
-                    filled: true,
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onPrimary,
+                    backgroundColor: theme.colorScheme.primary,
+                    elevation: 5.0,
                   ),
-                  onChanged: (query) => _searchUsersAndClubs(query),
+                  onPressed: () {},
+                  child: const Text('Today'),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Find by filter',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onPrimary,
+                    backgroundColor: theme.colorScheme.primary,
+                    elevation: 5.0,
                   ),
+                  onPressed: () {},
+                  child: const Text('This week'),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10.0,
-                  runSpacing: 10.0,
-                  children: [
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        backgroundColor: theme.colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('Today'),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        backgroundColor: theme.colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('This week'),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        backgroundColor: theme.colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('This month'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Find by category',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onPrimary,
+                    backgroundColor: theme.colorScheme.primary,
+                    elevation: 5.0,
                   ),
+                  onPressed: () {},
+                  child: const Text('This month'),
                 ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      CategoryCard(
-                        label: 'Entertainment',
-                        imagePath: 'assets/entertainment.png',
-                        onTap: () {},
-                      ),
-                      CategoryCard(
-                        label: 'Social',
-                        imagePath: 'assets/social.png',
-                        onTap: () {},
-                      ),
-                      CategoryCard(
-                        label: 'Food',
-                        imagePath: 'assets/food.png',
-                        onTap: () {},
-                      ),
-                      CategoryCard(
-                        label: 'Sports',
-                        imagePath: 'assets/sport.png',
-                        onTap: () {},
-                      ),
-                      CategoryCard(
-                        label: 'Music',
-                        imagePath: 'assets/music.png',
-                        onTap: () {},
-                      ),
-                      CategoryCard(
-                        label: 'Academic',
-                        imagePath: 'assets/study.png',
-                        onTap: () {},
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 100),
               ],
             ),
-          ),
-          if (_showDropdown)
-            Positioned(
-              top: 75.0,
-              left: 16.0,
-              right: 16.0,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondary,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.shadowColor.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _searchResults.length,
-                  itemBuilder: (context, index) {
-                    final user = _searchResults[index];
-                    final profilePicture = user['profilePicture'] ??
-                        ''; // Handle null cases gracefully.
+            const SizedBox(height: 20),
+            Text(
+              'Find by category',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  CategoryCard(
+                    label: 'Entertainment',
+                    imagePath: 'assets/entertainment.png',
+                    onTap: () {},
+                  ),
+                  CategoryCard(
+                    label: 'Social',
+                    imagePath: 'assets/social.png',
+                    onTap: () {},
+                  ),
+                  CategoryCard(
+                    label: 'Food',
+                    imagePath: 'assets/food.png',
+                    onTap: () {},
+                  ),
+                  CategoryCard(
+                    label: 'Sports',
+                    imagePath: 'assets/sport.png',
+                    onTap: () {},
+                  ),
+                  CategoryCard(
+                    label: 'Music',
+                    imagePath: 'assets/music.png',
+                    onTap: () {},
+                  ),
+                  CategoryCard(
+                    label: 'Academic',
+                    imagePath: 'assets/study.png',
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 100),
+          ],
+        ),
+      ),
+      if (_showDropdown)
+        Positioned(
+            top: 75.0,
+            left: 16.0,
+            right: 16.0,
+            child: Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.secondary,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.shadowColor.withOpacity(0.2),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: ListView.builder(
+                shrinkWrap: true,
+                physics:
+                    const ClampingScrollPhysics(), // Prevents unwanted scroll behavior
+                itemCount: _searchResults.length,
+                itemBuilder: (context, index) {
+                  final result = _searchResults[index];
+                  final resultType = result['type']; // Either 'user' or 'club'
+
+                  if (resultType == 'user') {
+                    final profilePicture = result['profilePicture'] ?? '';
 
                     return ListTile(
                       leading: CircleAvatar(
@@ -208,33 +235,38 @@ class _SearchPageState extends State<SearchPage> {
                                 as ImageProvider,
                       ),
                       title: Text(
-                        user['username'],
+                        result['username'] ?? 'Unknown User',
                         style: theme.textTheme.bodyMedium,
                       ),
                       trailing: Icon(Icons.arrow_forward,
                           color: theme.iconTheme.color),
                       onTap: () {
-                        if (user['id'] != null) {
-                          if (user['id'] ==
+                        final userId = result['id'];
+                        if (userId != null) {
+                          if (userId ==
                               FirebaseAuth.instance.currentUser?.uid) {
+                            // Navigate to the current user's profile
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => ProfilePage(
-                                    userId:
-                                        FirebaseAuth.instance.currentUser!.uid),
+                                  userId:
+                                      FirebaseAuth.instance.currentUser!.uid,
+                                ),
                               ),
                             );
                           } else {
+                            // Navigate to another user's profile
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) =>
-                                    SearchedProfile(userId: user['id']),
+                                    SearchedProfile(userId: userId),
                               ),
                             );
                           }
                         } else {
+                          // Show error if no userId is available
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('User ID is not available'),
@@ -243,13 +275,53 @@ class _SearchPageState extends State<SearchPage> {
                         }
                       },
                     );
-                  },
-                ),
+                  } else if (resultType == 'club') {
+                    return ListTile(
+                      leading: Icon(Icons.group, color: theme.iconTheme.color),
+                      title: Text(
+                        result['clubName'] ?? 'Unknown Club',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      subtitle: Text(
+                        result['clubDescription'] ?? 'No description available',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSecondary.withOpacity(0.7),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Text(
+                        "${result['memberCount'] ?? 0} members",
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      onTap: () {
+                        final clubId = result['clubID'];
+                        if (clubId != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ClubProfilePage(clubID: clubId),
+                            ),
+                          );
+                        } else {
+                          // Show error if no clubID is available
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Club ID is not available'),
+                            ),
+                          );
+                        }
+                      },
+                    );
+                  }
+
+                  // Fallback for unrecognized result types
+                  return const SizedBox.shrink();
+                },
               ),
-            ),
-        ],
-      ),
-    );
+            ))
+    ]));
   }
 }
 

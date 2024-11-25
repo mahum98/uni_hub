@@ -1,7 +1,116 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:uni_hub/components/user.dart';
 import '../themes/custom_scaffold.dart';
+class MyClubsPage extends StatefulWidget {
+  const MyClubsPage({Key? key}) : super(key: key);
 
-class MyClubsPage extends StatelessWidget {
+  @override
+  State<MyClubsPage> createState() => _MyClubsPageState();
+}
+
+class _MyClubsPageState extends State<MyClubsPage> {
+  final CollectionReference clubsCollection =
+  FirebaseFirestore.instance.collection('clubs');
+  final UsersCollection usersCollection = UsersCollection(); // Create instance
+
+  Future<void> _createClub(String clubName, String clubDescription) async {
+    try {
+      // Fetch current user details using UsersCollection
+      final userDetails = await usersCollection.getCurrentUserDetails();
+
+      // Create a new club document
+      DocumentReference clubRef = await clubsCollection.add({
+        'clubName': clubName,
+        'description': clubDescription,
+        'createdBy': userDetails['userId'],
+        'createdByName': userDetails['username'],
+        'createdByEmail': userDetails['email'],
+        'createdAt': Timestamp.now(),
+      });
+
+      // Create a new subcollection "clubMembers" and add the current user as admin
+      await clubRef.collection('clubMembers').doc(userDetails['userId']).set({
+        'userId': userDetails['userId'],
+        'userName': userDetails['username'],
+        'role': 'admin',  // Assigning the current user as admin
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Club created successfully!")),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error creating club: $e")),
+      );
+    }
+
+  }
+
+  void _showCreateClubDialog(BuildContext context) {
+    final TextEditingController nameController = TextEditingController();
+    final TextEditingController descriptionController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text("Create New Club"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: "Club Name",
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: "Club Description",
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Close the dialog
+              },
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final clubName = nameController.text.trim();
+                final clubDescription = descriptionController.text.trim();
+
+                if (clubName.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Club name is required!")),
+                  );
+                  return;
+                }
+
+                _createClub(clubName, clubDescription);
+
+                Navigator.of(context).pop(); // Close the dialog
+              },
+              child: const Text("Create"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -9,15 +118,14 @@ class MyClubsPage extends StatelessWidget {
       child: CustomScaffold(
         appBar: AppBar(
           title: const Text('My Clubs'),
-          bottom:
-            TabBar(
-              labelColor: Theme.of(context).colorScheme.primary, // Selected tab color
-              unselectedLabelColor: Theme.of(context).colorScheme.secondary, // Unselected tab color
-              indicatorColor: Theme.of(context).colorScheme.primary, // Tab indicator color
-              tabs: const [
-                Tab(text: "Memberships"),
-                Tab(text: "Administration"),
-              ],
+          bottom: TabBar(
+            labelColor: Theme.of(context).colorScheme.primary,
+            unselectedLabelColor: Theme.of(context).colorScheme.secondary,
+            indicatorColor: Theme.of(context).colorScheme.primary,
+            tabs: const [
+              Tab(text: "Memberships"),
+              Tab(text: "Administration"),
+            ],
           ),
         ),
         body: TabBarView(
@@ -26,7 +134,7 @@ class MyClubsPage extends StatelessWidget {
             Center(
               child: Text(
                 "Memberships Content Here",
-                style: TextStyle(fontSize: 18),
+                style: const TextStyle(fontSize: 18),
               ),
             ),
             // Administration Tab Content with Create New Club Button
@@ -42,8 +150,7 @@ class MyClubsPage extends StatelessWidget {
                   const SizedBox(height: 20),
                   ElevatedButton(
                     onPressed: () {
-                      // Add your button press logic here
-                      print('Create New Club button pressed!');
+                      _showCreateClubDialog(context);
                     },
                     child: const Text('Create New Club'),
                   ),
