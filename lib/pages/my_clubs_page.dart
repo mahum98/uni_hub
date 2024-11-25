@@ -40,12 +40,10 @@ class _MyClubsPageState extends State<MyClubsPage> {
       await clubRef.update({'memberCount': FieldValue.increment(1)});
 
       Fluttertoast.showToast(
-          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG
-      );
+          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG);
     } catch (e) {
       Fluttertoast.showToast(
-          msg: 'Error creating club.', toastLength: Toast.LENGTH_LONG
-      );
+          msg: 'Error creating club.', toastLength: Toast.LENGTH_LONG);
     }
   }
 
@@ -123,7 +121,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
           bottom: TabBar(
             indicator: BoxDecoration(
               borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(15), topRight: Radius.circular(15)),
+                  topLeft: Radius.circular(10), topRight: Radius.circular(10)),
               color: theme.colorScheme.primary,
             ),
             labelColor: theme.colorScheme.onPrimary,
