@@ -100,6 +100,17 @@ class ClubsCollection {
       print('Error creating new club: $e');
     }
   }
+  Future<void> assignClubAdmin(String userId, String clubId) async {
+    // Assign club admin in the clubs collection
+    await FirebaseFirestore.instance.collection('clubs').doc(clubId).update({
+      'adminId': userId,
+    });
+
+    // Update user's role in the users collection
+    await FirebaseFirestore.instance.collection('users').doc(userId).update({
+      'role': 'club admin',
+    });
+  }
 
   /// Delete a club
   Future<void> deleteClub(String clubID) async {
@@ -120,7 +131,35 @@ class ClubsCollection {
       print('Error deleting club: $e');
     }
   }
-
+  Stream<List<Club>> getAdminClubs(String userId) {
+    return FirebaseFirestore.instance
+        .collection('clubs')
+        .snapshots()
+        .asyncMap((snapshot) async {
+      final clubs = <Club>[];
+      for (var doc in snapshot.docs) {
+        final members = await doc.reference.collection('clubMembers').get();
+        final isAdmin = members.docs.any((member) {
+          final data = member.data();
+          return data['role'] == 'admin' && data['userId'] == userId;
+        });
+        if (isAdmin) {
+          // Pass both doc.data() and the clubID (doc.id) to the fromFirestore method
+          clubs.add(Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+        }
+      }
+      return clubs;
+    });
+  }
+  Stream<List<Club>> getMemberClubs(String userId) {
+    return FirebaseFirestore.instance
+        .collection('clubs')
+        .where('clubMembers.$userId.role', isNotEqualTo: 'admin') // Exclude admin clubs
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+      return Club.fromFirestore(doc as Map<String, dynamic>, doc.id);
+    }).toList());
+  }
   /// Search clubs by name
   Future<List<Club>> searchByClubName(String query) async {
     List<Club> clubs = [];

@@ -246,4 +246,5 @@ class UsersCollection {
       print("Error adding user info: $e");
     }
   }
+
 }
