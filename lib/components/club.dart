@@ -1,12 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'club_member.dart';
 
 class Club {
   final String clubID;
   final String clubName;
   final String clubCreator;
   final String clubDescription;
-  final int memberCount;
   final DateTime createdAt;
 
   Club({
@@ -14,21 +12,19 @@ class Club {
     required this.clubName,
     required this.clubCreator,
     required this.clubDescription,
-    required this.memberCount,
     required this.createdAt,
   });
 
-  /// Factory constructor to create a Club instance from Firestore data
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     return Club(
       clubID: clubID,
-      clubName: data['clubName'] ?? '',
-      clubCreator: data['clubCreator'] ?? '',
-      clubDescription: data['clubDescription'] ?? '',
-      memberCount: data['memberCount'] ?? 0,
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      clubName: data['clubName'] ?? 'Unknown Club',
+      clubCreator: data['createdBy'] ?? 'Unknown Creator',
+      clubDescription: data['description'] ?? 'No description available',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
+
 
   /// Converts a Club instance to a Firestore-compatible map
   Map<String, dynamic> toFirestore() {
@@ -36,7 +32,6 @@ class Club {
       'clubName': clubName,
       'clubCreator': clubCreator,
       'clubDescription': clubDescription,
-      'memberCount': memberCount,
       'createdAt': Timestamp.fromDate(createdAt),
     };
   }
@@ -45,40 +40,28 @@ class ClubsCollection {
   final CollectionReference clubsCollection =
   FirebaseFirestore.instance.collection('clubs');
 
-  /// Fetch a club's data including details and members
   Future<Map<String, dynamic>?> getClubData(String clubID) async {
     try {
-      // Get the club's document from the clubs collection
       DocumentSnapshot clubDoc = await clubsCollection.doc(clubID).get();
 
       if (clubDoc.exists) {
-        // Get the club's data
+        // Fetch member count from the subcollection
+        QuerySnapshot membersSnapshot = await clubsCollection.doc(clubID).collection('clubMembers').get();
+
+        // Add member count to the club data
         Map<String, dynamic> clubData = clubDoc.data() as Map<String, dynamic>;
+        clubData['memberCount'] = membersSnapshot.size; // Count documents
 
-        // Fetch the members from the 'members' subcollection
-        CollectionReference membersRef =
-        clubsCollection.doc(clubID).collection('members');
-        QuerySnapshot membersSnapshot = await membersRef.get();
-
-        // Create a list of members
-        List<Map<String, dynamic>> members = [];
-        for (var member in membersSnapshot.docs) {
-          members.add(member.data() as Map<String, dynamic>);
-        }
-
-        // Add members and club data into a map and return
-        clubData['members'] = members;
+        print('Club document with member count: $clubData'); // Debug print
         return clubData;
       } else {
-        print('Club not found.');
-        return null;
+        print('Club not found for ID: $clubID');
       }
     } catch (e) {
       print('Error fetching club data: $e');
-      return null;
     }
+    return null;
   }
-
 
   /// Create a new club
   Future<void> createNewClub({
@@ -97,7 +80,6 @@ class ClubsCollection {
         clubName: clubName,
         clubCreator: clubCreator,
         clubDescription: clubDescription,
-        memberCount: 1,
         createdAt: createdAt,
       );
 

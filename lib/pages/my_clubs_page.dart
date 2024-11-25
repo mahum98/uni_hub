@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/user.dart';
 import '../themes/custom_scaffold.dart';
 
@@ -27,7 +28,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
         'description': clubDescription,
         'createdBy': userDetails['userId'],
         'createdByName': userDetails['username'],
-        'createdByEmail': userDetails['email'],
         'createdAt': Timestamp.now(),
       });
 
@@ -37,13 +37,14 @@ class _MyClubsPageState extends State<MyClubsPage> {
         'userName': userDetails['username'],
         'role': 'admin', // Assigning the current user as admin
       });
+      await clubRef.update({'memberCount': FieldValue.increment(1)});
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Club created successfully!")),
+      Fluttertoast.showToast(
+          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error creating club: $e")),
+      Fluttertoast.showToast(
+          msg: 'Error creating club.', toastLength: Toast.LENGTH_LONG
       );
     }
   }

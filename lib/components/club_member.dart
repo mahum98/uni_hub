@@ -151,7 +151,7 @@ class ClubMembersCollection {
     try {
       QuerySnapshot membersSnapshot = await clubsCollection
           .doc(clubID)
-          .collection('members')
+          .collection('clubMembers')
           .get();
 
       List<ClubMember> members = membersSnapshot.docs.map((doc) {
