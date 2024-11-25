@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
-import '../themes/custom_scaffold.dart';
+import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/themes/custom_scaffold.dart';
 
 class MyClubsPage extends StatefulWidget {
   const MyClubsPage({Key? key}) : super(key: key);
@@ -14,56 +16,121 @@ class MyClubsPage extends StatefulWidget {
 
 class _MyClubsPageState extends State<MyClubsPage> {
   final CollectionReference clubsCollection =
-      FirebaseFirestore.instance.collection('clubs');
-  final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  FirebaseFirestore.instance.collection('clubs');
+  final UsersCollection usersCollection = UsersCollection(); // Create instance
+  late String currentUserId; // Store the current user's ID
+  late Stream<List<Club>> adminClubsStream; // Stream for admin clubs
+  late Stream<List<Club>> memberClubsStream; // Stream for clubs where the user is a member but not admin
 
-  Future<List<QueryDocumentSnapshot>> _fetchUserClubs() async {
-    final List<QueryDocumentSnapshot> userClubs = [];
-    final clubs = await clubsCollection.get();
+  @override
+  void initState() {
+    super.initState();
+    // Initialize the currentUserId
+    currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    // Fetch admin clubs for the current user
+    _initializeAdminClubsStream();
+    // Fetch member clubs where user is a member (not admin)
+    _initializeMemberClubsStream();
+  }
 
-    for (var club in clubs.docs) {
-      final members = await club.reference
-          .collection('clubMembers')
-          .doc(currentUserId)
-          .get();
-
-      if (members.exists) {
-        userClubs.add(club);
-      }
+  Future<void> _initializeAdminClubsStream() async {
+    try {
+      // Get the admin clubs stream
+      final stream = ClubsCollection().getAdminClubs(currentUserId);
+      setState(() {
+        adminClubsStream = stream; // Set the stream after fetching the data
+      });
+    } catch (e) {
+      print("Error fetching admin clubs: $e");
+      setState(() {
+        adminClubsStream = Stream.value([]); // Fallback to empty stream in case of error
+      });
     }
-    return userClubs;
+  }
+
+  Future<void> _initializeMemberClubsStream() async {
+    try {
+      // Get all clubs the user is a member of, excluding the admin ones
+      final stream = ClubsCollection().getMemberClubs(currentUserId);
+      setState(() {
+        memberClubsStream = stream; // Set the stream after fetching the data
+      });
+    } catch (e) {
+      print("Error fetching member clubs: $e");
+      setState(() {
+        memberClubsStream = Stream.value([]); // Fallback to empty stream in case of error
+      });
+    }
+  }
+
+  Future<void> _createClub(String clubName, String clubDescription) async {
+    try {
+      final userDetails = await usersCollection.getCurrentUserDetails();
+
+      DocumentReference clubRef = await clubsCollection.add({
+        'clubName': clubName,
+        'description': clubDescription,
+        'createdBy': userDetails['userId'],
+        'createdByName': userDetails['username'],
+        'createdAt': Timestamp.now(),
+      });
+
+      await clubRef.collection('clubMembers').doc(userDetails['userId']).set({
+        'userId': userDetails['userId'],
+        'userName': userDetails['username'],
+        'role': 'admin', // Assigning the current user as admin
+      });
+      await clubRef.update({'memberCount': FieldValue.increment(1)});
+
+      Fluttertoast.showToast(
+        msg: 'Club Created.',
+        toastLength: Toast.LENGTH_LONG,
+      );
+    } catch (e) {
+      Fluttertoast.showToast(
+        msg: 'Error creating club.',
+        toastLength: Toast.LENGTH_LONG,
+      );
+    }
   }
 
   void _showCreateClubDialog(BuildContext context) {
-    final nameController = TextEditingController();
-    final descriptionController = TextEditingController();
+    final TextEditingController nameController = TextEditingController();
+    final TextEditingController descriptionController =
+    TextEditingController();
 
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text("Create New Club"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: "Club Name"),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descriptionController,
-                decoration:
-                    const InputDecoration(labelText: "Club Description"),
-                maxLines: 3,
-                maxLength: 100,
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: "Club Name",
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: "Club Description",
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(context).pop(); // Close the dialog
               },
               child: const Text("Cancel"),
             ),
@@ -72,14 +139,15 @@ class _MyClubsPageState extends State<MyClubsPage> {
                 final clubName = nameController.text.trim();
                 final clubDescription = descriptionController.text.trim();
 
-                if (clubName.isEmpty || clubDescription.isEmpty) {
-                  Fluttertoast.showToast(
-                      msg: 'Please fill all fields!',
-                      toastLength: Toast.LENGTH_SHORT);
+                if (clubName.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Club name is required!")),
+                  );
                   return;
                 }
+
                 _createClub(clubName, clubDescription);
-                Navigator.of(context).pop();
+                Navigator.of(context).pop(); // Close the dialog
               },
               child: const Text("Create"),
             ),
@@ -87,30 +155,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
         );
       },
     );
-  }
-
-  Future<void> _createClub(String clubName, String clubDescription) async {
-    try {
-      // Create a new club document
-      DocumentReference clubRef = await clubsCollection.add({
-        'clubName': clubName,
-        'description': clubDescription,
-        'createdBy': currentUserId,
-        'createdAt': Timestamp.now(),
-      });
-
-      // Add the creator as admin
-      await clubRef.collection('clubMembers').doc(currentUserId).set({
-        'userId': currentUserId,
-        'role': 'admin',
-      });
-
-      Fluttertoast.showToast(
-          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG);
-    } catch (e) {
-      Fluttertoast.showToast(
-          msg: 'Error creating club.', toastLength: Toast.LENGTH_LONG);
-    }
   }
 
   @override
@@ -121,95 +165,92 @@ class _MyClubsPageState extends State<MyClubsPage> {
       child: CustomScaffold(
         appBar: AppBar(
           title: const Text('My Clubs'),
-          bottom: TabBar(
-            indicatorColor: theme.colorScheme.primary,
+            actions: [
+        IconButton(
+        icon: const Icon(Icons.group_add_rounded),
+
+    onPressed: () {
+    _showCreateClubDialog(context);
+        },
+      ),],
+      bottom: TabBar(
+            indicator: BoxDecoration(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(15),
+                topRight: Radius.circular(15),
+              ),
+              color: theme.colorScheme.primary,
+            ),
             labelColor: theme.colorScheme.onPrimary,
-            unselectedLabelColor: theme.colorScheme.onSurface,
+            unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.6),
+            labelStyle: theme.textTheme.bodyLarge,
+            unselectedLabelStyle: theme.textTheme.bodyLarge,
+            indicatorSize: TabBarIndicatorSize.tab,
             tabs: const [
-              Tab(text: "Memberships"),
-              Tab(text: "Administration"),
+              Tab(child: Text("Memberships")),
+              Tab(child: Text("Administration")),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            // Memberships Tab
-            FutureBuilder<List<QueryDocumentSnapshot>>(
-              future: _fetchUserClubs(),
+            // Memberships Tab Content with Member Clubs
+            StreamBuilder<List<Club>>(
+              stream: memberClubsStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
+
                 if (snapshot.hasError) {
-                  return const Center(
-                      child: Text("Error fetching memberships."));
+                  return Center(child: Text('Error: ${snapshot.error}'));
                 }
-                if (snapshot.data == null || snapshot.data!.isEmpty) {
-                  return const Center(
-                      child: Text("You have not joined any clubs."));
+
+                final clubs = snapshot.data ?? [];
+
+                if (clubs.isEmpty) {
+                  return const Center(child: Text('You are not a member of any clubs.'));
                 }
-                final userClubs = snapshot.data!;
+
                 return ListView.builder(
-                  itemCount: userClubs.length,
+                  itemCount: clubs.length,
                   itemBuilder: (context, index) {
-                    final club = userClubs[index];
+                    final club = clubs[index];
                     return ListTile(
-                      title: Text(club['clubName']),
-                      subtitle: Text(club['description']),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.chat),
-                        onPressed: () {
-                          // Navigate to club discussions
-                        },
-                      ),
+                      title: Text(club.clubName),
+                      subtitle: Text(club.clubDescription),
                     );
                   },
                 );
               },
             ),
-            // Administration Tab
-            StreamBuilder<QuerySnapshot>(
-              stream: clubsCollection
-                  .where('createdBy', isEqualTo: currentUserId)
-                  .snapshots(),
+            // Administration Tab Content with Create New Club Button
+            StreamBuilder<List<Club>>(
+              stream: adminClubsStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return const Center(child: Text("No clubs found."));
+
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
                 }
-                final adminClubs = snapshot.data!.docs;
-                return Column(
-                  children: [
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: adminClubs.length,
-                        itemBuilder: (context, index) {
-                          final club = adminClubs[index];
-                          return ListTile(
-                            title: Text(club['clubName']),
-                            subtitle: Text(club['description']),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.event),
-                              onPressed: () {
-                                // Navigate to event management
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: ElevatedButton(
-                        onPressed: () {
-                          _showCreateClubDialog(context);
-                        },
-                        child: const Text('Create New Club'),
-                      ),
-                    ),
-                  ],
+
+                final clubs = snapshot.data ?? [];
+
+                if (clubs.isEmpty) {
+                  return const Center(child: Text('No clubs to manage.'));
+                }
+
+                return ListView.builder(
+                  itemCount: clubs.length,
+                  itemBuilder: (context, index) {
+                    final club = clubs[index];
+                    return ListTile(
+                      title: Text(club.clubName),
+                      subtitle: Text(club.clubDescription),
+                    );
+                  },
                 );
               },
             ),

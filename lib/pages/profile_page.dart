@@ -112,21 +112,6 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _updatePfp(String newPfp) async {
-    try {
-      await _userService.updatePfp(widget.userId, newPfp);
-      setState(() {
-        profilePicture = newPfp;
-        ;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Avatar updated")),
-      );
-    } catch (e) {
-      print("Error updating profile: $e");
-    }
-  }
-
   Future<void> _editAboutDialog() async {
     final TextEditingController aboutController =
         TextEditingController(text: about);
@@ -164,7 +149,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Future<void> _editInterestsDialog() async {
+  Future<void> _editInterests() async {
     showDialog(
       context: context,
       builder: (context) {
@@ -210,54 +195,6 @@ class _ProfilePageState extends State<ProfilePage> {
               ],
             );
           },
-        );
-      },
-    );
-  }
-
-  Future<void> _pickImageDialog() async {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(15), // Rounded corners for dialog
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: SizedBox(
-              height: 300, // Set a fixed height for the dialog content
-              child: SingleChildScrollView(
-                child: SizedBox(
-                  height: 300,
-                  child: GridView.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 20,
-                    ),
-                    itemCount: 6,
-                    itemBuilder: (context, index) {
-                      final avatarPath =
-                          "assets/profile_avatars/av${index + 1}.png";
-                      return GestureDetector(
-                        onTap: () async {
-                          await _updatePfp(avatarPath);
-                          Navigator.of(context).pop();
-                        },
-                        child: CircleAvatar(
-                          radius: 60,
-                          backgroundImage: AssetImage(avatarPath),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
         );
       },
     );
@@ -310,7 +247,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 AssetImage(profilePicture) as ImageProvider,
                           ),
                     GestureDetector(
-                      onTap: _pickImageDialog,
+                      onTap: _pickImage,
                       child: CircleAvatar(
                         radius: 20,
                         backgroundColor: theme.colorScheme.primary,
@@ -477,7 +414,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           );
                         }).toList(),
                       ),
-                      onEdit: _editInterestsDialog,
+                      onEdit: _editInterests,
                     ),
 
               const SizedBox(height: 16),
@@ -600,4 +537,6 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
+  void _pickImage() {}
 }
