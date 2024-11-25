@@ -50,8 +50,7 @@ class _SearchPageState extends State<SearchPage> {
         ...clubResults.map((club) => {
               'clubID': club.clubID,
               'clubName': club.clubName,
-              'clubDescription': club.clubDescription,
-              'memberCount': club.memberCount,
+              'description': club.clubDescription,
               'createdAt': club.createdAt.toIso8601String(),
               'type': 'club',
             }),
@@ -282,26 +281,25 @@ class _SearchPageState extends State<SearchPage> {
                         result['clubName'] ?? 'Unknown Club',
                         style: theme.textTheme.bodyMedium,
                       ),
-                      subtitle: Text(
-                        result['clubDescription'] ?? 'No description available',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSecondary.withOpacity(0.7),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Text(
-                        "${result['memberCount'] ?? 0} members",
-                        style: theme.textTheme.bodySmall,
-                      ),
+                      // subtitle: Text(
+                      //   result['clubDescription'] ?? 'No description available',
+                      //   style: theme.textTheme.bodySmall?.copyWith(
+                      //     color: theme.colorScheme.onSecondary.withOpacity(0.7),
+                      //   ),
+                      //   maxLines: 1,
+                      //   overflow: TextOverflow.ellipsis,
+                      // ),
+                      // trailing: Text(
+                      //   "${result['memberCount'] ?? 0} members",
+                      //   style: theme.textTheme.bodySmall,
+                      // ),
                       onTap: () {
-                        final clubId = result['clubID'];
-                        if (clubId != null) {
+                        if (result['type'] == 'club') {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
-                                  ClubProfilePage(clubID: clubId),
+                                  ClubProfilePage(clubID: result['clubID']),
                             ),
                           );
                         } else {

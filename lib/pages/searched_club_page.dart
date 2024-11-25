@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/members_list_page.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 class ClubProfilePage extends StatefulWidget {
   final String clubID; // Pass the clubID from search results
@@ -17,8 +17,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   late DocumentReference clubRef;
   Club? club; // Store the fetched club data
   bool isMember = false;
-  String currentUserID = ""; // Will be set dynamically from Firebase Auth
-  final ClubsCollection clubsCollection = ClubsCollection(); // Create instance
+  String currentUserID = "";
+  String currentUserName = "";
+  int memberCount = 0;
 
   @override
   void initState() {
@@ -26,28 +27,52 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     clubRef = FirebaseFirestore.instance.collection('clubs').doc(widget.clubID);
 
     // Get current user's ID from Firebase Auth
-    currentUserID = FirebaseAuth.instance.currentUser!.uid; // Get the current user ID
-    _fetchClubData(widget.clubID); // Fetch club data
-    _checkMembership(); // Check if the current user is a member of the club
+    currentUserID = FirebaseAuth.instance.currentUser!.uid;
+
+    _fetchUsername(); // Fetch username from Firestore
+    _fetchClubData(); // Fetch club data
+    _checkMembership(); // Check membership status
   }
 
-  // Fetch club data and update the state
-  Future<void> _fetchClubData(String clubID) async {
-    Map<String, dynamic>? clubData = await clubsCollection.getClubData(clubID);
+  Future<void> _fetchUsername() async {
+    try {
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUserID)
+          .get();
 
-    if (clubData != null) {
-      // Map data to Club model and update state
-      setState(() {
-        club = Club.fromFirestore(clubData, clubID); // Assuming Club.fromFirestore properly handles the data
-      });
-    } else {
-      print('Failed to fetch club data');
+      if (userDoc.exists) {
+        setState(() {
+          currentUserName = userDoc['username'] ?? 'Anonymous'; // Fetch the username
+        });
+      } else {
+        print('User document not found for ID: $currentUserID');
+      }
+    } catch (e) {
+      print('Error fetching username: $e');
     }
   }
 
-  // Check if the current user is a member of the club
+  Future<void> _fetchClubData() async {
+    try {
+      ClubsCollection clubsCollection = ClubsCollection();
+      Map<String, dynamic>? clubData = await clubsCollection.getClubData(widget.clubID); // Use the new method
+
+      if (clubData != null) {
+        setState(() {
+          club = Club.fromFirestore(clubData, widget.clubID);
+          memberCount = clubData['memberCount'] ?? 0; // Get the member count
+        });
+      } else {
+        print('No data found for clubID: ${widget.clubID}');
+      }
+    } catch (e) {
+      print('Error fetching club data: $e');
+    }
+  }
+
   Future<void> _checkMembership() async {
-    DocumentReference memberRef = clubRef.collection('members').doc(currentUserID);
+    DocumentReference memberRef = clubRef.collection('clubMembers').doc(currentUserID);
 
     final memberSnapshot = await memberRef.get();
     setState(() {
@@ -55,10 +80,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     });
   }
 
-  // Toggle membership status: Join or Leave the club
   Future<void> _toggleMembership() async {
     try {
-      DocumentReference memberRef = clubRef.collection('members').doc(currentUserID);
+      DocumentReference memberRef = clubRef.collection('clubMembers').doc(currentUserID);
 
       if (isMember) {
         // Leave the club
@@ -67,12 +91,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       } else {
         // Join the club
         await memberRef.set({
-          'userName': 'Current User Name', // Replace with actual username
+          'userName': currentUserName, // Use the fetched username
           'role': 'member',
           'joinedAt': FieldValue.serverTimestamp(),
         });
-        await clubRef.update({'memberCount': FieldValue.increment(1)});
-      }
+        }
 
       // Update UI
       setState(() {
@@ -128,30 +151,53 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   ),
                 );
               },
-              child: Text(
-                'Members: ${club!.memberCount}',
-                style: const TextStyle(fontSize: 16, decoration: TextDecoration.underline),
+              child: Row(
+                mainAxisSize: MainAxisSize.min, // Ensures the row size fits its children
+                children: [
+                  Icon(Icons.groups_rounded),
+                  SizedBox(width: 8), // Adds space between the icon and text
+                  Text(
+                    'Members: $memberCount',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ],
               ),
             ),
-            SizedBox(height: 16),
+
+            const SizedBox(height: 16),
             Center(
               child: ElevatedButton(
+
                 onPressed: _toggleMembership,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isMember
                       ? Theme.of(context).colorScheme.surface
                       : Theme.of(context).colorScheme.primary,
                 ),
-                child: Text(
-                  isMember ? 'Leave Club' : 'Join Club',
-                  style: TextStyle(
-                    color: isMember
-                        ? Theme.of(context).colorScheme.onSurface
-                        : Theme.of(context).colorScheme.onPrimary,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min, // Ensures the row size fits its children
+                  children: [
+                    Icon(
+                      isMember ? Icons.person_remove : Icons.person_add, // Change icon based on membership status
+                      color: isMember
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).colorScheme.onPrimary,
+                    ),
+                    SizedBox(width: 8), // Adds space between the icon and text
+                    Text(
+                      isMember ? 'Leave Club' : 'Join Club',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: isMember
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+
           ],
         ),
       ),
