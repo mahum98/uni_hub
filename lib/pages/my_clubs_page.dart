@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/components/club.dart';
 import '../themes/custom_scaffold.dart';
 
 class MyClubsPage extends StatefulWidget {
@@ -164,7 +163,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       title: Text(club['clubName']),
                       subtitle: Text(
                         club['description'],
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: IconButton(
@@ -202,7 +201,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                             title: Text(club['clubName']),
                             subtitle: Text(
                               club['description'],
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             trailing: IconButton(
