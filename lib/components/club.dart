@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/user.dart';
 
 class Club {
   final String clubID;
@@ -65,16 +66,21 @@ class ClubsCollection {
 
   /// Create a new club
   Future<void> createNewClub({
+    required String userId,
+    required String userName,
     required String clubName,
     required String clubCreator,
     required String clubDescription,
   }) async {
     try {
+      // Create a new club document reference
       DocumentReference clubRef = clubsCollection.doc();
       String clubID = clubRef.id;
 
+      // Get the current time for the `createdAt` field
       DateTime createdAt = DateTime.now();
 
+      // Create a new club object
       Club newClub = Club(
         clubID: clubID,
         clubName: clubName,
@@ -83,23 +89,25 @@ class ClubsCollection {
         createdAt: createdAt,
       );
 
-      // Add the club to the clubs collection
+      // Add the club to the Firestore `clubs` collection
       await clubRef.set(newClub.toFirestore());
 
-      // Add the creator as the first admin member
-      DocumentReference memberRef =
-      clubRef.collection('members').doc(clubCreator);
-      await memberRef.set({
-        'userName': '', // You can fetch and provide the user's name here
+      // Add the creator as the first admin member with auto-generated ID
+      DocumentReference memberRef = await clubRef.collection('clubMembers').add({
+        'userName': userName,
         'role': 'admin',
         'joinedAt': FieldValue.serverTimestamp(),
       });
 
-      print('Club "$clubName" created successfully.');
+      // Update the user role to 'admin'
+      await UsersCollection().updateUserRoleToAdmin(userId);
+
+      print('Club "$clubName" created successfully with first member ID: ${memberRef.id}');
     } catch (e) {
       print('Error creating new club: $e');
     }
   }
+
   Future<void> assignClubAdmin(String userId, String clubId) async {
     // Assign club admin in the clubs collection
     await FirebaseFirestore.instance.collection('clubs').doc(clubId).update({
@@ -131,6 +139,7 @@ class ClubsCollection {
       print('Error deleting club: $e');
     }
   }
+
   Stream<List<Club>> getAdminClubs(String userId) {
     return FirebaseFirestore.instance
         .collection('clubs')
@@ -154,12 +163,24 @@ class ClubsCollection {
   Stream<List<Club>> getMemberClubs(String userId) {
     return FirebaseFirestore.instance
         .collection('clubs')
-        .where('clubMembers.$userId.role', isNotEqualTo: 'admin') // Exclude admin clubs
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) {
-      return Club.fromFirestore(doc as Map<String, dynamic>, doc.id);
-    }).toList());
+        .asyncMap((snapshot) async {
+      final clubs = <Club>[];
+      for (var doc in snapshot.docs) {
+        final members = await doc.reference.collection('clubMembers').get();
+        final isMember = members.docs.any((member) {
+          final data = member.data();
+          return data['role'] == 'member' && data['userId'] != userId;
+        });
+        if (isMember) {
+          // Pass both doc.data() and the clubID (doc.id) to the fromFirestore method
+          clubs.add(Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+        }
+      }
+      return clubs;
+    });
   }
+
   /// Search clubs by name
   Future<List<Club>> searchByClubName(String query) async {
     List<Club> clubs = [];

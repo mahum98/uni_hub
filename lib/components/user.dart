@@ -106,6 +106,7 @@ class UsersCollection {
   'userId': user.uid,
   'username': userData['username'] ?? '',
   'email': user.email ?? '',
+  'userRole': userData['userRole'] ?? 'student',
   };
   }
 
@@ -244,6 +245,26 @@ class UsersCollection {
       });
     } catch (e) {
       print("Error adding user info: $e");
+    }
+  }
+  Future<void> updateUserRoleToAdmin(String userId) async {
+    try {
+      await usersCollection.doc(userId).update({
+        "userRole": "admin",
+      });
+      print("User role updated to 'admin'.");
+    } catch (e) {
+      print("Error updating user role to 'admin': $e");
+    }
+  }
+  Future<void> updateUserRoleToClubMember(String userId) async {
+    try {
+      await usersCollection.doc(userId).update({
+        "userRole": "clubMember",
+      });
+      print("User role updated to 'clubMember'.");
+    } catch (e) {
+      print("Error updating user role to 'clubMember': $e");
     }
   }
 

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/user.dart';
 
 class ClubMember {
   final String userID;
@@ -44,7 +45,7 @@ class ClubMembersCollection {
   Future<bool> isUserInClub(String userID, String clubID) async {
     DocumentSnapshot memberDoc = await clubsCollection
         .doc(clubID)
-        .collection('members')
+        .collection('clubMembers')
         .doc(userID)
         .get();
     return memberDoc.exists;
@@ -55,7 +56,6 @@ class ClubMembersCollection {
     required String userID,
     required String clubID,
     required String userName,
-    String role = 'member',
   }) async {
     try {
       if (await isUserInClub(userID, clubID)) {
@@ -64,12 +64,12 @@ class ClubMembersCollection {
       }
 
       DocumentReference clubRef = clubsCollection.doc(clubID);
-      DocumentReference memberRef = clubRef.collection('members').doc(userID);
+      DocumentReference memberRef = clubRef.collection('clubMembers').doc(userID);
 
       // Add the user to the club's members subcollection
       await memberRef.set({
         'userName': userName,
-        'role': role,
+        'role': 'member',
         'joinedAt': FieldValue.serverTimestamp(),
       });
 
@@ -78,13 +78,14 @@ class ClubMembersCollection {
         'memberCount': FieldValue.increment(1),
       });
 
-      // Add the club to the user's `clubsJoined` list
-      DocumentReference userRef = usersCollection.doc(userID);
-      await userRef.set({
-        'clubsJoined': FieldValue.arrayUnion([clubID]),
-      }, SetOptions(merge: true));
-
-      print("User $userID added to club $clubID as $role successfully.");
+      // // Add the club to the user's `clubsJoined` list
+      // DocumentReference userRef = usersCollection.doc(userID);
+      // await userRef.set({
+      //   'clubsJoined': FieldValue.arrayUnion([clubID]),
+      // }, SetOptions(merge: true));
+      // Update the user's role to 'clubMember'
+      await UsersCollection().updateUserRoleToClubMember(userID);
+      print("User $userID added to club $clubID as member successfully.");
     } catch (e) {
       print("Error adding user to club: $e");
     }

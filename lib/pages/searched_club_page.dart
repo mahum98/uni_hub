@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/components/club_member.dart';
 import 'package:uni_hub/pages/members_list_page.dart';
 
 class ClubProfilePage extends StatefulWidget {
-  final String clubID; // Pass the clubID from search results
+  final String clubID; //passed clubID from search results
 
   const ClubProfilePage({Key? key, required this.clubID}) : super(key: key);
 
@@ -20,6 +21,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   String currentUserID = "";
   String currentUserName = "";
   int memberCount = 0;
+  ClubMembersCollection clubMembersCollection = ClubMembersCollection();
 
   @override
   void initState() {
@@ -43,7 +45,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
       if (userDoc.exists) {
         setState(() {
-          currentUserName = userDoc['username'] ?? 'Anonymous'; // Fetch the username
+          currentUserName =
+              userDoc['username'] ?? 'Anonymous'; // Fetch the username
         });
       } else {
         print('User document not found for ID: $currentUserID');
@@ -56,7 +59,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   Future<void> _fetchClubData() async {
     try {
       ClubsCollection clubsCollection = ClubsCollection();
-      Map<String, dynamic>? clubData = await clubsCollection.getClubData(widget.clubID); // Use the new method
+      Map<String, dynamic>? clubData = await clubsCollection.getClubData(
+          widget.clubID); // Use the new method
 
       if (clubData != null) {
         setState(() {
@@ -72,7 +76,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Future<void> _checkMembership() async {
-    DocumentReference memberRef = clubRef.collection('clubMembers').doc(currentUserID);
+    DocumentReference memberRef = clubRef.collection('clubMembers').doc(
+        currentUserID);
 
     final memberSnapshot = await memberRef.get();
     setState(() {
@@ -82,7 +87,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Future<void> _toggleMembership() async {
     try {
-      DocumentReference memberRef = clubRef.collection('clubMembers').doc(currentUserID);
+      DocumentReference memberRef = clubRef.collection('clubMembers').doc(
+          currentUserID);
 
       if (isMember) {
         // Leave the club
@@ -90,13 +96,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         await clubRef.update({'memberCount': FieldValue.increment(-1)});
       } else {
         // Join the club
-        await memberRef.set({
-          'userName': currentUserName, // Use the fetched username
-          'role': 'member',
-          'joinedAt': FieldValue.serverTimestamp(),
-        });
-        }
-
+        clubMembersCollection.addUserToClub(userID: currentUserID,
+            clubID: widget.clubID,
+            userName: currentUserName);
+      }
       // Update UI
       setState(() {
         isMember = !isMember;
@@ -105,7 +108,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       print('Error toggling membership: $e');
     }
   }
-
   @override
   Widget build(BuildContext context) {
     if (club == null) {
@@ -133,7 +135,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             Center(
               child: Text(
                 club!.clubName,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 24, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 38),
@@ -147,12 +150,14 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => MembersListPage(clubID: widget.clubID),
+                    builder: (context) =>
+                        MembersListPage(clubID: widget.clubID),
                   ),
                 );
               },
               child: Row(
-                mainAxisSize: MainAxisSize.min, // Ensures the row size fits its children
+                mainAxisSize: MainAxisSize.min,
+                // Ensures the row size fits its children
                 children: [
                   Icon(Icons.groups_rounded),
                   SizedBox(width: 8), // Adds space between the icon and text
@@ -171,26 +176,47 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 onPressed: _toggleMembership,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isMember
-                      ? Theme.of(context).colorScheme.surface
-                      : Theme.of(context).colorScheme.primary,
+                      ? Theme
+                      .of(context)
+                      .colorScheme
+                      .surface
+                      : Theme
+                      .of(context)
+                      .colorScheme
+                      .primary,
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min, // Ensures the row size fits its children
+                  mainAxisSize: MainAxisSize.min,
+                  // Ensures the row size fits its children
                   children: [
                     Icon(
-                      isMember ? Icons.person_remove : Icons.person_add, // Change icon based on membership status
+                      isMember ? Icons.person_remove : Icons.person_add,
+                      // Change icon based on membership status
                       color: isMember
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Theme.of(context).colorScheme.onPrimary,
+                          ? Theme
+                          .of(context)
+                          .colorScheme
+                          .onSurface
+                          : Theme
+                          .of(context)
+                          .colorScheme
+                          .onPrimary,
                     ),
-                    SizedBox(width: 8), // Adds space between the icon and text
+                    SizedBox(width: 8),
+                    // Adds space between the icon and text
                     Text(
                       isMember ? 'Leave Club' : 'Join Club',
                       style: TextStyle(
                         fontSize: 18,
                         color: isMember
-                            ? Theme.of(context).colorScheme.onSurface
-                            : Theme.of(context).colorScheme.onPrimary,
+                            ? Theme
+                            .of(context)
+                            .colorScheme
+                            .onSurface
+                            : Theme
+                            .of(context)
+                            .colorScheme
+                            .onPrimary,
                       ),
                     ),
                   ],
