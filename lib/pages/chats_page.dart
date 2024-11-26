@@ -1,13 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:async/async.dart';
+import 'package:uni_hub/components/friendship.dart';
+import 'package:uni_hub/components/user.dart';
 import '../themes/chat_page_scaffold.dart';
 import '../themes/custom_scaffold.dart';
 import 'chat_screen.dart';
+import '../components/chat.dart';
 
 class ChatsPage extends StatelessWidget {
   final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
+  final ChatCollection chatCollection = ChatCollection();
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +31,7 @@ class ChatsPage extends StatelessWidget {
         ],
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('chats')
+        stream: chatCollection.chatCollection
             .where('participants', arrayContains: currentUserId)
             .snapshots(),
         builder: (context, snapshot) {
@@ -89,29 +91,23 @@ class ChatsPage extends StatelessWidget {
                           : null,
                     ),
                     title: Text(otherUserName),
-                    subtitle: FutureBuilder<QuerySnapshot>(
-                      future: FirebaseFirestore.instance
-                          .collection('chats')
-                          .doc(chat.id)
-                          .collection('messages')
-                          .orderBy('timestamp', descending: true)
-                          .limit(1)
-                          .get(),
+                    subtitle: Text('...'),
+                    /*FutureBuilder<List<Chat>>(
+                      future: chatCollection.getMessages(chat.id).last,
                       builder: (context, messageSnapshot) {
                         if (!messageSnapshot.hasData ||
-                            messageSnapshot.data!.docs.isEmpty) {
+                            messageSnapshot.data!.isEmpty) {
                           return const Text('No messages yet');
                         }
 
-                        final lastMessage =
-                            messageSnapshot.data!.docs.first['text'] ?? '';
+                        final lastMessage = messageSnapshot.data!.last.text;
                         return Text(
                           lastMessage,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         );
                       },
-                    ),
+                    ),*/
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -130,29 +126,6 @@ class ChatsPage extends StatelessWidget {
       ),
     );
   }
-}
-
-Stream<List<QueryDocumentSnapshot>> getFriendships(String currentUserId) {
-  final userId1Stream = FirebaseFirestore.instance
-      .collection('friendships')
-      .where('userId1', isEqualTo: currentUserId)
-      .where('status', isEqualTo: 'accepted')
-      .snapshots();
-
-  final userId2Stream = FirebaseFirestore.instance
-      .collection('friendships')
-      .where('userId2', isEqualTo: currentUserId)
-      .where('status', isEqualTo: 'accepted')
-      .snapshots();
-
-  // Combine both streams
-  return StreamGroup.merge([userId1Stream, userId2Stream]).map((snapshots) {
-    final docs = <QueryDocumentSnapshot>[];
-    for (var snapshot in snapshots as Iterable) {
-      docs.addAll(snapshot.docs);
-    }
-    return docs;
-  });
 }
 
 class StartNewChatScreen extends StatelessWidget {
@@ -251,14 +224,15 @@ class StartNewChatScreen extends StatelessWidget {
                 title: Text(friendName),
                 onTap: () async {
                   // Get or create the chat
-                  final chatRef = await _getOrCreateChat(friendId);
+                  final chatRef = await chatCollection
+                      .createChatRoom([currentUserId, friendId]);
 
                   // Navigate to ChatScreen
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
                       builder: (context) => ChatScreen(
-                        chatId: chatRef.id,
+                        chatId: chatRef,
                         otherUsername: friendName,
                       ),
                     ),
