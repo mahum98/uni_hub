@@ -1,18 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uni_hub/clubs/club_member.dart';
+import 'package:uni_hub/components/club_member.dart';
 import 'package:uni_hub/components/user.dart';
 
 class Club {
   final String clubID;
   final String clubName;
-  final String clubCreatorID;
+  final String clubCreatorId;
   final String clubDescription;
   final DateTime createdAt;
 
   Club({
     required this.clubID,
     required this.clubName,
-    required this.clubCreatorID,
+    required this.clubCreatorId,
     required this.clubDescription,
     required this.createdAt,
   });
@@ -21,12 +21,11 @@ class Club {
     return Club(
       clubID: clubID,
       clubName: data['clubName'] ?? 'Unknown Club',
-      clubCreatorID: data['clubCreatorID'] ?? 'Unknown Creator',
+      clubCreatorID: data['clubCreatorId'] ?? 'Unknown Creator',
       clubDescription: data['clubDescription'] ?? 'No description available',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
-
 
   /// Converts a Club instance to a Firestore-compatible map
   Map<String, dynamic> toFirestore() {
@@ -38,9 +37,10 @@ class Club {
     };
   }
 }
+
 class ClubsCollection {
   final CollectionReference clubsCollection =
-  FirebaseFirestore.instance.collection('clubs');
+      FirebaseFirestore.instance.collection('clubs');
 
   Future<Map<String, dynamic>?> getClubData(String clubID) async {
     try {
@@ -48,7 +48,8 @@ class ClubsCollection {
 
       if (clubDoc.exists) {
         // Fetch member count from the subcollection
-        QuerySnapshot membersSnapshot = await clubsCollection.doc(clubID).collection('clubMembers').get();
+        QuerySnapshot membersSnapshot =
+            await clubsCollection.doc(clubID).collection('clubMembers').get();
 
         // Add member count to the club data
         Map<String, dynamic> clubData = clubDoc.data() as Map<String, dynamic>;
@@ -109,12 +110,12 @@ class ClubsCollection {
       // Optionally, update the user role to 'admin' in the UsersCollection (if needed)
       await UsersCollection().updateUserRoleToAdmin(userId);
 
-      print('Club "$clubName" created successfully with first member as admin!');
+      print(
+          'Club "$clubName" created successfully with first member as admin!');
     } catch (e) {
       print('Error creating new club: $e');
     }
   }
-
 
   Future<void> assignClubAdmin(String userId, String clubId) async {
     // Assign club admin in the clubs collection
@@ -133,7 +134,7 @@ class ClubsCollection {
     try {
       // Delete all members of the club
       CollectionReference membersRef =
-      clubsCollection.doc(clubID).collection('members');
+          clubsCollection.doc(clubID).collection('members');
       QuerySnapshot membersSnapshot = await membersRef.get();
       for (var member in membersSnapshot.docs) {
         await member.reference.delete();
@@ -162,12 +163,14 @@ class ClubsCollection {
         });
         if (isAdmin) {
           // Pass both doc.data() and the clubID (doc.id) to the fromFirestore method
-          clubs.add(Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+          clubs.add(
+              Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
         }
       }
       return clubs;
     });
   }
+
   Stream<List<Club>> getMemberClubs(String userId) {
     return FirebaseFirestore.instance
         .collection('clubs')
@@ -183,6 +186,30 @@ class ClubsCollection {
         if (isMember) {
           // Pass both doc.data() and the clubID (doc.id) to the fromFirestore method
           clubs.add(Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+      'clubCreatorId': clubCreatorId,
+
+      FirebaseFirestore.instance.collection('clubs');
+        QuerySnapshot membersSnapshot =
+            await clubsCollection.doc(clubID).collection('clubMembers').get();
+  /// Create a new club
+    required String clubCreatorId,
+        clubCreatorId: clubCreatorId,
+      // Add the creator as the first admin member with auto-generated ID
+      DocumentReference memberRef =
+          await clubRef.collection('clubMembers').add({
+        'userName': userName,
+        'role': 'admin',
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+      // Update the user role to 'admin'
+      print(
+          'Club "$clubName" created successfully with first member ID: ${memberRef.id}');
+          clubsCollection.doc(clubID).collection('members');
+          clubs.add(
+              Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+
+          clubs.add(
+              Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
         }
       }
       return clubs;

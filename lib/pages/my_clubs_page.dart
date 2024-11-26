@@ -94,7 +94,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
       DocumentReference clubRef = await clubsCollection.add({
         'clubName': clubName,
         'clubDescription': clubDescription,
-        'clubCreatorID': currentUserId,
+        'clubCreatorId': currentUserId,
         'createdAt': Timestamp.now(),
       });
 
@@ -188,7 +188,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
             // Administration Tab
             StreamBuilder<QuerySnapshot>(
               stream: clubsCollection
-                  .where('clubCreatorID', isEqualTo: currentUserId)
+                  .where('clubCreatorId', isEqualTo: currentUserId)
                   .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
