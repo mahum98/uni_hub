@@ -4,18 +4,22 @@ import 'package:uni_hub/themes/theme_data.dart';
 import 'authentication/start_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 
 void checkConnectivity() {
-  Connectivity().onConnectivityChanged.listen((ConnectivityResult result) {
-    if (result == ConnectivityResult.none) {
-      Fluttertoast.showToast(msg: 'No internet connection!');
-    } else {
-      Fluttertoast.showToast(msg: 'Internet connection restored!');
+  Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> results) {
+    // Check if the list has any elements (it should, but just in case)
+    if (results.isNotEmpty) {
+      ConnectivityResult result = results.first;
+      if (result == ConnectivityResult.none) {
+        Fluttertoast.showToast(msg: 'No internet connection!');
+      } else {
+        Fluttertoast.showToast(msg: 'Internet connection restored!');
+      }
     }
-  } as void Function(List<ConnectivityResult> event)?);
+  });
+
 }
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

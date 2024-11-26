@@ -93,8 +93,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
       // Create a new club document
       DocumentReference clubRef = await clubsCollection.add({
         'clubName': clubName,
-        'description': clubDescription,
-        'createdBy': currentUserId,
+        'clubDescription': clubDescription,
+        'clubCreatorID': currentUserId,
         'createdAt': Timestamp.now(),
       });
 
@@ -162,7 +162,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                     return ListTile(
                       title: Text(club['clubName']),
                       subtitle: Text(
-                        club['description'],
+                        club['clubDescription'],
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -180,7 +180,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
             // Administration Tab
             StreamBuilder<QuerySnapshot>(
               stream: clubsCollection
-                  .where('createdBy', isEqualTo: currentUserId)
+                  .where('clubCreatorID', isEqualTo: currentUserId)
                   .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
