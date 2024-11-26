@@ -29,6 +29,7 @@ class ClubMember {
   /// Converts a ClubMember instance to a Firestore-compatible map
   Map<String, dynamic> toFirestore() {
     return {
+      'userID': userID,
       'userName': userName,
       'role': role,
       'joinedAt': Timestamp.fromDate(joinedAt),

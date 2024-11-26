@@ -120,6 +120,14 @@ class _MyClubsPageState extends State<MyClubsPage> {
       child: CustomScaffold(
         appBar: AppBar(
           title: const Text('My Clubs'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.add_circle_sharp),
+              onPressed: () {
+                _showCreateClubDialog(context);
+              },
+            )
+          ],
           bottom: TabBar(
             indicator: BoxDecoration(
               borderRadius: BorderRadius.only(
@@ -190,46 +198,44 @@ class _MyClubsPageState extends State<MyClubsPage> {
                   return const Center(child: Text("No clubs found."));
                 }
                 final adminClubs = snapshot.data!.docs;
-                return Column(
-                  children: [
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: adminClubs.length,
-                        itemBuilder: (context, index) {
-                          final club = adminClubs[index];
-                          return ListTile(
-                            title: Text(club['clubName']),
-                            subtitle: Text(
-                              club['description'],
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.event),
-                              onPressed: () {
-                                // Navigate to event management
-                              },
-                            ),
-                          );
-                        },
-                      ),
+                return
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: adminClubs.length,
+                      itemBuilder: (context, index) {
+                        final club = adminClubs[index];
+                        return ListTile(
+                          title: Text(club['clubName']),
+                          subtitle: Text(
+                            club['clubDescription'],
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.event),
+                            onPressed: () {
+                              // Navigate to event management
+                            },
+                          ),
+                        );
+                      },
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: ElevatedButton(
-                        onPressed: () {
-                          _showCreateClubDialog(context);
-                        },
-                        child: const Text('Create New Club'),
-                      ),
-                    ),
-                  ],
-                );
+                  );
+                // Padding(
+                //   padding: const EdgeInsets.all(16.0),
+                //   child: ElevatedButton(
+                //     onPressed: () {
+                //       _showCreateClubDialog(context);
+                //     },
+                //     child: const Text('Create New Club'),
+                //   ),
+                // ),
               },
             ),
           ],
         ),
       ),
     );
+
   }
 }

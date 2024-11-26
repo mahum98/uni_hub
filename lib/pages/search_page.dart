@@ -50,9 +50,9 @@ class _SearchPageState extends State<SearchPage> {
         ...clubResults.map((club) => {
               'clubID': club.clubID,
               'clubName': club.clubName,
-              'description': club.clubDescription,
+          //'clubCreator': club.clubName,
+              'clubDescription': club.clubDescription,
               'createdAt': club.createdAt.toIso8601String(),
-              'type': 'club',
             }),
       ];
 

@@ -1,17 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/club_member.dart';
 import 'package:uni_hub/components/user.dart';
 
 class Club {
   final String clubID;
   final String clubName;
-  final String clubCreator;
+  final String clubCreatorID;
   final String clubDescription;
   final DateTime createdAt;
 
   Club({
     required this.clubID,
     required this.clubName,
-    required this.clubCreator,
+    required this.clubCreatorID,
     required this.clubDescription,
     required this.createdAt,
   });
@@ -20,8 +21,8 @@ class Club {
     return Club(
       clubID: clubID,
       clubName: data['clubName'] ?? 'Unknown Club',
-      clubCreator: data['createdBy'] ?? 'Unknown Creator',
-      clubDescription: data['description'] ?? 'No description available',
+      clubCreatorID: data['clubCreatorID'] ?? 'Unknown Creator',
+      clubDescription: data['clubDescription'] ?? 'No description available',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
@@ -31,7 +32,7 @@ class Club {
   Map<String, dynamic> toFirestore() {
     return {
       'clubName': clubName,
-      'clubCreator': clubCreator,
+      'clubCreatorID': clubCreatorID,
       'clubDescription': clubDescription,
       'createdAt': Timestamp.fromDate(createdAt),
     };
@@ -64,12 +65,11 @@ class ClubsCollection {
     return null;
   }
 
-  /// Create a new club
   Future<void> createNewClub({
     required String userId,
     required String userName,
     required String clubName,
-    required String clubCreator,
+    required String clubCreatorID,
     required String clubDescription,
   }) async {
     try {
@@ -84,7 +84,7 @@ class ClubsCollection {
       Club newClub = Club(
         clubID: clubID,
         clubName: clubName,
-        clubCreator: clubCreator,
+        clubCreatorID: clubCreatorID,
         clubDescription: clubDescription,
         createdAt: createdAt,
       );
@@ -92,21 +92,29 @@ class ClubsCollection {
       // Add the club to the Firestore `clubs` collection
       await clubRef.set(newClub.toFirestore());
 
-      // Add the creator as the first admin member with auto-generated ID
-      DocumentReference memberRef = await clubRef.collection('clubMembers').add({
-        'userName': userName,
-        'role': 'admin',
-        'joinedAt': FieldValue.serverTimestamp(),
-      });
+      // Use ClubMembersCollection to add the creator as the first member with 'admin' role
+      await ClubMembersCollection().addUserToClub(
+        userID: userId,
+        clubID: clubID,
+        userName: userName,
+      );
 
-      // Update the user role to 'admin'
+      // After adding the user, change their role to 'admin'
+      await ClubMembersCollection().changeUserRole(
+        userID: userId,
+        clubID: clubID,
+        newRole: 'admin',
+      );
+
+      // Optionally, update the user role to 'admin' in the UsersCollection (if needed)
       await UsersCollection().updateUserRoleToAdmin(userId);
 
-      print('Club "$clubName" created successfully with first member ID: ${memberRef.id}');
+      print('Club "$clubName" created successfully with first member as admin!');
     } catch (e) {
       print('Error creating new club: $e');
     }
   }
+
 
   Future<void> assignClubAdmin(String userId, String clubId) async {
     // Assign club admin in the clubs collection
