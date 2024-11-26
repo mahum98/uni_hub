@@ -31,29 +31,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     // Get current user's ID from Firebase Auth
     currentUserID = FirebaseAuth.instance.currentUser!.uid;
 
-    _fetchUsername(); // Fetch username from Firestore
     _fetchClubData(); // Fetch club data
     _checkMembership(); // Check membership status
-  }
-
-  Future<void> _fetchUsername() async {
-    try {
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUserID)
-          .get();
-
-      if (userDoc.exists) {
-        setState(() {
-          currentUserName =
-              userDoc['username'] ?? 'Anonymous'; // Fetch the username
-        });
-      } else {
-        print('User document not found for ID: $currentUserID');
-      }
-    } catch (e) {
-      print('Error fetching username: $e');
-    }
   }
 
   Future<void> _fetchClubData() async {
@@ -76,29 +55,35 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Future<void> _checkMembership() async {
-    DocumentReference memberRef = clubRef.collection('clubMembers').doc(
-        currentUserID);
-
-    final memberSnapshot = await memberRef.get();
+    // Check if the user is a member of the club by looking in the clubMembers collection
+    bool memberStatus = await clubMembersCollection.isUserInClub(currentUserID, widget.clubID);
     setState(() {
-      isMember = memberSnapshot.exists; // Update membership status
+      isMember = memberStatus; // Update membership status
     });
   }
 
   Future<void> _toggleMembership() async {
     try {
-      DocumentReference memberRef = clubRef.collection('clubMembers').doc(
-          currentUserID);
-
       if (isMember) {
         // Leave the club
-        await memberRef.delete();
+        await clubRef.collection('clubMembers').doc(currentUserID).delete();
         await clubRef.update({'memberCount': FieldValue.increment(-1)});
       } else {
-        // Join the club
-        clubMembersCollection.addUserToClub(userID: currentUserID,
-            clubID: widget.clubID,
-            userName: currentUserName);
+        // Join the club: Fetch userName from 'users' collection based on the current userID
+        DocumentSnapshot userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(currentUserID)
+            .get();
+
+        if (userDoc.exists) {
+          currentUserName = userDoc['username'] ?? 'Anonymous';
+        }
+
+        await clubMembersCollection.addUserToClub(
+          userID: currentUserID,
+          clubID: widget.clubID,
+          userName: currentUserName,
+        );
       }
       // Update UI
       setState(() {
@@ -108,6 +93,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       print('Error toggling membership: $e');
     }
   }
+
   @override
   Widget build(BuildContext context) {
     if (club == null) {
@@ -135,8 +121,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             Center(
               child: Text(
                 club!.clubName,
-                style: const TextStyle(
-                    fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 38),
@@ -150,17 +135,15 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        MembersListPage(clubID: widget.clubID),
+                    builder: (context) => MembersListPage(clubID: widget.clubID),
                   ),
                 );
               },
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                // Ensures the row size fits its children
                 children: [
                   Icon(Icons.groups_rounded),
-                  SizedBox(width: 8), // Adds space between the icon and text
+                  SizedBox(width: 8),
                   Text(
                     'Members: $memberCount',
                     style: const TextStyle(fontSize: 16),
@@ -168,55 +151,32 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
             Center(
               child: ElevatedButton(
-
                 onPressed: _toggleMembership,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isMember
-                      ? Theme
-                      .of(context)
-                      .colorScheme
-                      .surface
-                      : Theme
-                      .of(context)
-                      .colorScheme
-                      .primary,
+                      ? Theme.of(context).colorScheme.surface
+                      : Theme.of(context).colorScheme.primary,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  // Ensures the row size fits its children
                   children: [
                     Icon(
                       isMember ? Icons.person_remove : Icons.person_add,
-                      // Change icon based on membership status
                       color: isMember
-                          ? Theme
-                          .of(context)
-                          .colorScheme
-                          .onSurface
-                          : Theme
-                          .of(context)
-                          .colorScheme
-                          .onPrimary,
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).colorScheme.onPrimary,
                     ),
                     SizedBox(width: 8),
-                    // Adds space between the icon and text
                     Text(
                       isMember ? 'Leave Club' : 'Join Club',
                       style: TextStyle(
                         fontSize: 18,
                         color: isMember
-                            ? Theme
-                            .of(context)
-                            .colorScheme
-                            .onSurface
-                            : Theme
-                            .of(context)
-                            .colorScheme
-                            .onPrimary,
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(context).colorScheme.onPrimary,
                       ),
                     ),
                   ],
@@ -224,6 +184,23 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               ),
             ),
 
+            // Show "Hello" if user is a member, otherwise show club profile
+            const SizedBox(height: 40),
+            if (isMember)
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 40),
+                  color: Colors.blueAccent,
+                  child: Text(
+                    'Hello',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

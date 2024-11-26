@@ -36,6 +36,7 @@ class ClubMember {
     };
   }
 }
+
 class ClubMembersCollection {
   final CollectionReference usersCollection = FirebaseFirestore.instance.collection('users');
   final CollectionReference clubsCollection = FirebaseFirestore.instance.collection('clubs');
