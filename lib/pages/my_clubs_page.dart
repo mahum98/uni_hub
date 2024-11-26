@@ -55,7 +55,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                 decoration:
                     const InputDecoration(labelText: "Club Description"),
                 maxLines: 3,
-                maxLength: 100,
+                maxLength: 200,
               ),
             ],
           ),
@@ -198,29 +198,28 @@ class _MyClubsPageState extends State<MyClubsPage> {
                   return const Center(child: Text("No clubs found."));
                 }
                 final adminClubs = snapshot.data!.docs;
-                return
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: adminClubs.length,
-                      itemBuilder: (context, index) {
-                        final club = adminClubs[index];
-                        return ListTile(
-                          title: Text(club['clubName']),
-                          subtitle: Text(
-                            club['clubDescription'],
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.event),
-                            onPressed: () {
-                              // Navigate to event management
-                            },
-                          ),
-                        );
-                      },
-                    ),
-                  );
+                return Expanded(
+                  child: ListView.builder(
+                    itemCount: adminClubs.length,
+                    itemBuilder: (context, index) {
+                      final club = adminClubs[index];
+                      return ListTile(
+                        title: Text(club['clubName']),
+                        subtitle: Text(
+                          club['clubDescription'],
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.event),
+                          onPressed: () {
+                            // Navigate to event management
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                );
                 // Padding(
                 //   padding: const EdgeInsets.all(16.0),
                 //   child: ElevatedButton(
@@ -236,6 +235,5 @@ class _MyClubsPageState extends State<MyClubsPage> {
         ),
       ),
     );
-
   }
 }
