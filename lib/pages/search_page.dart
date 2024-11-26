@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/pages/profile_page.dart';
-import 'package:uni_hub/pages/searched_club_page.dart';
+import 'package:uni_hub/clubs/searched_club_page.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import '../components/user.dart';
 import '../services/auth_service.dart';

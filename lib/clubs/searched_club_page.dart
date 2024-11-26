@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uni_hub/components/club.dart';
-import 'package:uni_hub/components/club_member.dart';
-import 'package:uni_hub/pages/members_list_page.dart';
+import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/clubs/club_member.dart';
+import 'package:uni_hub/clubs/members_list_page.dart';
 
 class ClubProfilePage extends StatefulWidget {
   final String clubID; //passed clubID from search results

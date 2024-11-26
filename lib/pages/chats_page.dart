@@ -17,7 +17,7 @@ class ChatsPage extends StatelessWidget {
         title: const Text('My Chats'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.chat),
+            icon: const Icon(Icons.add_comment),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(

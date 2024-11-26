@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uni_hub/components/club_member.dart';
+import 'package:uni_hub/clubs/club_member.dart';
 import 'package:uni_hub/components/user.dart';
 
 class Club {
