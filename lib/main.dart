@@ -7,22 +7,22 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
-// void checkConnectivity() {
-//   Connectivity().onConnectivityChanged.listen((ConnectivityResult result) {
-//     if (result == ConnectivityResult.none) {
-//       Fluttertoast.showToast(msg: 'No internet connection!');
-//     } else {
-//       Fluttertoast.showToast(msg: 'Internet connection restored!');
-//     }
-//   } as void Function(List<ConnectivityResult> event)?);
-// }
+void checkConnectivity() {
+  Connectivity().onConnectivityChanged.listen((ConnectivityResult result) {
+    if (result == ConnectivityResult.none) {
+      Fluttertoast.showToast(msg: 'No internet connection!');
+    } else {
+      Fluttertoast.showToast(msg: 'Internet connection restored!');
+    }
+  } as void Function(List<ConnectivityResult> event)?);
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
 
   // Start monitoring connectivity before the app launches
- // checkConnectivity();
+  checkConnectivity();
 
   runApp(const MyApp());
 }

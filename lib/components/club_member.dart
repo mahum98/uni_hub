@@ -36,10 +36,8 @@ class ClubMember {
   }
 }
 class ClubMembersCollection {
-  final CollectionReference usersCollection =
-  FirebaseFirestore.instance.collection('users');
-  final CollectionReference clubsCollection =
-  FirebaseFirestore.instance.collection('clubs');
+  final CollectionReference usersCollection = FirebaseFirestore.instance.collection('users');
+  final CollectionReference clubsCollection = FirebaseFirestore.instance.collection('clubs');
 
   /// Check if a user is already a member of the club
   Future<bool> isUserInClub(String userID, String clubID) async {
