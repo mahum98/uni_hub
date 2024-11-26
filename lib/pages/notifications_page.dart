@@ -1,39 +1,38 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
 
 class NotificationsPage extends StatelessWidget {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
-  // Function to mark a notification as read
-  Future<void> markNotificationAsRead(
-      BuildContext context, String notificationId) async {
+  // Mark a notification as read
+  Future<void> markAsRead(BuildContext context, String notificationId) async {
     try {
-      await _firestore.collection('notifications').doc(notificationId).update({
-        'isRead': true,
-      });
-      /*ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notification marked as read!')),
-      );*/
+      await NotificationModel.updateNotification(
+          notificationId, {'isRead': true});
     } catch (e) {
-      debugPrint('Error updating notification: $e');
+      debugPrint('Error marking notification as read: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update notification status.')),
+        const SnackBar(content: Text('Failed to mark notification as read.')),
       );
     }
   }
 
-  // Navigate to the sender's profile
-  void navigateToProfile(BuildContext context, String senderId) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SearchedProfile(userId: senderId),
-      ),
-    );
+  // Delete a notification
+  Future<void> deleteNotification(
+      BuildContext context, String notificationId) async {
+    try {
+      await NotificationModel.deleteNotification(notificationId);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Notification deleted.')),
+      );
+    } catch (e) {
+      debugPrint('Error deleting notification: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to delete notification.')),
+      );
+    }
   }
 
   @override
@@ -42,20 +41,14 @@ class NotificationsPage extends StatelessWidget {
     if (currentUserId == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Notifications')),
-        body: const Center(
-          child: Text('Please log in to view notifications.'),
-        ),
+        body: const Center(child: Text('Please log in to view notifications.')),
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: _firestore
-            .collection('notifications')
-            .where('receiverId', isEqualTo: currentUserId)
-            .orderBy('timestamp', descending: true)
-            .snapshots(),
+      body: StreamBuilder<List<NotificationModel>>(
+        stream: NotificationModel.fetchNotifications(currentUserId!),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -64,67 +57,50 @@ class NotificationsPage extends StatelessWidget {
           if (snapshot.hasError) {
             debugPrint('Stream error: ${snapshot.error}');
             return const Center(
-              child: Text('Something went wrong. Please try again later.'),
-            );
+                child: Text('Something went wrong. Please try again later.'));
           }
 
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text('No notifications available.'),
-            );
-          }
+          final notifications = snapshot.data;
 
-          final notifications = snapshot.data!.docs.map((doc) {
-            final data = doc.data() as Map<String, dynamic>;
-            return NotificationModel.fromMap(data);
-          }).toList();
+          if (notifications == null || notifications.isEmpty) {
+            return const Center(child: Text('No notifications available.'));
+          }
 
           return ListView.builder(
             itemCount: notifications.length,
             itemBuilder: (context, index) {
               final notification = notifications[index];
-              final timestamp = notification.timestamp;
-              final senderId = notification.senderId;
               return ListTile(
-                iconColor: theme.colorScheme.onSurface,
-                leading: Icon(Icons.person_add_alt_rounded),
+                leading: const Icon(Icons.notifications),
                 title: Text(notification.message),
-                subtitle: Text(
-                  'Received on $timestamp',
-                  style: theme.textTheme.bodyMedium,
-                ),
+                subtitle: Text('Received on ${notification.timestamp}'),
                 tileColor: notification.isRead
-                    ? theme.colorScheme.secondary
-                    : theme.colorScheme.primary,
+                    ? theme.colorScheme.secondary.withOpacity(0.2)
+                    : theme.colorScheme.primary.withOpacity(0.1),
                 trailing: const Icon(Icons.arrow_forward),
                 onTap: () async {
                   switch (notification.type) {
                     case 'friend_request':
-                      await markNotificationAsRead(
-                          context, snapshot.data!.docs[index].id);
-                      navigateToProfile(context, senderId);
-                      break;
-                    case 'event_update':
-                      /*Navigator.push(
+                      await markAsRead(context, notification.receiverId);
+                      Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (context) =>
-                                EventDetails(eventId: notification.eventId)),
-                      );*/
+                          builder: (context) =>
+                              SearchedProfile(userId: notification.senderId),
+                        ),
+                      );
                       break;
                     default:
                       debugPrint(
-                          'Unknown notification type: ${notification.type}');
+                          'Unhandled notification type: ${notification.type}');
                   }
                 },
                 onLongPress: () {
                   showMenu(
                     context: context,
                     position: RelativeRect.fromLTRB(
-                      MediaQuery.of(context).size.width *
-                          0.8, // Position near the tile
-                      MediaQuery.of(context).size.height *
-                          0.2, // Adjust based on the tapped ListTile
+                      MediaQuery.of(context).size.width * 0.8,
+                      MediaQuery.of(context).size.height * 0.2,
                       1,
                       1,
                     ),
@@ -135,16 +111,9 @@ class NotificationsPage extends StatelessWidget {
                             style: TextStyle(color: theme.colorScheme.error)),
                       ),
                     ],
-                  ).then((value) async {
+                  ).then((value) {
                     if (value == 'delete') {
-                      // Delete the notification
-                      await FirebaseFirestore.instance
-                          .collection('notifications')
-                          .doc(snapshot.data!.docs[index].id)
-                          .delete();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Notification deleted')),
-                      );
+                      deleteNotification(context, notification.receiverId);
                     }
                   });
                 },

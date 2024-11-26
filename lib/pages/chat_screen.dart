@@ -1,7 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
+import '../components/chat.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
@@ -22,6 +23,8 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _isLoading = ValueNotifier(false);
   final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
+  final ChatCollection chatCollection = ChatCollection();
+
   void _sendMessage() async {
     if (_messageController.text.trim().isEmpty || _isLoading.value) return;
 
@@ -30,15 +33,11 @@ class _ChatScreenState extends State<ChatScreen> {
       final text = _messageController.text.trim();
       _messageController.clear();
 
-      await FirebaseFirestore.instance
-          .collection('chats')
-          .doc(widget.chatId)
-          .collection('messages')
-          .add({
-        'senderId': currentUserId,
-        'text': text,
-        'timestamp': FieldValue.serverTimestamp(),
-      });
+      await chatCollection.sendMessage(
+        chatRoomId: widget.chatId,
+        senderId: currentUserId,
+        text: text,
+      );
 
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -80,19 +79,14 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             // Messages List
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('chats')
-                    .doc(widget.chatId)
-                    .collection('messages')
-                    .orderBy('timestamp', descending: true)
-                    .snapshots(),
+              child: StreamBuilder<List<Chat>>(
+                stream: chatCollection.getMessages(widget.chatId),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                  final messages = snapshot.data?.docs ?? [];
+                  final messages = snapshot.data ?? [];
 
                   return ListView.builder(
                     reverse: true,
@@ -100,14 +94,15 @@ class _ChatScreenState extends State<ChatScreen> {
                     itemCount: messages.length,
                     itemBuilder: (context, index) {
                       final message = messages[index];
-                      final isMe = message['senderId'] == currentUserId;
+                      final isMe = message.senderId == currentUserId;
 
                       return _buildMessageBubble(
-                          context,
-                          message['text'],
-                          (message['timestamp'] as Timestamp?)?.toDate(),
-                          isMe,
-                          message.id);
+                        context,
+                        message.text,
+                        message.timestamp,
+                        isMe,
+                        message.senderId,
+                      );
                     },
                   );
                 },
@@ -254,7 +249,9 @@ class _ChatScreenState extends State<ChatScreen> {
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop(); // Close the dialog
-                _deleteMessage(context, msgId); // Delete message
+                chatCollection.deleteMessage(
+                    chatRoomId: widget.chatId,
+                    messageId: msgId); // Delete message
               },
               child: const Text("Delete"),
             ),
@@ -262,48 +259,5 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       },
     );
-  }
-
-  void _deleteMessage(BuildContext context, String msgId) async {
-    try {
-      final messageRef = FirebaseFirestore.instance
-          .collection('chats')
-          .doc(widget.chatId)
-          .collection('messages')
-          .doc(msgId);
-
-      // Fetch the message to confirm ownership
-      final messageSnapshot = await messageRef.get();
-
-      if (messageSnapshot.exists &&
-          messageSnapshot.data()?['senderId'] == currentUserId) {
-        // Delete the message
-        await messageRef.delete();
-
-        // Show a toast after successful deletion
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Message deleted"),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      } else {
-        // If the user is not authorized
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("You can only delete your own messages"),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      // Handle errors
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Failed to delete message: ${e.toString()}"),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
   }
 }

@@ -1,18 +1,21 @@
-class NotificationModel {
-  String receiverId;
-  String senderId;
-  String type;
-  String timestamp;
-  String message;
-  bool isRead;
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-  NotificationModel(
-      {required this.receiverId,
-      required this.senderId,
-      required this.type,
-      required this.isRead,
-      required this.message,
-      required this.timestamp});
+class NotificationModel {
+  final String receiverId;
+  final String senderId;
+  final String type;
+  final String timestamp;
+  final String message;
+  final bool isRead;
+
+  NotificationModel({
+    required this.receiverId,
+    required this.senderId,
+    required this.type,
+    required this.timestamp,
+    required this.message,
+    required this.isRead,
+  });
 
   Map<String, dynamic> toMap() {
     return {
@@ -21,19 +24,68 @@ class NotificationModel {
       'type': type,
       'timestamp': timestamp,
       'message': message,
-      'isRead': isRead
+      'isRead': isRead,
     };
   }
 
-// Factory method to create a NotificationModel instance from Firestore data
   factory NotificationModel.fromMap(Map<String, dynamic> data) {
     return NotificationModel(
       receiverId: data['receiverId'] ?? '',
       senderId: data['senderId'] ?? '',
       type: data['type'] ?? '',
-      isRead: data['isRead'] ?? false,
-      message: data['message'] ?? '',
       timestamp: data['timestamp'] ?? '',
+      message: data['message'] ?? '',
+      isRead: data['isRead'] ?? false,
     );
+  }
+
+  /// Add a new notification
+  static Future<void> addNotification(NotificationModel notification) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .add(notification.toMap());
+    } catch (e) {
+      throw Exception('Failed to add notification: $e');
+    }
+  }
+
+  /// Update an existing notification
+  static Future<void> updateNotification(
+      String id, Map<String, dynamic> updates) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(id)
+          .update(updates);
+    } catch (e) {
+      throw Exception('Failed to update notification: $e');
+    }
+  }
+
+  /// Delete a notification
+  static Future<void> deleteNotification(String id) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(id)
+          .delete();
+    } catch (e) {
+      throw Exception('Failed to delete notification: $e');
+    }
+  }
+
+  /// Fetch notifications for a specific receiver
+  static Stream<List<NotificationModel>> fetchNotifications(String receiverId) {
+    return FirebaseFirestore.instance
+        .collection('notifications')
+        .where('receiverId', isEqualTo: receiverId)
+        .orderBy('timestamp', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => NotificationModel.fromMap(doc.data()))
+          .toList();
+    });
   }
 }
