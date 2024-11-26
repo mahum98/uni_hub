@@ -1,7 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import '../themes/custom_scaffold.dart';
 
 class MyClubsPage extends StatefulWidget {
@@ -14,7 +12,8 @@ class MyClubsPage extends StatefulWidget {
 class _MyClubsPageState extends State<MyClubsPage> {
   final CollectionReference clubsCollection =
       FirebaseFirestore.instance.collection('clubs');
-  final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  final String currentUserId =
+      'userId'; // Replace with actual logged-in user ID
 
   Future<List<QueryDocumentSnapshot>> _fetchUserClubs() async {
     final List<QueryDocumentSnapshot> userClubs = [];
@@ -33,85 +32,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
     return userClubs;
   }
 
-  void _showCreateClubDialog(BuildContext context) {
-    final nameController = TextEditingController();
-    final descriptionController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Create New Club"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: "Club Name"),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descriptionController,
-                decoration:
-                    const InputDecoration(labelText: "Club Description"),
-                maxLines: 3,
-                maxLength: 100,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text("Cancel"),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final clubName = nameController.text.trim();
-                final clubDescription = descriptionController.text.trim();
-
-                if (clubName.isEmpty || clubDescription.isEmpty) {
-                  Fluttertoast.showToast(
-                      msg: 'Please fill all fields!',
-                      toastLength: Toast.LENGTH_SHORT);
-                  return;
-                }
-                _createClub(clubName, clubDescription);
-                Navigator.of(context).pop();
-              },
-              child: const Text("Create"),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _createClub(String clubName, String clubDescription) async {
-    try {
-      // Create a new club document
-      DocumentReference clubRef = await clubsCollection.add({
-        'clubName': clubName,
-        'description': clubDescription,
-        'createdBy': currentUserId,
-        'createdAt': Timestamp.now(),
-      });
-
-      // Add the creator as admin
-      await clubRef.collection('clubMembers').doc(currentUserId).set({
-        'userId': currentUserId,
-        'role': 'admin',
-      });
-
-      Fluttertoast.showToast(
-          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG);
-    } catch (e) {
-      Fluttertoast.showToast(
-          msg: 'Error creating club.', toastLength: Toast.LENGTH_LONG);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -121,19 +41,12 @@ class _MyClubsPageState extends State<MyClubsPage> {
         appBar: AppBar(
           title: const Text('My Clubs'),
           bottom: TabBar(
-            indicator: BoxDecoration(
-              borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(10), topRight: Radius.circular(10)),
-              color: theme.colorScheme.primary,
-            ),
+            indicatorColor: theme.colorScheme.primary,
             labelColor: theme.colorScheme.onPrimary,
-            unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.6),
-            labelStyle: theme.textTheme.bodyLarge,
-            unselectedLabelStyle: theme.textTheme.bodyLarge,
-            indicatorSize: TabBarIndicatorSize.tab,
+            unselectedLabelColor: theme.colorScheme.onSurface,
             tabs: const [
-              Tab(child: Text("Memberships")),
-              Tab(child: Text("Administration")),
+              Tab(text: "Memberships"),
+              Tab(text: "Administration"),
             ],
           ),
         ),
@@ -161,11 +74,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                     final club = userClubs[index];
                     return ListTile(
                       title: Text(club['clubName']),
-                      subtitle: Text(
-                        club['description'],
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      subtitle: Text(club['description']),
                       trailing: IconButton(
                         icon: const Icon(Icons.chat),
                         onPressed: () {
@@ -199,11 +108,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                           final club = adminClubs[index];
                           return ListTile(
                             title: Text(club['clubName']),
-                            subtitle: Text(
-                              club['description'],
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            subtitle: Text(club['description']),
                             trailing: IconButton(
                               icon: const Icon(Icons.event),
                               onPressed: () {
@@ -218,7 +123,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       padding: const EdgeInsets.all(16.0),
                       child: ElevatedButton(
                         onPressed: () {
-                          _showCreateClubDialog(context);
+                          // Show create club dialog
                         },
                         child: const Text('Create New Club'),
                       ),
