@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uni_hub/clubs/club_member.dart';
+
+import 'club.dart';
 
 class MembersListPage extends StatelessWidget {
   final String clubID;
@@ -9,14 +9,14 @@ class MembersListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ClubMembersCollection clubMembersCollection = ClubMembersCollection();
+    ClubsCollection clubsCollection = ClubsCollection();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Club Members'),
       ),
       body: FutureBuilder<List<ClubMember>>(
-        future: clubMembersCollection.fetchClubMembers(clubID),
+        future: clubsCollection.fetchClubMembers(clubID),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
