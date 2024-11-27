@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/clubs/club.dart';
 import '../themes/custom_scaffold.dart';
 
 class MyClubsPage extends StatefulWidget {
@@ -12,27 +12,8 @@ class MyClubsPage extends StatefulWidget {
 }
 
 class _MyClubsPageState extends State<MyClubsPage> {
-  final CollectionReference clubsCollection =
-      FirebaseFirestore.instance.collection('clubs');
+  final clubs = ClubsCollection();
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
-  final String? currentUserName = FirebaseAuth.instance.currentUser?.displayName;
-
-  Future<List<QueryDocumentSnapshot>> _fetchUserClubs() async {
-    final List<QueryDocumentSnapshot> userClubs = [];
-    final clubs = await clubsCollection.get();
-
-    for (var club in clubs.docs) {
-      final members = await club.reference
-          .collection('clubMembers')
-          .doc(currentUserId)
-          .get();
-
-      if (members.exists) {
-        userClubs.add(club);
-      }
-    }
-    return userClubs;
-  }
 
   void _showCreateClubDialog(BuildContext context) {
     final nameController = TextEditingController();
@@ -68,7 +49,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
               child: const Text("Cancel"),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final clubName = nameController.text.trim();
                 final clubDescription = descriptionController.text.trim();
 
@@ -78,7 +59,13 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       toastLength: Toast.LENGTH_SHORT);
                   return;
                 }
-                _createClub(clubName, clubDescription);
+                await clubs.createNewClub(
+                    clubCreatorId: currentUserId!,
+                    clubName: clubName,
+                    clubDescription: clubDescription);
+                Fluttertoast.showToast(
+                    msg: 'Club $clubName created!',
+                    toastLength: Toast.LENGTH_SHORT);
                 Navigator.of(context).pop();
               },
               child: const Text("Create"),
@@ -87,33 +74,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
         );
       },
     );
-  }
-
-  Future<void> _createClub(String clubName, String clubDescription) async {
-    try {
-      // Create a new club document
-      DocumentReference clubRef = await clubsCollection.add({
-        'clubName': clubName,
-        'clubDescription': clubDescription,
-        'clubCreatorId': currentUserId,
-        'createdAt': Timestamp.now(),
-      });
-
-      // Add the creator as admin
-      await clubRef.collection('clubMembers').doc(currentUserId).set({
-
-        'userId': currentUserId,
-        'userName': currentUserName,
-        'role': 'admin',
-        'joinedAt': Timestamp.now()
-      });
-
-      Fluttertoast.showToast(
-          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG);
-    } catch (e) {
-      Fluttertoast.showToast(
-          msg: 'Error creating club.', toastLength: Toast.LENGTH_LONG);
-    }
   }
 
   @override
@@ -152,25 +112,25 @@ class _MyClubsPageState extends State<MyClubsPage> {
         body: TabBarView(
           children: [
             // Memberships Tab
-            FutureBuilder<List<QueryDocumentSnapshot>>(
-              future: _fetchUserClubs(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+            StreamBuilder<List<Club>>(
+              stream: clubs.getMemberClubs(currentUserId!),
+              builder: (context, memberClubs) {
+                if (memberClubs.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (snapshot.hasError) {
+                if (memberClubs.hasError) {
                   return const Center(
                       child: Text("Error fetching memberships."));
                 }
-                if (snapshot.data == null || snapshot.data!.isEmpty) {
+                if (memberClubs.data == null || memberClubs.data!.isEmpty) {
                   return const Center(
                       child: Text("You have not joined any clubs."));
                 }
-                final userClubs = snapshot.data!;
+                final userClubs = memberClubs.data!;
                 return ListView.builder(
                   itemCount: userClubs.length,
                   itemBuilder: (context, index) {
-                    final club = userClubs[index];
+                    final club = userClubs[index].toFirestore();
                     return ListTile(
                       title: Text(club['clubName']),
                       subtitle: Text(
@@ -190,23 +150,21 @@ class _MyClubsPageState extends State<MyClubsPage> {
               },
             ),
             // Administration Tab
-            StreamBuilder<QuerySnapshot>(
-              stream: clubsCollection
-                  .where('clubCreatorId', isEqualTo: currentUserId)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+            StreamBuilder<List<Club>>(
+              stream: clubs.getAdminClubs(currentUserId!),
+              builder: (context, adminClubs) {
+                if (adminClubs.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                if (!adminClubs.hasData || adminClubs.data!.isEmpty) {
                   return const Center(child: Text("No clubs found."));
                 }
-                final adminClubs = snapshot.data!.docs;
+                final userClubs = adminClubs.data!;
                 return Expanded(
                   child: ListView.builder(
-                    itemCount: adminClubs.length,
+                    itemCount: userClubs.length,
                     itemBuilder: (context, index) {
-                      final club = adminClubs[index];
+                      final club = userClubs[index].toFirestore();
                       return ListTile(
                         title: Text(club['clubName']),
                         subtitle: Text(
@@ -224,15 +182,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
                     },
                   ),
                 );
-                // Padding(
-                //   padding: const EdgeInsets.all(16.0),
-                //   child: ElevatedButton(
-                //     onPressed: () {
-                //       _showCreateClubDialog(context);
-                //     },
-                //     child: const Text('Create New Club'),
-                //   ),
-                // ),
               },
             ),
           ],

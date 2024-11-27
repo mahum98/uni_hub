@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class NotificationModel {
+  final String notificationID;
   final String receiverId;
   final String senderId;
   final String type;
@@ -9,6 +10,7 @@ class NotificationModel {
   final bool isRead;
 
   NotificationModel({
+    required this.notificationID,
     required this.receiverId,
     required this.senderId,
     required this.type,
@@ -28,8 +30,10 @@ class NotificationModel {
     };
   }
 
-  factory NotificationModel.fromMap(Map<String, dynamic> data) {
+  factory NotificationModel.fromMap(
+      Map<String, dynamic> data, String notificationID) {
     return NotificationModel(
+      notificationID: notificationID,
       receiverId: data['receiverId'] ?? '',
       senderId: data['senderId'] ?? '',
       type: data['type'] ?? '',
@@ -84,7 +88,7 @@ class NotificationModel {
         .snapshots()
         .map((snapshot) {
       return snapshot.docs
-          .map((doc) => NotificationModel.fromMap(doc.data()))
+          .map((doc) => NotificationModel.fromMap(doc.data(), doc.id))
           .toList();
     });
   }
