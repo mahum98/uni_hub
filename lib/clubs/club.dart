@@ -104,6 +104,21 @@ class ClubsCollection {
     }
   }
 
+  Future<bool> checkMembership(String clubID, String userID) async {
+    try {
+      final snapshot = await clubsCollection
+          .doc(clubID)
+          .collection('clubMembers')
+          .doc(userID)
+          .get();
+      // Return true if the document exists, otherwise false
+      return snapshot.exists;
+    } catch (e) {
+      print('Error checking membership: $e');
+      return false;
+    }
+  }
+
   /// Change the role of a user in a club
   Future<void> changeUserRole({
     required String userID,
