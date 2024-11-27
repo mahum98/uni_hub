@@ -92,26 +92,34 @@ class _SearchPageState extends State<SearchPage> {
     return CustomScaffold(
         body: Stack(children: [
       Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(8.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: "Search users...",
-                hintStyle: theme.textTheme.bodyMedium,
-                // Use theme for text
-                prefixIcon: Icon(Icons.search, color: theme.iconTheme.color),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide.none,
-                ),
-                fillColor: theme.colorScheme.surface,
-                filled: true,
+          children: [Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.of(context).pop(),
               ),
-              onChanged: (query) => _searchUsersAndClubs(query),
-            ),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: "Search...",
+                    hintStyle: theme.textTheme.bodyMedium,
+                    //prefixIcon: Icon(Icons.search, color: theme.iconTheme.color),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                    fillColor: theme.colorScheme.surface,
+                    filled: true,
+                  ),
+                  onChanged: (query) => _searchUsersAndClubs(query),
+                ),
+              ),
+
+            ]),
             const SizedBox(height: 10),
             Text(
               'Find by filter',
@@ -208,6 +216,10 @@ class _SearchPageState extends State<SearchPage> {
             left: 16.0,
             right: 16.0,
             child: Container(
+              constraints: BoxConstraints(
+                maxHeight:
+                    MediaQuery.of(context).size.height * 0.5, // Limit height
+              ),
               decoration: BoxDecoration(
                 color: theme.colorScheme.secondary,
                 borderRadius: BorderRadius.circular(10),
