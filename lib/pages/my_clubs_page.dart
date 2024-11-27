@@ -49,7 +49,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
               child: const Text("Cancel"),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final clubName = nameController.text.trim();
                 final clubDescription = descriptionController.text.trim();
 
@@ -59,10 +59,13 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       toastLength: Toast.LENGTH_SHORT);
                   return;
                 }
-                clubs.createNewClub(
+                await clubs.createNewClub(
                     clubCreatorId: currentUserId!,
                     clubName: clubName,
                     clubDescription: clubDescription);
+                Fluttertoast.showToast(
+                    msg: 'Club $clubName created!',
+                    toastLength: Toast.LENGTH_SHORT);
                 Navigator.of(context).pop();
               },
               child: const Text("Create"),

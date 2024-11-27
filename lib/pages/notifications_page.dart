@@ -76,12 +76,12 @@ class NotificationsPage extends StatelessWidget {
                 subtitle: Text('Received on ${notification.timestamp}'),
                 tileColor: notification.isRead
                     ? theme.colorScheme.secondary.withOpacity(0.2)
-                    : theme.colorScheme.primary.withOpacity(0.1),
+                    : theme.colorScheme.primary.withOpacity(1),
                 trailing: const Icon(Icons.arrow_forward),
                 onTap: () async {
+                  await markAsRead(context, notification.notificationID);
                   switch (notification.type) {
                     case 'friend_request':
-                      await markAsRead(context, notification.receiverId);
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -111,9 +111,10 @@ class NotificationsPage extends StatelessWidget {
                             style: TextStyle(color: theme.colorScheme.error)),
                       ),
                     ],
-                  ).then((value) {
+                  ).then((value) async {
                     if (value == 'delete') {
-                      deleteNotification(context, notification.receiverId);
+                      await deleteNotification(
+                          context, notification.notificationID);
                     }
                   });
                 },

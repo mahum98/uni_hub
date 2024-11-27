@@ -37,7 +37,7 @@ class _SearchPageState extends State<SearchPage> {
     try {
       // Fetch user and club results in parallel
       final userFuture = _usersCollection.searchByUsername(query);
-      final clubFuture = _clubsCollection.searchByClubName(query);
+      final clubFuture = _clubsCollection.searchClubsByName(query);
 
       final results = await Future.wait([userFuture, clubFuture]);
 
@@ -50,7 +50,7 @@ class _SearchPageState extends State<SearchPage> {
         ...clubResults.map((club) => {
               'clubID': club.clubID,
               'clubName': club.clubName,
-          //'clubCreator': club.clubName,
+              //'clubCreator': club.clubName,
               'clubDescription': club.clubDescription,
               'createdAt': club.createdAt.toIso8601String(),
             }),

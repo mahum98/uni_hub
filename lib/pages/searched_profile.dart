@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chat_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -138,10 +139,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
       return;
     }
     try {
-      final currentUserDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUserId)
-          .get();
+      final currentUserDoc =
+          await UsersCollection().usersCollection.doc(currentUserId).get();
       if (!currentUserDoc.exists) {
         Fluttertoast.showToast(
           msg: 'Failed to find your profile. Please try again.',
@@ -150,8 +149,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         );
         return;
       }
-      final currentUsername =
-          currentUserDoc.data()?['username'] ?? 'Unknown User';
+      final currentUsername = UsersCollection().getUsername(currentUserId!);
 
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final friendshipDocRef =
@@ -165,6 +163,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         final notificationDocRef =
             FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, {
+          'notificationID': notificationDocRef.id,
           'senderId': currentUserId,
           'receiverId': widget.userId,
           'type': 'friend_request',
@@ -176,7 +175,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         await sendFriendRequestNotification(
           senderId: currentUserId ?? '',
           receiverId: widget.userId,
-          senderName: currentUsername,
+          senderName: await currentUsername,
         );
       });
       setState(() {
