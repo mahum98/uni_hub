@@ -15,6 +15,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
   final CollectionReference clubsCollection =
       FirebaseFirestore.instance.collection('clubs');
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  final String? currentUserName = FirebaseAuth.instance.currentUser?.displayName;
 
   Future<List<QueryDocumentSnapshot>> _fetchUserClubs() async {
     final List<QueryDocumentSnapshot> userClubs = [];
@@ -100,8 +101,11 @@ class _MyClubsPageState extends State<MyClubsPage> {
 
       // Add the creator as admin
       await clubRef.collection('clubMembers').doc(currentUserId).set({
+
         'userId': currentUserId,
+        'userName': currentUserName,
         'role': 'admin',
+        'joinedAt': Timestamp.now()
       });
 
       Fluttertoast.showToast(
