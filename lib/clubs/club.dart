@@ -55,7 +55,8 @@ class ClubsCollection {
         Map<String, dynamic> clubData = clubDoc.data() as Map<String, dynamic>;
         clubData['memberCount'] = membersSnapshot.size; // Count documents
 
-        print('Club document with member count: $clubData'); // Debug print
+        print(
+            'Club document with member count: $clubData["memberCount"]'); // Debug print
         return clubData;
       } else {
         print('Club not found for ID: $clubID');
