@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:io';
+
 class Data {
   static const List<String> availableInterests = [
     'Sports',
@@ -28,6 +29,7 @@ class Data {
     'Education',
   ];
 }
+
 class User {
   final String userID;
   final String email;
@@ -86,28 +88,35 @@ class UsersCollection {
   final CollectionReference usersCollection =
       FirebaseFirestore.instance.collection('users');
 
+  Future<String> getUsername(String userId) async {
+    final userDoc = await usersCollection.doc(userId).get();
+    final data = userDoc.data() as Map<String, dynamic>?; // Explicit casting
+    final username = data?['username'] as String;
+    return username;
+  }
+
   // Fetches current user's details using FirebaseAuth
   Future<Map<String, String>> getCurrentUserDetails() async {
-  final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
 
-  if (user == null) {
-  throw Exception("No user is currently signed in!");
-  }
+    if (user == null) {
+      throw Exception("No user is currently signed in!");
+    }
 
-  final userDoc = await usersCollection.doc(user.uid).get();
+    final userDoc = await usersCollection.doc(user.uid).get();
 
-  if (!userDoc.exists) {
-  throw Exception("User document not found in Firestore!");
-  }
+    if (!userDoc.exists) {
+      throw Exception("User document not found in Firestore!");
+    }
 
-  final userData = userDoc.data() as Map<String, dynamic>;
+    final userData = userDoc.data() as Map<String, dynamic>;
 
-  return {
-  'userId': user.uid,
-  'username': userData['username'] ?? '',
-  'email': user.email ?? '',
-  'userRole': userData['userRole'] ?? 'student',
-  };
+    return {
+      'userId': user.uid,
+      'username': userData['username'] ?? '',
+      'email': user.email ?? '',
+      'userRole': userData['userRole'] ?? 'student',
+    };
   }
 
   // Checks if the email exists in usersCollection
@@ -134,8 +143,7 @@ class UsersCollection {
     } catch (e) {
       print("Error updating user profile picture: $e");
     }
-
-}
+  }
   //
   // // Uploads profile picture to Firebase Storage and returns the download URL
   // Future<String> uploadProfilePicture(File image) async {
@@ -194,6 +202,7 @@ class UsersCollection {
       print("Error updating about: $e");
     }
   }
+
   Future<void> updateUserDepartment({
     required String userId,
     required String department,
@@ -247,6 +256,7 @@ class UsersCollection {
       print("Error adding user info: $e");
     }
   }
+
   Future<void> updateUserRoleToAdmin(String userId) async {
     try {
       await usersCollection.doc(userId).update({
@@ -257,6 +267,7 @@ class UsersCollection {
       print("Error updating user role to 'admin': $e");
     }
   }
+
   Future<void> updateUserRoleToClubMember(String userId) async {
     try {
       await usersCollection.doc(userId).update({
@@ -267,5 +278,4 @@ class UsersCollection {
       print("Error updating user role to 'clubMember': $e");
     }
   }
-
 }

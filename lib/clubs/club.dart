@@ -67,10 +67,8 @@ class ClubsCollection {
   }
 
   Future<void> createNewClub({
-    required String userId,
-    required String userName,
-    required String clubName,
     required String clubCreatorId,
+    required String clubName,
     required String clubDescription,
   }) async {
     try {
@@ -95,20 +93,20 @@ class ClubsCollection {
 
       // Use ClubMembersCollection to add the creator as the first member with 'admin' role
       await ClubMembersCollection().addUserToClub(
-        userID: userId,
+        userID: clubCreatorId,
         clubID: clubID,
-        userName: userName,
+        userName: await UsersCollection().getUsername(clubCreatorId),
       );
 
       // After adding the user, change their role to 'admin'
       await ClubMembersCollection().changeUserRole(
-        userID: userId,
+        userID: clubCreatorId,
         clubID: clubID,
         newRole: 'admin',
       );
 
       // Optionally, update the user role to 'admin' in the UsersCollection (if needed)
-      await UsersCollection().updateUserRoleToAdmin(userId);
+      await UsersCollection().updateUserRoleToAdmin(clubCreatorId);
 
       print(
           'Club "$clubName" created successfully with first member as admin!');
@@ -198,7 +196,7 @@ class ClubsCollection {
     List<Club> clubs = [];
     try {
       QuerySnapshot snapshot = await clubsCollection
-          .where('clubName', isGreaterThanOrEqualTo: query)
+          .where('clubName', isGreaterThanOrEqualTo: '\uf8ff' + query)
           .where('clubName', isLessThanOrEqualTo: query + '\uf8ff')
           .get();
 
