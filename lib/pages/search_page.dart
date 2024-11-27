@@ -35,7 +35,7 @@ class _SearchPageState extends State<SearchPage> {
     print("Searching for users and clubs with query: $query");
 
     try {
-      // Fetch user and club results in parallel
+      // Fetch user and club results
       final userFuture = _usersCollection.searchByUsername(query);
       final clubFuture = _clubsCollection.searchClubsByName(query);
 
@@ -46,17 +46,22 @@ class _SearchPageState extends State<SearchPage> {
 
       // Combine and distinguish results
       List<Map<String, dynamic>> combinedResults = [
-        ...userResults.map((user) => {...user, 'type': 'user'}),
+        // Map user results to include type
+        ...userResults.map((user) => {
+              ...user,
+              'type': 'user',
+            }),
+        // Map club results to include type and necessary fields
         ...clubResults.map((club) => {
               'clubID': club.clubID,
               'clubName': club.clubName,
-              //'clubCreator': club.clubName,
               'clubDescription': club.clubDescription,
               'createdAt': club.createdAt.toIso8601String(),
+              'type': 'club',
             }),
       ];
 
-      // Sort results by relevance (optional)
+      // Sort results by name (case-insensitive)
       combinedResults.sort((a, b) {
         String aName = a['type'] == 'user' ? a['username'] : a['clubName'];
         String bName = b['type'] == 'user' ? b['username'] : b['clubName'];
@@ -68,13 +73,13 @@ class _SearchPageState extends State<SearchPage> {
         _showDropdown = combinedResults.isNotEmpty;
       });
 
-      print("Combined search results: $_searchResults");
+      print("Search results: $_searchResults");
     } catch (e) {
       print("Error during search: $e");
 
-      // Handle partial results gracefully
+      // Clear results and hide dropdown in case of error
       setState(() {
-        _searchResults = [];
+        _searchResults.clear();
         _showDropdown = false;
       });
     }
@@ -229,7 +234,7 @@ class _SearchPageState extends State<SearchPage> {
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundImage: profilePicture.isNotEmpty
-                            ? NetworkImage(profilePicture)
+                            ? AssetImage(profilePicture)
                             : const AssetImage('assets/profile_avatars/av1.png')
                                 as ImageProvider,
                       ),
@@ -277,6 +282,8 @@ class _SearchPageState extends State<SearchPage> {
                   } else if (resultType == 'club') {
                     return ListTile(
                       leading: Icon(Icons.group, color: theme.iconTheme.color),
+                      trailing: Icon(Icons.arrow_forward,
+                          color: theme.iconTheme.color),
                       title: Text(
                         result['clubName'] ?? 'Unknown Club',
                         style: theme.textTheme.bodyMedium,
