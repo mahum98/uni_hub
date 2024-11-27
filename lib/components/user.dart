@@ -91,7 +91,7 @@ class UsersCollection {
   Future<String> getUsername(String userId) async {
     final userDoc = await usersCollection.doc(userId).get();
     final data = userDoc.data() as Map<String, dynamic>?; // Explicit casting
-    final username = data?['username'] as String;
+    final username = data?['username'];
     return username;
   }
 

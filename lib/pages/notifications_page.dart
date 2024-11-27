@@ -75,7 +75,7 @@ class NotificationsPage extends StatelessWidget {
                 title: Text(notification.message),
                 subtitle: Text('Received on ${notification.timestamp}'),
                 tileColor: notification.isRead
-                    ? theme.colorScheme.secondary.withOpacity(0.2)
+                    ? theme.colorScheme.secondary.withOpacity(0.8)
                     : theme.colorScheme.primary.withOpacity(1),
                 trailing: const Icon(Icons.arrow_forward),
                 onTap: () async {

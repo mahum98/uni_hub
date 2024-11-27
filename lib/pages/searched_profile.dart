@@ -149,7 +149,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
         );
         return;
       }
-      final currentUsername = UsersCollection().getUsername(currentUserId!);
+      final currentUsername =
+          await UsersCollection().getUsername(currentUserId!);
 
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final friendshipDocRef =

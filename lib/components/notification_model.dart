@@ -21,7 +21,6 @@ class NotificationModel {
 
   Map<String, dynamic> toMap() {
     return {
-      'notificationID': notificationID,
       'receiverId': receiverId,
       'senderId': senderId,
       'type': type,
@@ -31,9 +30,10 @@ class NotificationModel {
     };
   }
 
-  factory NotificationModel.fromMap(Map<String, dynamic> data) {
+  factory NotificationModel.fromMap(
+      Map<String, dynamic> data, String notificationID) {
     return NotificationModel(
-      notificationID: data['notificationID'] ?? '',
+      notificationID: notificationID,
       receiverId: data['receiverId'] ?? '',
       senderId: data['senderId'] ?? '',
       type: data['type'] ?? '',
@@ -88,7 +88,7 @@ class NotificationModel {
         .snapshots()
         .map((snapshot) {
       return snapshot.docs
-          .map((doc) => NotificationModel.fromMap(doc.data()))
+          .map((doc) => NotificationModel.fromMap(doc.data(), doc.id))
           .toList();
     });
   }
