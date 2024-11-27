@@ -1,8 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/clubs/club_member.dart';
 import '../themes/custom_scaffold.dart';
+
 
 class MyClubsPage extends StatefulWidget {
   const MyClubsPage({Key? key}) : super(key: key);
@@ -12,8 +15,12 @@ class MyClubsPage extends StatefulWidget {
 }
 
 class _MyClubsPageState extends State<MyClubsPage> {
-  final clubs = ClubsCollection();
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  final String? currentUserName = FirebaseAuth.instance.currentUser?.displayName;
+  final CollectionReference clubsCollection = FirebaseFirestore.instance.collection('clubs');
+
+
+  final ClubMembersCollection clubMembersCollection = ClubMembersCollection();
 
   void _showCreateClubDialog(BuildContext context) {
     final nameController = TextEditingController();
@@ -35,7 +42,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
               TextField(
                 controller: descriptionController,
                 decoration:
-                    const InputDecoration(labelText: "Club Description"),
+                const InputDecoration(labelText: "Club Description"),
                 maxLines: 3,
                 maxLength: 200,
               ),
@@ -49,7 +56,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
               child: const Text("Cancel"),
             ),
             ElevatedButton(
-              onPressed: () async {
+              onPressed: () {
                 final clubName = nameController.text.trim();
                 final clubDescription = descriptionController.text.trim();
 
@@ -59,13 +66,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       toastLength: Toast.LENGTH_SHORT);
                   return;
                 }
-                await clubs.createNewClub(
-                    clubCreatorId: currentUserId!,
-                    clubName: clubName,
-                    clubDescription: clubDescription);
-                Fluttertoast.showToast(
-                    msg: 'Club $clubName created!',
-                    toastLength: Toast.LENGTH_SHORT);
+                _createClub(clubName, clubDescription);
                 Navigator.of(context).pop();
               },
               child: const Text("Create"),
@@ -74,6 +75,30 @@ class _MyClubsPageState extends State<MyClubsPage> {
         );
       },
     );
+  }
+  Future<void> _createClub(String clubName, String clubDescription) async {
+    try {
+      if (currentUserId == null || currentUserName == null) {
+        Fluttertoast.showToast(
+            msg: 'User not logged in.', toastLength: Toast.LENGTH_LONG);
+        return;
+      }
+
+      // Use the `createNewClub` method from the `ClubsCollection`
+      final clubsCollection = ClubsCollection();
+      await clubsCollection.createNewClub(
+        clubCreatorId: currentUserId!,
+        clubName: clubName,
+        clubDescription: clubDescription,
+      );
+
+      Fluttertoast.showToast(
+          msg: 'Club Created.', toastLength: Toast.LENGTH_LONG);
+    } catch (e) {
+      Fluttertoast.showToast(
+          msg: 'Error creating club: ${e.toString()}',
+          toastLength: Toast.LENGTH_LONG);
+    }
   }
 
   @override
@@ -113,28 +138,28 @@ class _MyClubsPageState extends State<MyClubsPage> {
           children: [
             // Memberships Tab
             StreamBuilder<List<Club>>(
-              stream: clubs.getMemberClubs(currentUserId!),
-              builder: (context, memberClubs) {
-                if (memberClubs.connectionState == ConnectionState.waiting) {
+              stream: clubMembersCollection.getMemberClubs(currentUserId!),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (memberClubs.hasError) {
+                if (snapshot.hasError) {
                   return const Center(
                       child: Text("Error fetching memberships."));
                 }
-                if (memberClubs.data == null || memberClubs.data!.isEmpty) {
+                if (snapshot.data == null || snapshot.data!.isEmpty) {
                   return const Center(
                       child: Text("You have not joined any clubs."));
                 }
-                final userClubs = memberClubs.data!;
+                final memberClubs = snapshot.data!;
                 return ListView.builder(
-                  itemCount: userClubs.length,
+                  itemCount: memberClubs.length,
                   itemBuilder: (context, index) {
-                    final club = userClubs[index].toFirestore();
+                    final club = memberClubs[index];
                     return ListTile(
-                      title: Text(club['clubName']),
+                      title: Text(club.clubName),
                       subtitle: Text(
-                        club['clubDescription'],
+                        club.clubDescription,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -151,36 +176,39 @@ class _MyClubsPageState extends State<MyClubsPage> {
             ),
             // Administration Tab
             StreamBuilder<List<Club>>(
-              stream: clubs.getAdminClubs(currentUserId!),
-              builder: (context, adminClubs) {
-                if (adminClubs.connectionState == ConnectionState.waiting) {
+              stream: clubMembersCollection.getAdminClubs(currentUserId!),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (!adminClubs.hasData || adminClubs.data!.isEmpty) {
-                  return const Center(child: Text("No clubs found."));
+                if (snapshot.hasError) {
+                  return const Center(
+                      child: Text("Error fetching administration clubs."));
                 }
-                final userClubs = adminClubs.data!;
-                return Expanded(
-                  child: ListView.builder(
-                    itemCount: userClubs.length,
-                    itemBuilder: (context, index) {
-                      final club = userClubs[index].toFirestore();
-                      return ListTile(
-                        title: Text(club['clubName']),
-                        subtitle: Text(
-                          club['clubDescription'],
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.event),
-                          onPressed: () {
-                            // Navigate to event management
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                if (snapshot.data == null || snapshot.data!.isEmpty) {
+                  return const Center(
+                      child: Text("You are not an admin of any clubs."));
+                }
+                final adminClubs = snapshot.data!;
+                return ListView.builder(
+                  itemCount: adminClubs.length,
+                  itemBuilder: (context, index) {
+                    final club = adminClubs[index];
+                    return ListTile(
+                      title: Text(club.clubName),
+                      subtitle: Text(
+                        club.clubDescription,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.event),
+                        onPressed: () {
+                          // Navigate to event management
+                        },
+                      ),
+                    );
+                  },
                 );
               },
             ),

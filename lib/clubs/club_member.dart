@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
 
 class ClubMember {
@@ -37,8 +38,8 @@ class ClubMember {
   }
 }
 
+
 class ClubMembersCollection {
-  final CollectionReference usersCollection = FirebaseFirestore.instance.collection('users');
   final CollectionReference clubsCollection = FirebaseFirestore.instance.collection('clubs');
 
   /// Check if a user is already a member of the club
@@ -49,6 +50,41 @@ class ClubMembersCollection {
         .doc(userID)
         .get();
     return memberDoc.exists;
+  }
+
+  /// Get a stream of clubs the user is a member of
+  Stream<List<Club>> getMemberClubs(String userID) {
+    return clubsCollection.snapshots().asyncMap((snapshot) async {
+      List<Club> memberClubs = [];
+      for (var doc in snapshot.docs) {
+        final memberDoc = await doc.reference
+            .collection('clubMembers')
+            .doc(userID)
+            .get();
+        if (memberDoc.exists) {
+          memberClubs.add(Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+        }
+      }
+      return memberClubs;
+    });
+  }
+
+  /// Get a stream of clubs where the user is an admin
+  Stream<List<Club>> getAdminClubs(String userID) {
+    return clubsCollection.snapshots().asyncMap((snapshot) async {
+      List<Club> adminClubs = [];
+      for (var doc in snapshot.docs) {
+        final memberDoc = await doc.reference
+            .collection('clubMembers')
+            .doc(userID)
+            .get();
+        if (memberDoc.exists &&
+            (memberDoc.data() as Map<String, dynamic>)['role'] == 'admin') {
+          adminClubs.add(Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+        }
+      }
+      return adminClubs;
+    });
   }
 
   /// Add a user to a club
@@ -68,7 +104,7 @@ class ClubMembersCollection {
 
       // Add the user to the club's members subcollection
       await memberRef.set({
-        'userName': userName,
+        'memberName': userName,
         'role': 'member',
         'joinedAt': FieldValue.serverTimestamp(),
       });
@@ -78,13 +114,6 @@ class ClubMembersCollection {
         'memberCount': FieldValue.increment(1),
       });
 
-      // // Add the club to the user's `clubsJoined` list
-      // DocumentReference userRef = usersCollection.doc(userID);
-      // await userRef.set({
-      //   'clubsJoined': FieldValue.arrayUnion([clubID]),
-      // }, SetOptions(merge: true));
-      // Update the user's role to 'clubMember'
-      await UsersCollection().updateUserRoleToClubMember(userID);
       print("User $userID added to club $clubID as member successfully.");
     } catch (e) {
       print("Error adding user to club: $e");
@@ -103,7 +132,7 @@ class ClubMembersCollection {
       }
 
       DocumentReference clubRef = clubsCollection.doc(clubID);
-      DocumentReference memberRef = clubRef.collection('members').doc(userID);
+      DocumentReference memberRef = clubRef.collection('clubMembers').doc(userID);
 
       // Remove the user from the club's members subcollection
       await memberRef.delete();
@@ -111,12 +140,6 @@ class ClubMembersCollection {
       // Decrement the club's member count
       await clubRef.update({
         'memberCount': FieldValue.increment(-1),
-      });
-
-      // Remove the club from the user's `clubsJoined` list
-      DocumentReference userRef = usersCollection.doc(userID);
-      await userRef.update({
-        'clubsJoined': FieldValue.arrayRemove([clubID]),
       });
 
       print("User $userID removed from club $clubID successfully.");
@@ -137,7 +160,7 @@ class ClubMembersCollection {
 
     try {
       DocumentReference memberRef =
-      clubsCollection.doc(clubID).collection('members').doc(userID);
+      clubsCollection.doc(clubID).collection('clubMembers').doc(userID);
 
       // Update the user's role
       await memberRef.update({'role': newRole});
@@ -147,6 +170,7 @@ class ClubMembersCollection {
       print("Error changing user role in club: $e");
     }
   }
+
   /// Fetch all members of a club
   Future<List<ClubMember>> fetchClubMembers(String clubID) async {
     try {
@@ -166,5 +190,4 @@ class ClubMembersCollection {
       return [];
     }
   }
-
 }
