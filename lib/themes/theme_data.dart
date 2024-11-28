@@ -9,6 +9,7 @@ final ThemeData darkMode = ThemeData(
     onPrimary: Colors.white,
     onSurface: Colors.grey.shade50,
     errorContainer: Color(0xffBD6B78),
+    error: Colors.red,
   ),
   cardColor: Color(0xffBD6B78),
   scaffoldBackgroundColor: Colors.grey.shade800,

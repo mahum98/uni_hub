@@ -18,7 +18,7 @@ class ClubProfilePage extends StatefulWidget {
 
 class _ClubProfilePageState extends State<ClubProfilePage> {
   late String currentUserName;
-  late int memberCount;
+  late int memberCount = widget.club.memberCount;
   String currentUserID = FirebaseAuth.instance.currentUser!.uid;
   bool isMember = false;
   bool isAdmin = false;
@@ -170,7 +170,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           const SizedBox(height: 32),
 
           // Role-based View
-          if (isAdmin) _buildAdminView() else if (isMember) _buildMemberView() else _buildNonMemberView(),
+          if (isAdmin)
+            _buildAdminView()
+          else if (isMember)
+            _buildMemberView()
+          else
+            _buildNonMemberView(),
 
           const SizedBox(height: 32),
 
@@ -279,8 +284,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     );
   }
 
-
-
   Widget _buildAdminView() {
     return Center(
       child: ElevatedButton.icon(
@@ -307,13 +310,13 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         ),
         icon: isMembershipLoading
             ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            color: Colors.white,
-            strokeWidth: 2,
-          ),
-        )
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
             : Icon(isMember ? Icons.person_remove : Icons.person_add),
         label: Text(
           isMember ? "Leave Club" : "Join Club",
@@ -337,7 +340,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           ),
         )
             : const Icon(Icons.person_add),
-        label: const Text("Join Club"),
+        label: const Text(
+          "Join Club",
+          style: const TextStyle(fontSize: 18),
+        ),
       ),
     );
   }

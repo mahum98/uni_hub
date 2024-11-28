@@ -1,7 +1,7 @@
-import 'dart:io';
+//import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:image_picker/image_picker.dart';
+//import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/authentication/login_page.dart';
@@ -30,7 +30,6 @@ class _ProfilePageState extends State<ProfilePage> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final StudentUsersCollection _userService = StudentUsersCollection();
   final AuthService _authService = AuthService();
-  final ValueNotifier<bool> _isLoading = ValueNotifier(false);
   bool isLoading = true;
   @override
   void initState() {
