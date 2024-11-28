@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/events/event_creation_page.dart';
 import 'members_list_page.dart';
 
 class ClubProfilePage extends StatefulWidget {
@@ -175,10 +176,17 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     return Center(
       child: ElevatedButton.icon(
         onPressed: () {
+          Navigator.push(
+              context,
+              MaterialPageRoute(
+              builder: (context) =>
+              EventCreationPage(),
+          )
+          );
           // Navigate to event management page
         },
         icon: const Icon(Icons.event),
-        label: const Text("Manage Events"),
+        label: const Text("Add an Event"),
       ),
     );
   }

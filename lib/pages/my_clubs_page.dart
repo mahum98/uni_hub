@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/clubs/club.dart';
-import '../themes/custom_scaffold.dart';
+import 'package:uni_hub/clubs/club_profile_page.dart';
 
 class MyClubsPage extends StatefulWidget {
   const MyClubsPage({Key? key}) : super(key: key);
@@ -18,6 +18,14 @@ class _MyClubsPageState extends State<MyClubsPage> {
   void _showCreateClubDialog(BuildContext context) {
     final nameController = TextEditingController();
     final descriptionController = TextEditingController();
+
+    if (currentUserId == null) {
+      Fluttertoast.showToast(
+        msg: 'You must be logged in to create a club!',
+        toastLength: Toast.LENGTH_SHORT,
+      );
+      return;
+    }
 
     showDialog(
       context: context,
@@ -35,7 +43,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
               TextField(
                 controller: descriptionController,
                 decoration:
-                    const InputDecoration(labelText: "Club Description"),
+                const InputDecoration(labelText: "Club Description"),
                 maxLines: 3,
                 maxLength: 200,
               ),
@@ -85,6 +93,23 @@ class _MyClubsPageState extends State<MyClubsPage> {
     );
   }
 
+  void _navigateToClubProfile(BuildContext context, Club club) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ClubProfilePage(club: club),
+      ),
+    );
+  }
+
+  void _openGroupDiscussions(BuildContext context, Club club) {
+    Fluttertoast.showToast(
+      msg: 'Navigate to discussions for "${club.clubName}"',
+      toastLength: Toast.LENGTH_SHORT,
+    );
+    // Implement navigation to group discussions
+  }
+
   @override
   Widget build(BuildContext context) {
     if (currentUserId == null) {
@@ -96,59 +121,42 @@ class _MyClubsPageState extends State<MyClubsPage> {
       );
     }
 
-    final theme = Theme.of(context);
-    return DefaultTabController(
-      length: 2,
-      child: CustomScaffold(
-        appBar: AppBar(
-          title: const Text('My Clubs'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.add_circle_sharp),
-              onPressed: () => _showCreateClubDialog(context),
-            )
-          ],
-          bottom: TabBar(
-            indicator: BoxDecoration(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(10),
-                topRight: Radius.circular(10),
-              ),
-              color: theme.colorScheme.primary,
-            ),
-            labelColor: theme.colorScheme.onPrimary,
-            unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.6),
-            labelStyle: theme.textTheme.bodyLarge,
-            unselectedLabelStyle: theme.textTheme.bodyLarge,
-            indicatorSize: TabBarIndicatorSize.tab,
-            tabs: const [
-              Tab(text: "Memberships"),
-              Tab(text: "Administration"),
-            ],
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Clubs'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add_circle_sharp),
+            onPressed: () => _showCreateClubDialog(context),
           ),
-        ),
-        body: TabBarView(
-          children: [
-            // Memberships Tab
-            _buildClubList(
-              stream: clubs.getAllClubs(currentUserId!),
-              emptyMessage: "You have not joined any clubs.",
-              trailingIcon: Icons.chat,
-              onTrailingPressed: (club) {
-                // Navigate to club discussions
-              },
-            ),
-            // Administration Tab
-            _buildClubList(
-              stream: clubs.getAdminClubs(currentUserId!),
-              emptyMessage: "You do not administer any clubs.",
-              trailingIcon: Icons.event,
-              onTrailingPressed: (club) {
-                // Navigate to event management
-              },
-            ),
-          ],
-        ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16.0),
+        children: [
+          // Administrated Clubs Section
+          const Text(
+            "Administrated Clubs",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          _buildClubList(
+            stream: clubs.getAdminClubs(currentUserId!),
+            emptyMessage: "You do not administer any clubs.",
+          ),
+          Divider(height: 32, color: Theme.of(context).colorScheme.surface,),
+
+          // Membership Clubs Section
+          const Text(
+            "Memberships",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          _buildClubList(
+            stream: clubs.getMemberClubs(currentUserId!),
+            emptyMessage: "You have not joined any clubs.",
+          ),
+        ],
       ),
     );
   }
@@ -156,8 +164,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
   Widget _buildClubList({
     required Stream<List<Club>> stream,
     required String emptyMessage,
-    required IconData trailingIcon,
-    required Function(Map<String, dynamic>) onTrailingPressed,
   }) {
     return StreamBuilder<List<Club>>(
       stream: stream,
@@ -174,7 +180,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
           );
         }
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return Center(
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Text(
               emptyMessage,
               style: const TextStyle(fontSize: 16, color: Colors.grey),
@@ -183,23 +190,38 @@ class _MyClubsPageState extends State<MyClubsPage> {
         }
 
         final clubs = snapshot.data!;
-        return ListView.builder(
-          itemCount: clubs.length,
-          itemBuilder: (context, index) {
-            final clubData = clubs[index].toFirestore();
-            return ListTile(
-              title: Text(clubData['clubName']),
-              subtitle: Text(
-                clubData['clubDescription'],
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: IconButton(
-                icon: Icon(trailingIcon),
-                onPressed: () => onTrailingPressed(clubData),
+        return Column(
+          children: clubs.map((club) {
+            return Card(
+              elevation: 3,
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(12),
+                title: Text(
+                  club.clubName,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  club.clubDescription,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chat),
+                      onPressed: () => _openGroupDiscussions(context, club),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.info_outline),
+                      onPressed: () => _navigateToClubProfile(context, club),
+                    ),
+                  ],
+                ),
               ),
             );
-          },
+          }).toList(),
         );
       },
     );
