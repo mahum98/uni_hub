@@ -37,6 +37,26 @@ class FriendshipsCollection {
   final CollectionReference friendshipsCollection =
       FirebaseFirestore.instance.collection('friendships');
 
+  Future<String> friendshipStatus(String userId1, String userId2) async {
+    try {
+      // Fetch the friendship document where the status is "accepted"
+      var friendshipQuery = await friendshipsCollection
+          .where('userId1', whereIn: [userId1, userId2]).where('userId2',
+              whereIn: [userId1, userId2]).get();
+
+      // Check if a document exists
+      if (friendshipQuery.docs.isNotEmpty) {
+        var doc = friendshipQuery.docs.first.data() as Map<String, dynamic>;
+        var status = doc['status'];
+        return status;
+      }
+      return 'none';
+    } catch (e) {
+      print('Error in friendshipStatus: $e');
+      return 'none';
+    }
+  }
+
   Future<List<DocumentSnapshot>> getFriends(String userId) async {
     // Get friend references from the 'friendships' collection
     final friendshipSnapshots1 = await FirebaseFirestore.instance

@@ -17,7 +17,7 @@ class ClubProfilePage extends StatefulWidget {
 
 class _ClubProfilePageState extends State<ClubProfilePage> {
   late String currentUserName;
-  late int memberCount;
+  late int memberCount = widget.club.memberCount;
   String currentUserID = FirebaseAuth.instance.currentUser!.uid;
   bool isMember = false;
   bool isAdmin = false;
@@ -35,14 +35,17 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Future<void> _initializePage() async {
     try {
-      final username = await StudentUsersCollection().getUsername(currentUserID);
-      final userRole = await ClubsCollection().getUserRoleInClub(widget.club.clubID, currentUserID);
+      final username =
+          await StudentUsersCollection().getUsername(currentUserID);
+      final userRole = await ClubsCollection()
+          .getUserRoleInClub(widget.club.clubID, currentUserID);
 
       // Fetch updated member count
       final clubData = await ClubsCollection().getClubData(widget.club.clubID);
 
       // Fetch events for the club
-      final events = await EventCollection().getEventsByClub(widget.club.clubID);
+      final events =
+          await EventCollection().getEventsByClub(widget.club.clubID);
 
       setState(() {
         currentUserName = username;
@@ -169,7 +172,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           const SizedBox(height: 32),
 
           // Role-based View
-          if (isAdmin) _buildAdminView() else if (isMember) _buildMemberView() else _buildNonMemberView(),
+          if (isAdmin)
+            _buildAdminView()
+          else if (isMember)
+            _buildMemberView()
+          else
+            _buildNonMemberView(),
 
           const SizedBox(height: 32),
 
@@ -182,31 +190,31 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           isLoadingEvents
               ? const Center(child: CircularProgressIndicator())
               : clubEvents.isEmpty
-              ? const Center(
-            child: Text(
-              "No events available.",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-          )
-              : ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: clubEvents.length,
-            itemBuilder: (context, index) {
-              final event = clubEvents[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 16.0),
-                child: ListTile(
-                  title: Text(event.eventName),
-                  subtitle: Text(event.description),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    // Handle event click (e.g., navigate to event details page)
-                  },
-                ),
-              );
-            },
-          ),
+                  ? const Center(
+                      child: Text(
+                        "No events available.",
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: clubEvents.length,
+                      itemBuilder: (context, index) {
+                        final event = clubEvents[index];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 16.0),
+                          child: ListTile(
+                            title: Text(event.eventName),
+                            subtitle: Text(event.description),
+                            trailing: const Icon(Icons.arrow_forward_ios),
+                            onTap: () {
+                              // Handle event click (e.g., navigate to event details page)
+                            },
+                          ),
+                        );
+                      },
+                    ),
         ],
       ),
     );
@@ -219,7 +227,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => EventCreationPage(clubID: widget.club.clubID),
+              builder: (context) =>
+                  EventCreationPage(clubID: widget.club.clubID),
             ),
           );
         },
@@ -238,13 +247,13 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         ),
         icon: isMembershipLoading
             ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            color: Colors.white,
-            strokeWidth: 2,
-          ),
-        )
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
             : Icon(isMember ? Icons.person_remove : Icons.person_add),
         label: Text(
           isMember ? "Leave Club" : "Join Club",
@@ -260,15 +269,18 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         onPressed: isMembershipLoading ? null : _toggleMembership,
         icon: isMembershipLoading
             ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            color: Colors.white,
-            strokeWidth: 2,
-          ),
-        )
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
             : const Icon(Icons.person_add),
-        label: const Text("Join Club"),
+        label: const Text(
+          "Join Club",
+          style: const TextStyle(fontSize: 18),
+        ),
       ),
     );
   }
