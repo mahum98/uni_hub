@@ -1,14 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uni_hub/clubs/club.dart';
+import 'package:intl/intl.dart';
 import '../themes/custom_scaffold.dart';
-import 'event.dart';
+import '../clubs/club.dart';
+import '../events/event.dart';
 
 class EventCreationPage extends StatefulWidget {
-  final String clubID; // Accept clubID as a parameter
+  final String clubID;
 
-  // Constructor to receive the clubID
   const EventCreationPage({Key? key, required this.clubID}) : super(key: key);
 
   @override
@@ -18,15 +18,14 @@ class EventCreationPage extends StatefulWidget {
 class _EventCreationPageState extends State<EventCreationPage> {
   final _formKey = GlobalKey<FormState>();
   final EventCollection _eventCollection = EventCollection();
-  String currentUserID = FirebaseAuth.instance.currentUser!.uid;
 
   // Form Fields
-  String _description = '';
   String _eventName = '';
   String _eventType = '';
-  bool _isPublic = false;
+  String _description = '';
   String _location = '';
-  DateTime _eventDate = DateTime.now();
+  bool _isPublic = false;
+  DateTime _eventDateTime = DateTime.now();
   String _clubName = 'Fetching...';
 
   @override
@@ -34,6 +33,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     super.initState();
     _fetchClubName();
   }
+
   Future<void> _fetchClubName() async {
     try {
       final clubsCollection = ClubsCollection();
@@ -49,37 +49,75 @@ class _EventCreationPageState extends State<EventCreationPage> {
         });
       }
     } catch (e) {
-      print('Error in _fetchClubName: $e');
+      print('Error fetching club name: $e');
       setState(() {
         _clubName = 'Error fetching club name';
       });
     }
   }
 
-  void _createEvent() async {
+  Future<void> _createEvent() async {
     if (_formKey.currentState?.validate() ?? false) {
       _formKey.currentState?.save();
+
       final event = Event(
         clubID: widget.clubID,
-        description: _description,
-        eventDate: Timestamp.fromDate(_eventDate),
         eventName: _eventName,
         eventType: _eventType,
-        isPublic: _isPublic,
+        description: _description,
         location: _location,
+        eventDate: Timestamp.fromDate(_eventDateTime),
+        isPublic: _isPublic,
+        postedBy: FirebaseAuth.instance.currentUser!.uid,
         postedAt: Timestamp.now(),
-        postedBy: currentUserID,
       );
 
-      await _eventCollection.addEvent(event);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Event "${event.eventName}" created successfully!')),
-      );
-
-      Navigator.pop(context);
+      try {
+        await _eventCollection.addEvent(event);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Event "${event.eventName}" created successfully!')),
+        );
+        Navigator.pop(context);
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to create event: $e')),
+        );
+      }
     }
   }
+
+  String _formatDateTime(DateTime dateTime) {
+    return DateFormat('yyyy-MM-dd HH:mm').format(dateTime);
+  }
+
+  Future<void> _pickDateTime() async {
+    DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _eventDateTime,
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+    );
+
+    if (pickedDate == null) return;
+
+    TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_eventDateTime),
+    );
+
+    if (pickedTime != null) {
+      setState(() {
+        _eventDateTime = DateTime(
+          pickedDate.year,
+          pickedDate.month,
+          pickedDate.day,
+          pickedTime.hour,
+          pickedTime.minute,
+        );
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return CustomScaffold(
@@ -90,193 +128,123 @@ class _EventCreationPageState extends State<EventCreationPage> {
         padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Club Name (Read-only field)
-                _buildReadOnlyField(
-                  title: 'Club Name',
-                  value: _clubName,
-                ),
-                // Event Name
-                _buildLabeledField(
-                  label: 'Event Name',
-                  hintText: 'Enter event name',
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter the event name';
-                    }
-                    return null;
-                  },
-                  onSaved: (value) => _eventName = value ?? '',
-                ),
-                // Event Type
-                _buildLabeledField(
-                  label: 'Event Type',
-                  hintText: 'Specify the type of event',
-                  onSaved: (value) => _eventType = value ?? '',
-                ),
-                // Description
-                _buildLabeledField(
-                  label: 'Description',
-                  hintText: 'Enter event description',
-                  maxLines: 3,
-                  onSaved: (value) => _description = value ?? '',
-                ),
-                // Location
-                _buildLabeledField(
-                  label: 'Location',
-                  hintText: 'Enter the event location',
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter the location';
-                    }
-                    return null;
-                  },
-                  onSaved: (value) => _location = value ?? '',
-                ),
-                // Event Date
-                _buildDatePickerField(
-                  label: 'Event Date',
-                  value: _eventDate,
-                  onDatePicked: (pickedDate) {
-                    setState(() {
-                      _eventDate = pickedDate;
-                    });
-                  },
-                ),
-                // Public or Private
-                SwitchListTile(
-                  title: const Text('Is Public'),
-                  value: _isPublic,
-                  onChanged: (value) {
-                    setState(() {
-                      _isPublic = value;
-                    });
-                  },
-                ),
-                const SizedBox(height: 20),
-                // Submit Button
-                ElevatedButton(
-                  onPressed: _createEvent,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                  ),
-                  child: const Text(
-                    'Create Event',
-                    style: TextStyle(fontSize: 16),
-                  ),
-                ),
-              ],
-            ),
+          child: ListView(
+            children: [
+              _buildReadOnlyField('Club Name', _clubName),
+              _buildTextField(
+                label: 'Event Name',
+                hint: 'Enter event name',
+                onSaved: (value) => _eventName = value ?? '',
+                validator: (value) =>
+                value == null || value.isEmpty ? 'Event name is required' : null,
+              ),
+              _buildTextField(
+                label: 'Event Type',
+                hint: 'Enter event type',
+                onSaved: (value) => _eventType = value ?? '',
+              ),
+              _buildTextField(
+                label: 'Description',
+                hint: 'Enter event description',
+                onSaved: (value) => _description = value ?? '',
+                maxLines: 3,
+              ),
+              _buildTextField(
+                label: 'Location',
+                hint: 'Enter event location',
+                onSaved: (value) => _location = value ?? '',
+                validator: (value) =>
+                value == null || value.isEmpty ? 'Location is required' : null,
+              ),
+              _buildDateTimeField(
+                label: 'Event Date & Time',
+                value: _formatDateTime(_eventDateTime),
+                onTap: _pickDateTime,
+              ),
+              SwitchListTile(
+                title: const Text('Is Public'),
+                value: _isPublic,
+                onChanged: (value) => setState(() {
+                  _isPublic = value;
+                }),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _createEvent,
+                style: ElevatedButton.styleFrom(padding: const EdgeInsets.all(16)),
+                child: const Text('Create Event'),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildReadOnlyField({required String title, required String value}) {
+  Widget _buildReadOnlyField(String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-        ),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
         Container(
-          margin: const EdgeInsets.only(top: 8.0, bottom: 16.0),
+          margin: const EdgeInsets.symmetric(vertical: 8.0),
           padding: const EdgeInsets.all(12.0),
           decoration: BoxDecoration(
             color: Colors.grey[200],
-            borderRadius: BorderRadius.circular(8.0),
             border: Border.all(color: Colors.grey[400]!),
+            borderRadius: BorderRadius.circular(8.0),
           ),
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 16),
-          ),
+          child: Text(value, style: const TextStyle(fontSize: 16)),
         ),
       ],
     );
   }
 
-  Widget _buildLabeledField({
+  Widget _buildTextField({
     required String label,
-    String? hintText,
-    int maxLines = 1,
-    String? Function(String?)? validator,
+    String? hint,
     void Function(String?)? onSaved,
+    String? Function(String?)? validator,
+    int maxLines = 1,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-        ),
-        Container(
-          margin: const EdgeInsets.only(top: 8.0, bottom: 10.0),
-          padding: const EdgeInsets.all(4.0),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8.0),
-            border: Border.all(color: Colors.grey[400]!),
-          ),
-          child: TextFormField(
-            decoration: InputDecoration(
-              hintText: hintText,
-              border: InputBorder.none,
-            ),
-            maxLines: maxLines,
-            validator: validator,
-            onSaved: onSaved,
-          ),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        TextFormField(
+          decoration: InputDecoration(hintText: hint),
+          maxLines: maxLines,
+          onSaved: onSaved,
+          validator: validator,
         ),
       ],
     );
   }
 
-  Widget _buildDatePickerField({
+  Widget _buildDateTimeField({
     required String label,
-    required DateTime value,
-    required void Function(DateTime) onDatePicked,
+    required String value,
+    required VoidCallback onTap,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        ),
-        Container(
-          margin: const EdgeInsets.only(top: 8.0, bottom: 16.0),
-          padding: const EdgeInsets.all(12.0),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8.0),
-            border: Border.all(color: Colors.grey[400]!),
-          ),
-          child: InkWell(
-            onTap: () async {
-              DateTime? pickedDate = await showDatePicker(
-                context: context,
-                initialDate: value,
-                firstDate: DateTime.now(),
-                lastDate: DateTime(2100),
-              );
-              if (pickedDate != null) {
-                onDatePicked(pickedDate);
-              }
-            },
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 8.0),
+            padding: const EdgeInsets.all(12.0),
+            decoration: BoxDecoration(
+              color: Colors.grey[200],
+              border: Border.all(color: Colors.grey[400]!),
+              borderRadius: BorderRadius.circular(8.0),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${value.toLocal()}'.split(' ')[0],
-                  style: const TextStyle(fontSize: 16),
-                ),
-                const Icon(Icons.calendar_today, color: Colors.grey),
+                Text(value, style: const TextStyle(fontSize: 16)),
+                const Icon(Icons.calendar_today),
               ],
             ),
           ),

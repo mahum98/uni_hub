@@ -54,19 +54,19 @@ class StudentUser {
   });
 
   // Factory method to create a User instance from Firestore document
-  factory StudentUser.fromFirestore(Map<String, dynamic> data) {
+  factory StudentUser.fromFirestore(Map<String, dynamic> data, String id) {
     return StudentUser(
-      userID: data['userID'] ?? '',
-      email: data['email'] ?? '',
-      username: data['username'] ?? '',
-      profilePicture: data['profilePicture'] ?? '',
-      userRole: data['userRole'] ?? 'student',
-      friendCount: data['friendCount'] ?? 0,
-      department: data['department'] ?? 'not specified',
-      about: data['about'] ?? 'hello there!',
-      interests: data['interests'] ?? [],
+      userID: id,  // Ensure ID is passed from Firestore document ID
+      email: data['email'] ?? '',  // Provide default empty string if null
+      username: data['username'] ?? 'Unknown User',  // Provide default value
+      profilePicture: data['profilePicture'] ?? '',  // Provide default empty string
+      userRole: data['userRole'] ?? 'student',  // Default to 'student'
+      friendCount: data['friendCount'] ?? 0,  // Default to 0 if null
+      department: data['department'] ?? 'not specified',  // Default if null
+      about: data['about'] ?? 'hello there!',  // Default if null
+      interests: data['interests'] ?? [],  // Default to empty list
     );
-  }
+    }
 
   // Method to convert User instance to Firestore data format
   Map<String, dynamic> toFirestore() {
@@ -133,7 +133,7 @@ class StudentUsersCollection {
     return querySnapshot.docs.isNotEmpty;
   }
 
-  // Updates the user's profile picture in Firestore
+  // Updates the user's profile avatar in Firestore
   Future<void> updatePfp(String userId, String profilePicture) async {
     try {
       await usersCollection.doc(userId).update({
@@ -162,8 +162,8 @@ class StudentUsersCollection {
   // }
 
   //search user
-  Future<List<Map<String, dynamic>>> searchByUsername(String query) async {
-    List<Map<String, dynamic>> users = [];
+  Future<List<StudentUser>> searchByUsername(String query) async {
+    List<StudentUser> users = [];
     try {
       var snapshot = await usersCollection
           .where('username', isGreaterThanOrEqualTo: query)
@@ -171,17 +171,10 @@ class StudentUsersCollection {
           .get();
 
       for (var doc in snapshot.docs) {
-        users.add({
-          'id': doc.id,
-          'username': doc['username'],
-          'email': doc['email'],
-          'userRole': doc['userRole'] ?? 'student',
-          'profilePicture': doc['profilePicture'],
-          'friendCount': doc['friendCount'] ?? 0,
-          'department': doc['department'] ?? 'not specified',
-          'about': doc['about'] ?? 'about',
-          'interests': doc['interests'] ?? 'interests',
-        });
+        final data = doc.data() as Map<String, dynamic>?; // Explicit cast
+        if (data != null) {
+          users.add(StudentUser.fromFirestore(data, doc.id));
+        }
       }
     } catch (e) {
       print('Error fetching users: $e');

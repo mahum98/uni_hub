@@ -36,9 +36,9 @@ final ThemeData darkMode = ThemeData(
     headlineLarge: TextStyle(color: Colors.grey.shade200),
     headlineMedium: TextStyle(color: Colors.grey.shade300),
     headlineSmall: TextStyle(color: Colors.grey.shade400),
-    bodyLarge: TextStyle(color: Colors.grey.shade200, fontSize: 18),
+    bodyLarge: TextStyle(color: Colors.grey.shade200, fontSize: 16),
     // General text
-    bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 16),
+    bodyMedium: TextStyle(color: Colors.grey.shade200, fontSize: 14),
     // Secondary text
     titleLarge: TextStyle(color: Colors.grey.shade500, fontSize: 14),
     // Labels or captions
@@ -84,9 +84,9 @@ final ThemeData lightMode = ThemeData(
     headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
     headlineMedium: TextStyle(color: Colors.grey.shade800),
     headlineSmall: TextStyle(color: Colors.grey.shade500),
-    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 18),
+    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16),
     // General text
-    bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 16),
+    bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 14),
     // Secondary text
     titleLarge: TextStyle(color: Colors.grey.shade700, fontSize: 14),
     // Labels or captions

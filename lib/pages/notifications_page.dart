@@ -100,8 +100,8 @@ class NotificationsPage extends StatelessWidget {
                             return;
                           }
 
-                          // Map the Firestore document to a StudentUser object
-                          final studentUser = StudentUser.fromFirestore(userDoc.data()!);
+                          final studentUser = StudentUser.fromFirestore(userDoc.data()!, userDoc.id);
+
 
                           // Navigate to the SearchedProfile page with the StudentUser object
                           Navigator.push(
