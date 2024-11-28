@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event_creation_page.dart';
+import 'package:uni_hub/events/event.dart';
 import 'members_list_page.dart';
 
 class ClubProfilePage extends StatefulWidget {
@@ -22,12 +23,14 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   bool isAdmin = false;
   bool isMembershipLoading = false;
 
+  // To store the fetched events
+  List<Event> clubEvents = [];
+  bool isLoadingEvents = true;
+
   @override
   void initState() {
     super.initState();
     _initializePage();
-
-    //memberCount = widget.club.memberCount ?? 0;
   }
 
   Future<void> _initializePage() async {
@@ -35,20 +38,24 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       final username = await StudentUsersCollection().getUsername(currentUserID);
       final userRole = await ClubsCollection().getUserRoleInClub(widget.club.clubID, currentUserID);
 
-      // Fetch updated member count from Firestore
-      final clubData = await ClubsCollection().getClubData(widget.club.clubID); // Implement this function
+      // Fetch updated member count
+      final clubData = await ClubsCollection().getClubData(widget.club.clubID);
+
+      // Fetch events for the club
+      final events = await EventCollection().getEventsByClub(widget.club.clubID);
 
       setState(() {
         currentUserName = username;
         isMember = userRole == 'member';
         isAdmin = userRole == 'admin';
         memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
+        clubEvents = events;
+        isLoadingEvents = false;
       });
     } catch (e) {
       _showErrorDialog("Failed to load club data. Please try again later.");
     }
   }
-
 
   Future<void> _toggleMembership() async {
     setState(() {
@@ -123,7 +130,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               textAlign: TextAlign.center,
             ),
           ),
-
           const SizedBox(height: 16),
 
           // Club Description
@@ -164,6 +170,43 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
           // Role-based View
           if (isAdmin) _buildAdminView() else if (isMember) _buildMemberView() else _buildNonMemberView(),
+
+          const SizedBox(height: 32),
+
+          // Club Events Section
+          const Text(
+            "Club Events",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+          isLoadingEvents
+              ? const Center(child: CircularProgressIndicator())
+              : clubEvents.isEmpty
+              ? const Center(
+            child: Text(
+              "No events available.",
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
+          )
+              : ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: clubEvents.length,
+            itemBuilder: (context, index) {
+              final event = clubEvents[index];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 16.0),
+                child: ListTile(
+                  title: Text(event.eventName),
+                  subtitle: Text(event.description),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap: () {
+                    // Handle event click (e.g., navigate to event details page)
+                  },
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -176,11 +219,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => EventCreationPage(clubID: widget.club.clubID), // Pass clubID to the page
+              builder: (context) => EventCreationPage(clubID: widget.club.clubID),
             ),
           );
-
-          // Navigate to event management page
         },
         icon: const Icon(Icons.event),
         label: const Text("Add an Event"),
@@ -189,9 +230,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Widget _buildMemberView() {
-    return Column(
-        children: [
-          Center(
+    return Center(
       child: ElevatedButton.icon(
         onPressed: isMembershipLoading ? null : _toggleMembership,
         style: ElevatedButton.styleFrom(
@@ -212,9 +251,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           style: const TextStyle(fontSize: 18),
         ),
       ),
-    ),
-    Text("data"),
-    ]
     );
   }
 
