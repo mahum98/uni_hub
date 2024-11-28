@@ -126,7 +126,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
         title: const Text('My Clubs'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_sharp),
+            icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary, size: 30,),
             onPressed: () => _showCreateClubDialog(context),
           ),
         ],
@@ -136,7 +136,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
         children: [
           // Administrated Clubs Section
           const Text(
-            "Administrated Clubs",
+            "Administration",
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),

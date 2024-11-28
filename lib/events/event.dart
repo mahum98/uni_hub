@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 class Event {
   final String clubID;
   final String description;
@@ -9,10 +10,6 @@ class Event {
   final String location;
   final Timestamp postedAt;
   final String postedBy;
-  //
-  // // Optional: Subcollections
-  // final List<Engagement>? engagements;
-  // final List<RegisteredUser>? registeredUsers;
 
   Event({
     required this.clubID,
@@ -24,11 +21,9 @@ class Event {
     required this.location,
     required this.postedAt,
     required this.postedBy,
-    // this.engagements,
-    // this.registeredUsers,
   });
 
-  /// Factory method to create an Event object from Firestore
+  /// Factory method to create an Event object from Firestore Document
   factory Event.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     return Event(
@@ -57,5 +52,82 @@ class Event {
       'postedAt': postedAt,
       'postedBy': postedBy,
     };
+  }
+}
+class EventCollection {
+  final CollectionReference eventsRef = FirebaseFirestore.instance.collection('events');
+
+  /// Add a new event to Firestore
+  Future<void> addEvent(Event event) async {
+    try {
+      await eventsRef.add(event.toMap());
+      print("Event added successfully!");
+    } catch (e) {
+      print("Failed to add event: $e");
+    }
+  }
+
+  /// Remove an event by its ID from Firestore
+  Future<void> removeEvent(String eventId) async {
+    try {
+      await eventsRef.doc(eventId).delete();
+      print("Event removed successfully!");
+    } catch (e) {
+      print("Failed to remove event: $e");
+    }
+  }
+
+  /// Update an existing event in Firestore by ID
+  Future<void> updateEvent(String eventId, Event updatedEvent) async {
+    try {
+      await eventsRef.doc(eventId).update(updatedEvent.toMap());
+      print("Event updated successfully!");
+    } catch (e) {
+      print("Failed to update event: $e");
+    }
+  }
+
+  /// Fetch a single event by its ID from Firestore
+  Future<Event?> getEventById(String eventId) async {
+    try {
+      DocumentSnapshot doc = await eventsRef.doc(eventId).get();
+      if (doc.exists) {
+        return Event.fromFirestore(doc);
+      } else {
+        print("No event found with the given ID.");
+        return null;
+      }
+    } catch (e) {
+      print("Failed to fetch event: $e");
+      return null;
+    }
+  }
+
+  /// Fetch all events from Firestore
+  Future<List<Event>> getAllEvents() async {
+    try {
+      QuerySnapshot querySnapshot = await eventsRef.get();
+      return querySnapshot.docs
+          .map((doc) => Event.fromFirestore(doc))
+          .toList();
+    } catch (e) {
+      print("Failed to fetch events: $e");
+      return [];
+    }
+  }
+
+  /// Fetch events by clubID from Firestore
+  Future<List<Event>> getEventsByClub(String clubID) async {
+    try {
+      QuerySnapshot querySnapshot = await eventsRef
+          .where('clubID', isEqualTo: clubID)
+          .get();
+      return querySnapshot.docs
+          .map((doc) => Event.fromFirestore(doc))
+          .toList();
+    } catch (e) {
+      print("Failed to fetch events by club: $e");
+      return [];
+    }
   }
 }

@@ -10,14 +10,13 @@ class Club {
   final DateTime createdAt;
   final int memberCount;
 
-  Club({
-    required this.clubID,
-    required this.clubName,
-    required this.clubCreatorId,
-    required this.clubDescription,
-    required this.createdAt,
-    required this.memberCount
-  });
+  Club(
+      {required this.clubID,
+      required this.clubName,
+      required this.clubCreatorId,
+      required this.clubDescription,
+      required this.createdAt,
+      required this.memberCount});
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     DateTime parsedDate;
@@ -59,7 +58,7 @@ class Club {
       'clubCreatorId': clubCreatorId,
       'clubDescription': clubDescription,
       'createdAt': Timestamp.fromDate(createdAt),
-      'memberCount':memberCount
+      'memberCount': memberCount
     };
   }
 }
@@ -67,23 +66,13 @@ class Club {
 class ClubsCollection {
   final CollectionReference clubsCollection =
       FirebaseFirestore.instance.collection('clubs');
-
-  /// Get club data along with member count
+// Get club data along with member count
   Future<Map<String, dynamic>?> getClubData(String clubID) async {
     try {
       DocumentSnapshot clubDoc = await clubsCollection.doc(clubID).get();
 
       if (clubDoc.exists) {
-        // Fetch member count from the subcollection
-        QuerySnapshot membersSnapshot =
-            await clubsCollection.doc(clubID).collection('clubMembers').get();
-
-        // Add member count to the club data
         Map<String, dynamic> clubData = clubDoc.data() as Map<String, dynamic>;
-        clubData['memberCount'] = membersSnapshot.size; // Count documents
-
-        print(
-            'Club document with member count: $clubData["memberCount"]'); // Debug print
         return clubData;
       } else {
         print('Club not found for ID: $clubID');
@@ -107,13 +96,12 @@ class ClubsCollection {
 
       // Create a new club object
       Club newClub = Club(
-        clubID: clubID,
-        clubName: clubName,
-        clubCreatorId: clubCreatorId,
-        clubDescription: clubDescription,
-        createdAt: createdAt,
-        memberCount: 0
-      );
+          clubID: clubID,
+          clubName: clubName,
+          clubCreatorId: clubCreatorId,
+          clubDescription: clubDescription,
+          createdAt: createdAt,
+          memberCount: 0);
 
       // Add the club to the Firestore `clubs` collection
       await clubRef.set(newClub.toFirestore());
@@ -147,6 +135,7 @@ class ClubsCollection {
       return false;
     }
   }
+
   /// Get the role of a user in a specific club
   Future<String?> getUserRoleInClub(String clubID, String userID) async {
     try {
@@ -159,7 +148,8 @@ class ClubsCollection {
 
       // Check if the document exists
       if (memberDoc.exists) {
-        Map<String, dynamic> memberData = memberDoc.data() as Map<String, dynamic>;
+        Map<String, dynamic> memberData =
+            memberDoc.data() as Map<String, dynamic>;
 
         // Return the 'role' field from the document
         return memberData['role'] as String?;
@@ -172,7 +162,6 @@ class ClubsCollection {
       return null;
     }
   }
-
 
   /// Change the role of a user in a club
   Future<void> changeUserRole({
@@ -290,17 +279,16 @@ class ClubsCollection {
     }
   }
 
-
   Stream<List<Club>> getAllClubs(String userId) {
     return Rx.combineLatest2(
       getAdminClubs(userId),
       getMemberClubs(userId),
-          (List<Club> adminClubs, List<Club> memberClubs) {
-        return {...adminClubs, ...memberClubs}.toList(); // Merge without duplicates
+      (List<Club> adminClubs, List<Club> memberClubs) {
+        return {...adminClubs, ...memberClubs}
+            .toList(); // Merge without duplicates
       },
     );
   }
-
 
   Stream<List<Club>> getAdminClubs(String userId) {
     return FirebaseFirestore.instance

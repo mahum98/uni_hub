@@ -32,14 +32,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Future<void> _initializePage() async {
     try {
-      final username =
-      await StudentUsersCollection().getUsername(currentUserID);
-      final userRole = await ClubsCollection()
-          .getUserRoleInClub(widget.club.clubID, currentUserID);
+      final username = await StudentUsersCollection().getUsername(currentUserID);
+      final userRole = await ClubsCollection().getUserRoleInClub(widget.club.clubID, currentUserID);
 
       // Fetch updated member count from Firestore
-      final clubData = await ClubsCollection()
-          .getClubData(widget.club.clubID); // Implement this function
+      final clubData = await ClubsCollection().getClubData(widget.club.clubID); // Implement this function
 
       setState(() {
         currentUserName = username;
@@ -177,12 +174,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       child: ElevatedButton.icon(
         onPressed: () {
           Navigator.push(
-              context,
-              MaterialPageRoute(
-              builder: (context) =>
-              EventCreationPage(),
-          )
+            context,
+            MaterialPageRoute(
+              builder: (context) => EventCreationPage(clubID: widget.club.clubID), // Pass clubID to the page
+            ),
           );
+
           // Navigate to event management page
         },
         icon: const Icon(Icons.event),
