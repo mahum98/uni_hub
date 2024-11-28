@@ -38,7 +38,7 @@ class _AvatarSetupPageState extends State<AvatarSetupPage> {
 
     try {
       // Update the profile picture in Firestore
-      await UsersCollection().updatePfp(widget.userId, selectedAvatar!);
+      await StudentUsersCollection().updatePfp(widget.userId, selectedAvatar!);
 
       Fluttertoast.showToast(
         msg: "Profile picture updated successfully!",
@@ -93,7 +93,7 @@ class _AvatarSetupPageState extends State<AvatarSetupPage> {
                           ? Theme.of(context).colorScheme.primary
                           : Colors.grey[300],
                       child: CircleAvatar(
-                        radius: 55,
+                        radius: 59.5,
                         backgroundImage: AssetImage(avatarPath),
                       ),
                     ),

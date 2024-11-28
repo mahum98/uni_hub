@@ -1,5 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
 
@@ -79,21 +81,47 @@ class NotificationsPage extends StatelessWidget {
                     : theme.colorScheme.primary.withOpacity(1),
                 trailing: const Icon(Icons.arrow_forward),
                 onTap: () async {
-                  await markAsRead(context, notification.notificationID);
-                  switch (notification.type) {
-                    case 'friend_request':
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              SearchedProfile(userId: notification.senderId),
-                        ),
-                      );
-                      break;
-                    default:
-                      debugPrint(
-                          'Unhandled notification type: ${notification.type}');
-                  }
+                    await markAsRead(context, notification.notificationID);
+
+                    switch (notification.type) {
+                      case 'friend_request':
+                        try {
+                          // Fetch the user document from Firestore
+                          final userDoc = await FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(notification.senderId)
+                              .get();
+
+                          if (!userDoc.exists) {
+                            debugPrint('User not found for ID: ${notification.senderId}');
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('User not found.')),
+                            );
+                            return;
+                          }
+
+                          // Map the Firestore document to a StudentUser object
+                          final studentUser = StudentUser.fromFirestore(userDoc.data()!);
+
+                          // Navigate to the SearchedProfile page with the StudentUser object
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SearchedProfile(user: studentUser),
+                            ),
+                          );
+                        } catch (e) {
+                          debugPrint('Error navigating to profile: $e');
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Failed to load user profile.')),
+                          );
+                        }
+                        break;
+
+                      default:
+                        debugPrint('Unhandled notification type: ${notification.type}');
+                    }
+
                 },
                 onLongPress: () {
                   showMenu(

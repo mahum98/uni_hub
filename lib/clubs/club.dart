@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:rxdart/rxdart.dart';
 
 class Club {
   final String clubID;
@@ -7,6 +8,7 @@ class Club {
   final String clubCreatorId;
   final String clubDescription;
   final DateTime createdAt;
+  final int memberCount;
 
   Club({
     required this.clubID,
@@ -14,15 +16,39 @@ class Club {
     required this.clubCreatorId,
     required this.clubDescription,
     required this.createdAt,
+    required this.memberCount
   });
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
+    DateTime parsedDate;
+
+    if (data['createdAt'] is Timestamp) {
+      // If it's a Firestore Timestamp, convert it to DateTime
+      parsedDate = (data['createdAt'] as Timestamp).toDate();
+    } else if (data['createdAt'] is DateTime) {
+      // If it's already a DateTime, use it directly
+      parsedDate = data['createdAt'] as DateTime;
+    } else if (data['createdAt'] is String) {
+      // If it's a String, try parsing it
+      try {
+        parsedDate = DateTime.parse(data['createdAt']);
+      } catch (e) {
+        print('Failed to parse createdAt string: $e');
+        parsedDate = DateTime.now(); // Fallback to current time
+      }
+    } else {
+      // Fallback for unexpected formats
+      print('Unexpected format for createdAt: ${data['createdAt']}');
+      parsedDate = DateTime.now();
+    }
+
     return Club(
       clubID: clubID,
       clubName: data['clubName'] ?? 'Unknown Club',
       clubCreatorId: data['clubCreatorId'] ?? 'Unknown Creator',
       clubDescription: data['clubDescription'] ?? 'No description available',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      createdAt: parsedDate,
+      memberCount: data['memberCount'] ?? 0,
     );
   }
 
@@ -33,6 +59,7 @@ class Club {
       'clubCreatorId': clubCreatorId,
       'clubDescription': clubDescription,
       'createdAt': Timestamp.fromDate(createdAt),
+      'memberCount':memberCount
     };
   }
 }
@@ -85,6 +112,7 @@ class ClubsCollection {
         clubCreatorId: clubCreatorId,
         clubDescription: clubDescription,
         createdAt: createdAt,
+        memberCount: 0
       );
 
       // Add the club to the Firestore `clubs` collection
@@ -94,7 +122,7 @@ class ClubsCollection {
       await addUserToClub(
         userID: clubCreatorId,
         clubID: clubID,
-        userName: await UsersCollection().getUsername(clubCreatorId),
+        userName: await StudentUsersCollection().getUsername(clubCreatorId),
         role: 'admin',
       );
 
@@ -119,6 +147,32 @@ class ClubsCollection {
       return false;
     }
   }
+  /// Get the role of a user in a specific club
+  Future<String?> getUserRoleInClub(String clubID, String userID) async {
+    try {
+      // Reference to the user's document in the clubMembers subcollection
+      DocumentSnapshot memberDoc = await clubsCollection
+          .doc(clubID)
+          .collection('clubMembers')
+          .doc(userID)
+          .get();
+
+      // Check if the document exists
+      if (memberDoc.exists) {
+        Map<String, dynamic> memberData = memberDoc.data() as Map<String, dynamic>;
+
+        // Return the 'role' field from the document
+        return memberData['role'] as String?;
+      } else {
+        print('User $userID is not a member of club $clubID.');
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching user role in club $clubID: $e');
+      return null;
+    }
+  }
+
 
   /// Change the role of a user in a club
   Future<void> changeUserRole({
@@ -235,6 +289,18 @@ class ClubsCollection {
       print('Error deleting club: $e');
     }
   }
+
+
+  Stream<List<Club>> getAllClubs(String userId) {
+    return Rx.combineLatest2(
+      getAdminClubs(userId),
+      getMemberClubs(userId),
+          (List<Club> adminClubs, List<Club> memberClubs) {
+        return {...adminClubs, ...memberClubs}.toList(); // Merge without duplicates
+      },
+    );
+  }
+
 
   Stream<List<Club>> getAdminClubs(String userId) {
     return FirebaseFirestore.instance

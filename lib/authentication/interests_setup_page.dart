@@ -28,7 +28,7 @@ class _InterestsSetupPageState extends State<InterestsSetupPage> {
       return;
     }
     try {
-      await UsersCollection().updateInterests(
+      await StudentUsersCollection().updateInterests(
         userId: widget.userId,
         interests: selectedInterests,
       );

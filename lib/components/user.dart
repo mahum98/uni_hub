@@ -30,7 +30,7 @@ class Data {
   ];
 }
 
-class User {
+class StudentUser {
   final String userID;
   final String email;
   final String username;
@@ -41,7 +41,7 @@ class User {
   final String about;
   List interests;
 
-  User({
+  StudentUser({
     required this.userID,
     required this.email,
     required this.username,
@@ -54,8 +54,8 @@ class User {
   });
 
   // Factory method to create a User instance from Firestore document
-  factory User.fromFirestore(Map<String, dynamic> data) {
-    return User(
+  factory StudentUser.fromFirestore(Map<String, dynamic> data) {
+    return StudentUser(
       userID: data['userID'] ?? '',
       email: data['email'] ?? '',
       username: data['username'] ?? '',
@@ -84,7 +84,7 @@ class User {
   }
 }
 
-class UsersCollection {
+class StudentUsersCollection {
   final CollectionReference usersCollection =
       FirebaseFirestore.instance.collection('users');
 

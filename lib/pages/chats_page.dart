@@ -50,7 +50,7 @@ class ChatsPage extends StatelessWidget {
               .where((id) => id != currentUserId)
               .toList();
           return FutureBuilder<QuerySnapshot>(
-            future: UsersCollection()
+            future: StudentUsersCollection()
                 .usersCollection
                 .where(FieldPath.documentId, whereIn: userIds)
                 .get(),

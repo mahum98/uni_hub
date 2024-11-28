@@ -26,7 +26,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
   bool isDepartmentSaved = false;
   bool isDataSaved = false;
 
-  final UsersCollection _userService = UsersCollection();
+  final StudentUsersCollection _userService = StudentUsersCollection();
   final TextEditingController aboutController = TextEditingController();
   final List<String> availableDepartments = Data.availableDepartments;
 

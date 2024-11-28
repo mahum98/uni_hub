@@ -131,7 +131,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
           children: [
             // Memberships Tab
             _buildClubList(
-              stream: clubs.getMemberClubs(currentUserId!),
+              stream: clubs.getAllClubs(currentUserId!),
               emptyMessage: "You have not joined any clubs.",
               trailingIcon: Icons.chat,
               onTrailingPressed: (club) {

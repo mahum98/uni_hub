@@ -8,7 +8,7 @@ import 'package:uni_hub/authentication/on_boarding_page.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final UsersCollection _usersCollection = UsersCollection();
+  final StudentUsersCollection _usersCollection = StudentUsersCollection();
 
   Future<void> signUp({
     required String email,

@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/pages/profile_page.dart';
-import 'package:uni_hub/clubs/searched_club_page.dart';
+import 'package:uni_hub/clubs/club_profile_page.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import '../components/user.dart';
 import '../services/auth_service.dart';
@@ -17,7 +17,7 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _searchController = TextEditingController();
-  final UsersCollection _usersCollection = UsersCollection();
+  final StudentUsersCollection _usersCollection = StudentUsersCollection();
   final ClubsCollection _clubsCollection = ClubsCollection();
   List<Map<String, dynamic>> _searchResults = [];
   bool _showDropdown = false;
@@ -95,8 +95,8 @@ class _SearchPageState extends State<SearchPage> {
         padding: const EdgeInsets.all(8.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Row(
-            children: [
+          children: [
+            Row(children: [
               IconButton(
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).pop(),
@@ -118,7 +118,6 @@ class _SearchPageState extends State<SearchPage> {
                   onChanged: (query) => _searchUsersAndClubs(query),
                 ),
               ),
-
             ]),
             const SizedBox(height: 10),
             Text(
@@ -272,12 +271,15 @@ class _SearchPageState extends State<SearchPage> {
                               ),
                             );
                           } else {
+                            // Use the factory method to create the User object
+                            final user = StudentUser.fromFirestore(result);
+
                             // Navigate to another user's profile
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) =>
-                                    SearchedProfile(userId: userId),
+                                    SearchedProfile(user: user),
                               ),
                             );
                           }
@@ -293,46 +295,51 @@ class _SearchPageState extends State<SearchPage> {
                     );
                   } else if (resultType == 'club') {
                     return ListTile(
-                      leading: Icon(Icons.group, color: theme.iconTheme.color),
-                      trailing: Icon(Icons.arrow_forward,
-                          color: theme.iconTheme.color),
-                      title: Text(
-                        result['clubName'] ?? 'Unknown Club',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      // subtitle: Text(
-                      //   result['clubDescription'] ?? 'No description available',
-                      //   style: theme.textTheme.bodySmall?.copyWith(
-                      //     color: theme.colorScheme.onSecondary.withOpacity(0.7),
-                      //   ),
-                      //   maxLines: 1,
-                      //   overflow: TextOverflow.ellipsis,
-                      // ),
-                      // trailing: Text(
-                      //   "${result['memberCount'] ?? 0} members",
-                      //   style: theme.textTheme.bodySmall,
-                      // ),
-                      onTap: () {
-                        if (result['type'] == 'club') {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  ClubProfilePage(clubID: result['clubID']),
-                            ),
-                          );
-                        } else {
-                          // Show error if no clubID is available
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Club ID is not available'),
-                            ),
-                          );
-                        }
-                      },
-                    );
+                        leading:
+                            Icon(Icons.group, color: theme.iconTheme.color),
+                        // trailing: Icon(Icons.arrow_forward,
+                        //     color: theme.iconTheme.color),
+                        title: Text(
+                          result['clubName'] ?? 'Unknown Club',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        // subtitle: Text(
+                        //   result['clubDescription'] ?? 'No description available',
+                        //   style: theme.textTheme.bodySmall?.copyWith(
+                        //     color: theme.colorScheme.onSecondary.withOpacity(0.7),
+                        //   ),
+                        //   maxLines: 1,
+                        //   overflow: TextOverflow.ellipsis,
+                        // ),
+                        // trailing: Text(
+                        //   "${result['memberCount'] ?? 0} members",
+                        //   style: theme.textTheme.bodySmall,
+                        // ),
+                        onTap: () {
+                          if (result['type'] == 'club') {
+                            final clubID = result['clubID'];
+                            if (clubID != null) {
+                              // Create the Club object using factory
+                              final club = Club.fromFirestore(result, clubID);
+                              // Navigate to the club profile page
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      ClubProfilePage(club: club),
+                                ),
+                              );
+                            } else {
+                              // Show error if no clubID is available
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Club ID is not available'),
+                                ),
+                              );
+                            }
+                          }
+                        });
                   }
-
                   // Fallback for unrecognized result types
                   return const SizedBox.shrink();
                 },

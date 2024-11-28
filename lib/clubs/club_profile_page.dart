@@ -2,54 +2,55 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
-
 import 'members_list_page.dart';
 
 class ClubProfilePage extends StatefulWidget {
-  final String clubID;
+  final Club club;
 
-  const ClubProfilePage({Key? key, required this.clubID}) : super(key: key);
+  const ClubProfilePage({Key? key, required this.club}) : super(key: key);
 
   @override
   State<ClubProfilePage> createState() => _ClubProfilePageState();
 }
 
 class _ClubProfilePageState extends State<ClubProfilePage> {
-  Map<String, dynamic>? club; // Store the fetched club data
   late String currentUserName;
   late int memberCount;
-  bool isMember = false;
-  bool isLoading = true; // Tracks overall loading state
-  bool isMembershipLoading = false; // Tracks join/leave button state
   String currentUserID = FirebaseAuth.instance.currentUser!.uid;
+  bool isMember = false;
+  bool isAdmin = false;
+  bool isMembershipLoading = false;
 
   @override
   void initState() {
     super.initState();
     _initializePage();
+
+    //memberCount = widget.club.memberCount ?? 0;
   }
 
   Future<void> _initializePage() async {
     try {
-      final fetchedClub = await ClubsCollection().getClubData(widget.clubID);
-      final username = await UsersCollection().getUsername(currentUserID);
-      final membershipStatus =
-          await ClubsCollection().checkMembership(widget.clubID, currentUserID);
+      final username =
+      await StudentUsersCollection().getUsername(currentUserID);
+      final userRole = await ClubsCollection()
+          .getUserRoleInClub(widget.club.clubID, currentUserID);
+
+      // Fetch updated member count from Firestore
+      final clubData = await ClubsCollection()
+          .getClubData(widget.club.clubID); // Implement this function
 
       setState(() {
-        club = fetchedClub;
         currentUserName = username;
-        isMember = membershipStatus;
-        memberCount = club?['memberCount'] ?? 0;
-        isLoading = false;
+        isMember = userRole == 'member';
+        isAdmin = userRole == 'admin';
+        memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
       });
     } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
       _showErrorDialog("Failed to load club data. Please try again later.");
     }
   }
+
 
   Future<void> _toggleMembership() async {
     setState(() {
@@ -60,7 +61,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       if (isMember) {
         await ClubsCollection().removeUserFromClub(
           userID: currentUserID,
-          clubID: widget.clubID,
+          clubID: widget.club.clubID,
         );
         setState(() {
           memberCount--;
@@ -68,7 +69,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       } else {
         await ClubsCollection().addUserToClub(
           userID: currentUserID,
-          clubID: widget.clubID,
+          clubID: widget.club.clubID,
           userName: currentUserName,
           role: 'member',
         );
@@ -106,28 +107,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text("Club Profile")),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (club == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text("Club Profile")),
-        body: const Center(
-          child: Text(
-            "Club data not available.",
-            style: TextStyle(fontSize: 16, color: Colors.red),
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
       appBar: AppBar(
-        title: Text(club!['clubName']),
+        title: Text(widget.club.clubName),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
@@ -135,7 +117,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           // Club Name
           Center(
             child: Text(
-              club!['clubName'],
+              widget.club.clubName,
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
@@ -152,8 +134,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Text(
-                club!["clubDescription"].isNotEmpty
-                    ? club!["clubDescription"]
+                widget.club.clubDescription.isNotEmpty
+                    ? widget.club.clubDescription
                     : "No description available.",
                 style: const TextStyle(fontSize: 16),
               ),
@@ -168,7 +150,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => MembersListPage(clubID: widget.clubID),
+                  builder: (context) =>
+                      MembersListPage(clubID: widget.club.clubID),
                 ),
               );
             },
@@ -181,33 +164,70 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
           const SizedBox(height: 32),
 
-          // Join/Leave Button
-          Center(
-            child: ElevatedButton.icon(
-              onPressed: isMembershipLoading ? null : _toggleMembership,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 24,
-                ),
-              ),
-              icon: isMembershipLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : Icon(isMember ? Icons.person_remove : Icons.person_add),
-              label: Text(
-                isMember ? "Leave Club" : "Join Club",
-                style: const TextStyle(fontSize: 18),
-              ),
-            ),
-          ),
+          // Role-based View
+          if (isAdmin) _buildAdminView() else if (isMember) _buildMemberView() else _buildNonMemberView(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAdminView() {
+    return Center(
+      child: ElevatedButton.icon(
+        onPressed: () {
+          // Navigate to event management page
+        },
+        icon: const Icon(Icons.event),
+        label: const Text("Manage Events"),
+      ),
+    );
+  }
+
+  Widget _buildMemberView() {
+    return Column(
+        children: [
+          Center(
+      child: ElevatedButton.icon(
+        onPressed: isMembershipLoading ? null : _toggleMembership,
+        style: ElevatedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+        ),
+        icon: isMembershipLoading
+            ? const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            color: Colors.white,
+            strokeWidth: 2,
+          ),
+        )
+            : Icon(isMember ? Icons.person_remove : Icons.person_add),
+        label: Text(
+          isMember ? "Leave Club" : "Join Club",
+          style: const TextStyle(fontSize: 18),
+        ),
+      ),
+    ),
+    Text("data"),
+    ]
+    );
+  }
+
+  Widget _buildNonMemberView() {
+    return Center(
+      child: ElevatedButton.icon(
+        onPressed: isMembershipLoading ? null : _toggleMembership,
+        icon: isMembershipLoading
+            ? const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            color: Colors.white,
+            strokeWidth: 2,
+          ),
+        )
+            : const Icon(Icons.person_add),
+        label: const Text("Join Club"),
       ),
     );
   }

@@ -40,7 +40,7 @@ class _SignUpPageState extends State<SignUpPage> {
     }
 
     try {
-      bool isUsernameTaken = await UsersCollection()
+      bool isUsernameTaken = await StudentUsersCollection()
           .isUsernameInUsersCollection(username: username);
       if (isUsernameTaken) {
         Fluttertoast.showToast(
@@ -57,7 +57,7 @@ class _SignUpPageState extends State<SignUpPage> {
       );
 
       String userId = userCredential.user!.uid;
-      await UsersCollection().addUserInfo(
+      await StudentUsersCollection().addUserInfo(
         userId: userId,
         userEmail: email,
         userName: username,

@@ -28,7 +28,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String about = '';
   List interests = [];
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final UsersCollection _userService = UsersCollection();
+  final StudentUsersCollection _userService = StudentUsersCollection();
   final AuthService _authService = AuthService();
   final ValueNotifier<bool> _isLoading = ValueNotifier(false);
   bool isLoading = true;
