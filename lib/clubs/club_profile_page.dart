@@ -4,6 +4,7 @@ import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event_creation_page.dart';
 import 'package:uni_hub/events/event.dart';
+import 'package:uni_hub/events/event_page.dart';
 import 'members_list_page.dart';
 
 import 'package:intl/intl.dart'; // For date formatting
@@ -206,8 +207,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       ),
     );
   }
-
-
   Widget _buildEventCard(Event event) {
     // Convert Timestamp to DateTime
     DateTime eventDateTime = event.eventDate.toDate();
@@ -216,73 +215,59 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
     String formattedTime = DateFormat('h:mm a').format(eventDateTime);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16.0),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Event Name
-            Text(
-              event.eventName,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+    return GestureDetector(
+      onTap: () {
+        // Navigate to the Event Details Page
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => EventPage(event: event),
+          ),
+        );
+      },
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 16.0),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                event.eventName,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            // Event Date and Time
-            Row(
-              children: [
-                const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text(
-                  'Date: $formattedDate',
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.access_time, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text(
-                  'Time: $formattedTime',
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // Event Type
-            Row(
-              children: [
-                const Icon(Icons.category, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text(
-                  'Type: ${event.eventType}',
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // Event Location
-            Row(
-              children: [
-                const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text(
-                  'Location: ${event.location}',
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Date: $formattedDate',
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.access_time, size: 16, color: Colors.grey),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Time: $formattedTime',
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
 
   Widget _buildAdminView() {
     return Center(
