@@ -8,7 +8,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chat_screen.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:shimmer/shimmer.dart';
 import '../services/fcm.dart';
@@ -20,7 +19,6 @@ class SearchedProfile extends StatefulWidget {
 
   const SearchedProfile({Key? key, required this.user}) : super(key: key);
 
-
   @override
   _SearchedProfileState createState() => _SearchedProfileState();
 }
@@ -30,7 +28,6 @@ class _SearchedProfileState extends State<SearchedProfile> {
   bool _receivedRequest = false;
   bool _isFriend = false;
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-
   Future<void> sendFriendRequestNotification({
     required String senderId,
     required String receiverId,
@@ -56,11 +53,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
       }
 
       // Send notification
-      await FCMService.sendNotification(
-        receiverToken: receiverToken,
-        title: 'Friend Request',
-        body: '$senderName has sent you a friend request!',
-        data: {
+      await FCMService().sendNotification(
+        receiverToken,
+        'Friend Request',
+        '$senderName has sent you a friend request!',
+        {
           'type': 'friend_request',
           'senderId': senderId,
           'receiverId': receiverId,
@@ -78,8 +75,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
       final snapshot = await FirebaseFirestore.instance
           .collection('friendships')
           .where('userId1', whereIn: [currentUserId, widget.user.userID]).where(
-          'userId2',
-          whereIn: [currentUserId,widget.user.userID]).get();
+              'userId2',
+              whereIn: [currentUserId, widget.user.userID]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final doc = snapshot.docs.first.data();
@@ -115,8 +112,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
   /// Fetch user data from Firestore
   Future<Map<String, dynamic>> _fetchUserData() async {
     try {
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
+      DocumentSnapshot userDoc = await StudentUsersCollection()
+          .usersCollection
           .doc(widget.user.userID)
           .get();
 
@@ -135,33 +132,29 @@ class _SearchedProfileState extends State<SearchedProfile> {
       Fluttertoast.showToast(
         msg: 'You must be logged in to send a friend request.',
         toastLength: Toast.LENGTH_SHORT,
-        backgroundColor: Theme
-            .of(context)
-            .colorScheme
-            .errorContainer,
+        backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
       return;
     }
     try {
-      final currentUserDoc =
-      await StudentUsersCollection().usersCollection.doc(currentUserId).get();
+      final currentUserDoc = await StudentUsersCollection()
+          .usersCollection
+          .doc(currentUserId)
+          .get();
       if (!currentUserDoc.exists) {
         Fluttertoast.showToast(
           msg: 'Failed to find your profile. Please try again.',
           toastLength: Toast.LENGTH_SHORT,
-          backgroundColor: Theme
-              .of(context)
-              .colorScheme
-              .errorContainer,
+          backgroundColor: Theme.of(context).colorScheme.errorContainer,
         );
         return;
       }
       final currentUsername =
-      await StudentUsersCollection().getUsername(currentUserId!);
+          await StudentUsersCollection().getUsername(currentUserId!);
 
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final friendshipDocRef =
-        FirebaseFirestore.instance.collection('friendships').doc();
+            FirebaseFirestore.instance.collection('friendships').doc();
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId,
           'userId2': widget.user.userID,
@@ -169,7 +162,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'timestamp': Timestamp.now(),
         });
         final notificationDocRef =
-        FirebaseFirestore.instance.collection('notifications').doc();
+            FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, {
           'notificationID': notificationDocRef.id,
           'senderId': currentUserId,
@@ -199,10 +192,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       Fluttertoast.showToast(
         msg: 'Failed to send friend request. Please try again later.',
         toastLength: Toast.LENGTH_SHORT,
-        backgroundColor: Theme
-            .of(context)
-            .colorScheme
-            .errorContainer,
+        backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
     }
   }
@@ -212,9 +202,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('friendships')
-          .where('userId1', whereIn: [currentUserId,widget.user.userID]).where(
-          'userId2',
-          whereIn: [currentUserId, widget.user.userID]).get();
+          .where('userId1', whereIn: [currentUserId, widget.user.userID]).where(
+              'userId2',
+              whereIn: [currentUserId, widget.user.userID]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
@@ -238,10 +228,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       Fluttertoast.showToast(
         msg: 'Failed to accept friend request. Please try again.',
         toastLength: Toast.LENGTH_SHORT,
-        backgroundColor: Theme
-            .of(context)
-            .colorScheme
-            .errorContainer,
+        backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
     }
   }
@@ -257,7 +244,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
       QuerySnapshot friendsSnapshot2 = await FirebaseFirestore.instance
           .collection('friendships')
-          .where('userId2', isEqualTo:widget.user.userID)
+          .where('userId2', isEqualTo: widget.user.userID)
           .where('status', isEqualTo: 'accepted')
           .get();
 
@@ -321,11 +308,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            ChatScreen(
-              chatId: chatRef!.id,
-              otherUsername: '',
-            ),
+        builder: (context) => ChatScreen(
+          chatId: chatRef!.id,
+          otherUsername: '',
+        ),
       ),
     );
   }
@@ -370,10 +356,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                         children: [
                           Center(
                             child: CircleAvatar(
-                              radius: MediaQuery
-                                  .of(context)
-                                  .size
-                                  .width * 0.20,
+                              radius: MediaQuery.of(context).size.width * 0.20,
                               backgroundColor: theme.colorScheme.secondary,
                             ),
                           ),
@@ -402,10 +385,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                           Container(
                             padding: const EdgeInsets.all(16.0),
                             decoration: BoxDecoration(
-                              color: Theme
-                                  .of(context)
-                                  .colorScheme
-                                  .secondary,
+                              color: Theme.of(context).colorScheme.secondary,
                               borderRadius: BorderRadius.circular(12.0),
                             ),
                             child: Column(
@@ -440,10 +420,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                 children: [
                   Center(
                     child: CircleAvatar(
-                      radius: MediaQuery
-                          .of(context)
-                          .size
-                          .width * 0.20,
+                      radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundImage: _getProfilePicture(
                           userData['profilePicture'] ??
                               'assets/profile_avatars/av1.png'),
@@ -486,10 +463,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
-                        color: Theme
-                            .of(context)
-                            .colorScheme
-                            .secondary,
+                        color: Theme.of(context).colorScheme.secondary,
                         borderRadius: BorderRadius.circular(12.0),
                       ),
                       child: Column(
@@ -508,20 +482,20 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   const SizedBox(height: 20),
                   (!_isFriend && widget.user.userID != currentUserId)
                       ? _receivedRequest
-                      ? ElevatedButton(
-                      onPressed: _acceptFriendRequest,
-                      child: Text('Accept Friend Request'))
-                      : _sentRequest
-                      ? ElevatedButton(
-                      onPressed: null, child: Text('Request Sent'))
+                          ? ElevatedButton(
+                              onPressed: _acceptFriendRequest,
+                              child: Text('Accept Friend Request'))
+                          : _sentRequest
+                              ? ElevatedButton(
+                                  onPressed: null, child: Text('Request Sent'))
+                              : ElevatedButton(
+                                  onPressed: _sendFriendRequest,
+                                  child: Text('Send Friend Request'))
                       : ElevatedButton(
-                      onPressed: _sendFriendRequest,
-                      child: Text('Send Friend Request'))
-                      : ElevatedButton(
-                      onPressed: () async {
-                        await navigateToChat(context, widget.user.userID);
-                      },
-                      child: Text('Message'))
+                          onPressed: () async {
+                            await navigateToChat(context, widget.user.userID);
+                          },
+                          child: Text('Message'))
                 ],
               ),
             ),

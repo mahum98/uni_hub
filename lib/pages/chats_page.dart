@@ -135,7 +135,7 @@ class StartNewChatScreen extends StatelessWidget {
     return ChatPageScaffold(
       appBar: AppBar(title: const Text('Start New Chat')),
       body: FutureBuilder<List<DocumentSnapshot>>(
-        future: FriendshipsCollection().getFriends(currentUserId),
+        future: FriendshipsCollection().getNewFriends(currentUserId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart';
+import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/chat_screen.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
 
@@ -81,47 +84,81 @@ class NotificationsPage extends StatelessWidget {
                     : theme.colorScheme.primary.withOpacity(1),
                 trailing: const Icon(Icons.arrow_forward),
                 onTap: () async {
-                    await markAsRead(context, notification.notificationID);
+                  await markAsRead(context, notification.notificationID);
 
-                    switch (notification.type) {
-                      case 'friend_request':
-                        try {
-                          // Fetch the user document from Firestore
-                          final userDoc = await FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(notification.senderId)
-                              .get();
+                  switch (notification.type) {
+                    case 'friend_request':
+                      try {
+                        final userDoc = await FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(notification.senderId)
+                            .get();
 
-                          if (!userDoc.exists) {
-                            debugPrint('User not found for ID: ${notification.senderId}');
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('User not found.')),
-                            );
-                            return;
-                          }
-
-                          final studentUser = StudentUser.fromFirestore(userDoc.data()!, userDoc.id);
-
-
-                          // Navigate to the SearchedProfile page with the StudentUser object
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => SearchedProfile(user: studentUser),
-                            ),
-                          );
-                        } catch (e) {
-                          debugPrint('Error navigating to profile: $e');
+                        if (!userDoc.exists) {
+                          debugPrint(
+                              'User not found for ID: ${notification.senderId}');
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Failed to load user profile.')),
+                            const SnackBar(content: Text('User not found.')),
                           );
+                          return;
                         }
-                        break;
 
-                      default:
-                        debugPrint('Unhandled notification type: ${notification.type}');
-                    }
-
+                        final studentUser = StudentUser.fromFirestore(
+                            userDoc.data()!, userDoc.id);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                SearchedProfile(user: studentUser),
+                          ),
+                        );
+                      } catch (e) {
+                        debugPrint('Error navigating to profile: $e');
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Failed to load user profile.')),
+                        );
+                      }
+                      break;
+                    case 'text_message':
+                      try {
+                        final chat = await ChatCollection()
+                            .chatCollection
+                            .where('participants', whereIn: [
+                          [currentUserId, notification.senderId],
+                          [notification.senderId, currentUserId]
+                        ]).get();
+                        if (chat.docs.isEmpty) {
+                          debugPrint(
+                              'Chat not found for userID: ${notification.senderId}');
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('User not found.')),
+                          );
+                          return;
+                        }
+                        final otherUserName = await StudentUsersCollection()
+                            .getUsername(notification.senderId);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ChatScreen(
+                              chatId: chat.docs.first.id,
+                              otherUsername: otherUserName,
+                            ),
+                          ),
+                        );
+                        NotificationModel.deleteNotification(
+                            notification.notificationID);
+                      } catch (e) {
+                        debugPrint('Error navigating to chat: $e');
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Failed to load chat.')),
+                        );
+                      }
+                    default:
+                      debugPrint(
+                          'Unhandled notification type: ${notification.type}');
+                  }
                 },
                 onLongPress: () {
                   showMenu(

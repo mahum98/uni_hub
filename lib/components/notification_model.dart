@@ -43,6 +43,32 @@ class NotificationModel {
     );
   }
 
+  static Future<NotificationModel> getNotification(
+      String notificationId) async {
+    try {
+      final n = await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(notificationId)
+          .get();
+      return NotificationModel.fromMap(
+          n as Map<String, dynamic>, notificationId);
+    } catch (e) {
+      throw Exception('Failed to get notification: $e');
+    }
+  }
+
+  static Future<String> getNotificationType(String notificationId) async {
+    try {
+      final n = await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(notificationId)
+          .get();
+      return n['type'] ?? '';
+    } catch (e) {
+      throw Exception('Failed to get notification type: $e');
+    }
+  }
+
   /// Add a new notification
   static Future<void> addNotification(NotificationModel notification) async {
     try {

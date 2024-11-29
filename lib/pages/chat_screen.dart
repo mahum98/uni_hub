@@ -1,8 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:uni_hub/components/notification_model.dart';
+import 'package:uni_hub/components/user.dart';
 
 import '../components/chat.dart';
+import '../services/fcm.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
@@ -23,7 +27,63 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _isLoading = ValueNotifier(false);
   final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
+
   final ChatCollection chatCollection = ChatCollection();
+
+  void _sendNotification(String text) async {
+    try {
+      final receiverId =
+          await chatCollection.getReceiverId(widget.chatId, currentUserId);
+      // Check if a notification already exists for the receiver
+      final existingNotificationQuery = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('senderId', isEqualTo: currentUserId)
+          .where('receiverId', isEqualTo: receiverId)
+          .where('type', isEqualTo: 'text_message')
+          .where('isRead', isEqualTo: false)
+          .limit(1)
+          .get();
+      if (existingNotificationQuery.docs.isNotEmpty) {
+        print('A text message notification already exists for the receiver.');
+        return;
+      }
+      final currentUserName =
+          StudentUsersCollection().getUsername(currentUserId);
+
+      final notificationDocRef =
+          FirebaseFirestore.instance.collection('notifications').doc();
+
+      NotificationModel.addNotification(
+        NotificationModel(
+          notificationID: notificationDocRef.id,
+          senderId: currentUserId,
+          receiverId: receiverId,
+          type: 'text_message',
+          timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+          message: 'Message from $currentUserName',
+          isRead: false,
+        ),
+      );
+
+      final receiverToken = await chatCollection.getReceiverFcmToken(
+        widget.chatId,
+        currentUserId,
+      );
+      if (receiverToken.isEmpty) {
+        print('No valid FCM token found for the receiver.');
+        return;
+      }
+
+      await FCMService().sendNotification(
+          receiverToken,
+          'Message from $currentUserName',
+          text,
+          {'type': 'text_message', 'senderId': currentUserId});
+      print('Notification sent successfully.');
+    } catch (e) {
+      print('Failed to send notification: $e');
+    }
+  }
 
   void _sendMessage() async {
     if (_messageController.text.trim().isEmpty || _isLoading.value) return;
@@ -38,7 +98,7 @@ class _ChatScreenState extends State<ChatScreen> {
         senderId: currentUserId,
         text: text,
       );
-
+      _sendNotification(text);
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.minScrollExtent,

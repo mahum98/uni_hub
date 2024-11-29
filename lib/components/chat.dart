@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/user.dart';
 
 /// Represents a single chat message
 class Chat {
@@ -101,6 +102,55 @@ class ChatCollection {
           .add(chat.toFirestore());
     } catch (e) {
       throw Exception("Failed to send message: $e");
+    }
+  }
+
+  Future<String> getReceiverFcmToken(String chatId, String userId) async {
+    try {
+      final chat = await chatCollection.doc(chatId).get();
+      if (!chat.exists) {
+        throw Exception('Chat document does not exist.');
+      }
+      final data = chat.data() as Map<String, dynamic>?;
+
+      if (data == null || !data.containsKey('participants')) {
+        throw Exception('Invalid chat data or missing participants.');
+      }
+      final participants = data['participants'] as List<dynamic>;
+      final receiver =
+          participants.firstWhere((p) => p != userId, orElse: () => null);
+      if (receiver == null) {
+        throw Exception('Receiver not found.');
+      }
+      final token = await StudentUsersCollection().getFcmToken(receiver);
+      return token;
+    } catch (e) {
+      print('Error fetching FCM token: $e');
+      return '';
+    }
+  }
+
+  Future<String> getReceiverId(String chatId, String userId) async {
+    try {
+      final chat = await chatCollection.doc(chatId).get();
+      if (!chat.exists) {
+        throw Exception('Chat document does not exist.');
+      }
+      final data = chat.data() as Map<String, dynamic>?;
+
+      if (data == null || !data.containsKey('participants')) {
+        throw Exception('Invalid chat data or missing participants.');
+      }
+      final participants = data['participants'] as List<dynamic>;
+      final receiver =
+          participants.firstWhere((p) => p != userId, orElse: () => null);
+      if (receiver == null) {
+        throw Exception('Receiver not found.');
+      }
+      return receiver;
+    } catch (e) {
+      print('Error fetching Receiver id: $e');
+      return '';
     }
   }
 

@@ -56,17 +56,18 @@ class StudentUser {
   // Factory method to create a User instance from Firestore document
   factory StudentUser.fromFirestore(Map<String, dynamic> data, String id) {
     return StudentUser(
-      userID: id,  // Ensure ID is passed from Firestore document ID
-      email: data['email'] ?? '',  // Provide default empty string if null
-      username: data['username'] ?? 'Unknown User',  // Provide default value
-      profilePicture: data['profilePicture'] ?? '',  // Provide default empty string
-      userRole: data['userRole'] ?? 'student',  // Default to 'student'
-      friendCount: data['friendCount'] ?? 0,  // Default to 0 if null
-      department: data['department'] ?? 'not specified',  // Default if null
-      about: data['about'] ?? 'hello there!',  // Default if null
-      interests: data['interests'] ?? [],  // Default to empty list
+      userID: id, // Ensure ID is passed from Firestore document ID
+      email: data['email'] ?? '', // Provide default empty string if null
+      username: data['username'] ?? 'Unknown User', // Provide default value
+      profilePicture:
+          data['profilePicture'] ?? '', // Provide default empty string
+      userRole: data['userRole'] ?? 'student', // Default to 'student'
+      friendCount: data['friendCount'] ?? 0, // Default to 0 if null
+      department: data['department'] ?? 'not specified', // Default if null
+      about: data['about'] ?? 'hello there!', // Default if null
+      interests: data['interests'] ?? [], // Default to empty list
     );
-    }
+  }
 
   // Method to convert User instance to Firestore data format
   Map<String, dynamic> toFirestore() {
@@ -93,6 +94,13 @@ class StudentUsersCollection {
     final data = userDoc.data() as Map<String, dynamic>?; // Explicit casting
     final username = data?['username'];
     return username;
+  }
+
+  Future<String> getFcmToken(String userId) async {
+    final userDoc = await usersCollection.doc(userId).get();
+    final data = userDoc.data() as Map<String, dynamic>?; // Explicit casting
+    final token = data?['fcmToken'];
+    return token;
   }
 
   // Fetches current user's details using FirebaseAuth

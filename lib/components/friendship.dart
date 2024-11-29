@@ -91,20 +91,18 @@ class FriendshipsCollection {
   Future<List<DocumentSnapshot>> getNewFriends(String userId) async {
     final newFriends = <DocumentSnapshot>[];
 
-    // Fetch existing friends and chat rooms
     final List<DocumentSnapshot> friends = await getFriends(userId);
-    final List<DocumentSnapshot> chatRooms =
+    final List<DocumentSnapshot> chats =
         await ChatCollection().getChatRooms(userId);
+    // Extract participant ids from chat rooms
 
-    // Extract chat participants' IDs
-    final chatParticipantIds = chatRooms.map((room) {
-      return room.data();
+    final chatParticipantIds = chats.expand((chat) {
+      final data = chat.data() as Map<String, dynamic>;
+      return data['participants'] as List;
     }).toSet();
-
-    // Check for friends not in chat participant IDs
+    chatParticipantIds.remove(userId);
     for (final friend in friends) {
-      final friendId = friend.id;
-      if (!chatParticipantIds.contains(friendId)) {
+      if (!chatParticipantIds.contains(friend.id)) {
         newFriends.add(friend);
       }
     }

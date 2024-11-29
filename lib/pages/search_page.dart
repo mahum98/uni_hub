@@ -48,9 +48,9 @@ class _SearchPageState extends State<SearchPage> {
       List<Map<String, dynamic>> combinedResults = [
         // Map user results to include type
         ...userResults.map((StudentUser) => {
-              'userID':StudentUser.userID,
-              'username':StudentUser.username,
-              'profilePicture':StudentUser.profilePicture,
+              'userID': StudentUser.userID,
+              'username': StudentUser.username,
+              'profilePicture': StudentUser.profilePicture,
               'type': 'user',
             }),
         // Map club results to include type and necessary fields
@@ -249,35 +249,40 @@ class _SearchPageState extends State<SearchPage> {
                         backgroundImage: profilePicture.isNotEmpty
                             ? AssetImage(profilePicture)
                             : const AssetImage('assets/profile_avatars/av1.png')
-                        as ImageProvider,
+                                as ImageProvider,
                       ),
                       title: Text(
                         result['username'] ?? 'Unknown User',
                         style: theme.textTheme.bodyMedium,
                       ),
-                      trailing: Icon(Icons.arrow_forward, color: theme.iconTheme.color),
+                      trailing: Icon(Icons.arrow_forward,
+                          color: theme.iconTheme.color),
                       onTap: () {
                         final userId = result['userID'];
                         if (userId != null) {
-                          if (userId == FirebaseAuth.instance.currentUser?.uid) {
+                          if (userId ==
+                              FirebaseAuth.instance.currentUser?.uid) {
                             // Navigate to the current user's profile
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => ProfilePage(
-                                  userId: FirebaseAuth.instance.currentUser!.uid,
+                                  userId:
+                                      FirebaseAuth.instance.currentUser!.uid,
                                 ),
                               ),
                             );
                           } else {
                             // Create the user object using the factory method
-                            final user = StudentUser.fromFirestore(result, result['id']);
+                            final user =
+                                StudentUser.fromFirestore(result, userId);
 
                             // Navigate to another user's profile
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => SearchedProfile(user: user),
+                                builder: (context) =>
+                                    SearchedProfile(user: user),
                               ),
                             );
                           }
