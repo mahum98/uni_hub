@@ -7,14 +7,34 @@ import '../themes/chat_page_scaffold.dart';
 import 'chat_screen.dart';
 import '../components/chat.dart';
 
-class ChatsPage extends StatelessWidget {
+class ChatsPage extends StatefulWidget {
+  @override
+  _ChatsPageState createState() => _ChatsPageState();
+}
+
+class _ChatsPageState extends State<ChatsPage> {
   final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
+  String searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
     return ChatPageScaffold(
       appBar: AppBar(
-        title: const Text('My Chats'),
+        title: TextField(
+          onChanged: (value) => setState(() => searchQuery = value),
+          style: Theme.of(context).textTheme.titleLarge,
+          decoration: InputDecoration(
+            hintText: 'Search chats...',
+            hintStyle: Theme.of(context).textTheme.titleLarge,
+            border: InputBorder.none,
+            suffixIcon: searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear, color: Colors.white),
+                    onPressed: () => setState(() => searchQuery = ''),
+                  )
+                : null,
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_comment),
@@ -38,17 +58,21 @@ class ChatsPage extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('No conversations found.'));
+            return Center(
+              child: searchQuery.isEmpty
+                  ? const Text('No conversations found.')
+                  : const Text('No chats match your search.'),
+            );
           }
 
           final chats = snapshot.data!.docs;
 
-          // Collect user IDs for batch fetching
           final userIds = chats
               .expand((chat) => List<String>.from(chat['participants']))
               .toSet()
               .where((id) => id != currentUserId)
               .toList();
+
           return FutureBuilder<QuerySnapshot>(
             future: StudentUsersCollection()
                 .usersCollection
@@ -79,6 +103,36 @@ class ChatsPage extends StatelessWidget {
                   final otherUserProfile =
                       otherUserData['profilePicture'] ?? '';
 
+                  // Search filter
+                  if (searchQuery.isNotEmpty &&
+                      !otherUserName
+                          .toLowerCase()
+                          .contains(searchQuery.toLowerCase())) {
+                    return const SizedBox.shrink();
+                  }
+// Retrieve last message dynamically
+                  /*return FutureBuilder<QuerySnapshot>(
+                      future: ChatCollection()
+                          .chatCollection
+                          .doc(chat.id)
+                          .collection('messages')
+                          .orderBy('timestamp', descending: true)
+                          .limit(1)
+                          .get(),
+                      builder: (context, messageSnapshot) {
+                        String lastMessageText = "No messages yet";
+                        DateTime? lastMessageTime;
+
+                        if (messageSnapshot.hasData &&
+                            messageSnapshot.data!.docs.isNotEmpty) {
+                          final lastMessage = messageSnapshot.data!.docs.first
+                              .data() as Map<String, dynamic>;
+                          lastMessageText = lastMessage['text'] ?? "No text";
+                          lastMessageTime =
+                              (lastMessage['timestamp'] as Timestamp?)
+                                  ?.toDate();
+                        }
+*/
                   return ListTile(
                     leading: CircleAvatar(
                       backgroundImage: otherUserProfile.isNotEmpty
@@ -89,23 +143,18 @@ class ChatsPage extends StatelessWidget {
                           : null,
                     ),
                     title: Text(otherUserName),
-                    subtitle: Text('...'),
-                    /*FutureBuilder<List<Chat>>(
-                      future: chatCollection.getMessages(chat.id).last,
-                      builder: (context, messageSnapshot) {
-                        if (!messageSnapshot.hasData ||
-                            messageSnapshot.data!.isEmpty) {
-                          return const Text('No messages yet');
-                        }
-
-                        final lastMessage = messageSnapshot.data!.last.text;
-                        return Text(
-                          lastMessage,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        );
-                      },
-                    ),*/
+                    /*subtitle: Text(
+                      lastMessageText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: lastMessageTime != null
+                        ? Text(
+                            TimeOfDay.fromDateTime(lastMessageTime)
+                                .format(context),
+                            style: const TextStyle(fontSize: 12),
+                          )
+                        : null,*/
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -115,12 +164,53 @@ class ChatsPage extends StatelessWidget {
                         ),
                       ),
                     ),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (value) async {
+                        if (value == 'Delete') {
+                          _confirmDeleteChat(context, chat.id);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'Delete',
+                          child: Text('Delete Chat'),
+                        ),
+                      ],
+                    ),
                   );
                 },
               );
+              // });
             },
           );
         },
+      ),
+    );
+  }
+
+  void _confirmDeleteChat(BuildContext context, String chatId) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Chat'),
+        content: const Text('Are you sure you want to delete this chat?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await ChatCollection().deleteChatRoom(chatId);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Chat deleted successfully.')),
+              );
+              setState(() {}); // Refresh UI after deletion
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
       ),
     );
   }
@@ -133,7 +223,10 @@ class StartNewChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChatPageScaffold(
-      appBar: AppBar(title: const Text('Start New Chat')),
+      appBar: AppBar(
+        title: const Text('Start New Chat'),
+        actions: [],
+      ),
       body: FutureBuilder<List<DocumentSnapshot>>(
         future: FriendshipsCollection().getNewFriends(currentUserId),
         builder: (context, snapshot) {
@@ -186,7 +279,6 @@ class StartNewChatScreen extends StatelessWidget {
   }
 
   Future<String> _getOrCreateChat(String friendId) async {
-    // Check if a chat already exists between the current user and the selected friend
     final chatQuery = await ChatCollection()
         .chatCollection
         .where('participants', arrayContains: currentUserId)
@@ -195,12 +287,10 @@ class StartNewChatScreen extends StatelessWidget {
     for (var doc in chatQuery.docs) {
       final participants = List<String>.from(doc['participants']);
       if (participants.contains(friendId)) {
-        // Chat exists
         return doc.id;
       }
     }
 
-    // If no chat exists, create one
     final newChatRef =
         ChatCollection().createChatRoom([currentUserId, friendId]);
     return newChatRef;
