@@ -322,23 +322,21 @@ class _SearchedProfileState extends State<SearchedProfile> {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     return SearchedScaffold(
       appBar: AppBar(
-        elevation: 0,
         title: FutureBuilder<Map<String, dynamic>>(
           future: _fetchUserData(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const CircularProgressIndicator();
-            }
-            if (snapshot.hasError || !snapshot.hasData) {
-              return const Text("User not found");
+              return Row(
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(width: 8),
+                  //const Text("Fetching user details..."),
+                ],
+              );
             }
             return Text(snapshot.data!['username'],
-                style: const TextStyle(fontWeight: FontWeight.bold));
+                style: TextStyle(fontWeight: FontWeight.bold));
           },
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: FutureBuilder<Map<String, dynamic>>(

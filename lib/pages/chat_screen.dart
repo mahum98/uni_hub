@@ -79,7 +79,6 @@ class _ChatScreenState extends State<ChatScreen> {
           'Message from $currentUserName',
           text,
           {'type': 'text_message', 'senderId': currentUserId});
-      print('Notification sent successfully.');
     } catch (e) {
       print('Failed to send notification: $e');
     }
