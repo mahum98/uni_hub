@@ -48,7 +48,7 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
       final currentUserName =
-          StudentUsersCollection().getUsername(currentUserId);
+          await StudentUsersCollection().getUsername(currentUserId);
 
       final notificationDocRef =
           FirebaseFirestore.instance.collection('notifications').doc();
@@ -74,7 +74,7 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
 
-      await FCMService().sendNotification(
+      await FCMService().sendNotificationViaFCM(
           receiverToken,
           'Message from $currentUserName',
           text,
@@ -306,11 +306,11 @@ class _ChatScreenState extends State<ChatScreen> {
               child: const Text("Cancel"),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(context).pop(); // Close the dialog
-                chatCollection.deleteMessage(
-                    chatRoomId: widget.chatId,
-                    messageId: msgId); // Delete message
+                await chatCollection.deleteMessage(
+                    chatRoomId: widget.chatId, messageId: msgId);
+                print('msg deleted');
               },
               child: const Text("Delete"),
             ),

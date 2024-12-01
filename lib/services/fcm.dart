@@ -1,61 +1,58 @@
 import 'dart:convert';
-//import 'dart:io';
-//import 'package:http/http.dart' as http;
-import 'package:flutter/services.dart';
-import 'package:googleapis_auth/auth_io.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class FCMService {
-  final Future<String> serviceAccountJson = loadPrivateKey();
+  final FlutterLocalNotificationsPlugin localNotificationsPlugin =
+      FlutterLocalNotificationsPlugin();
 
-  static Future<String> loadPrivateKey() async {
-    try {
-      const String assetPath = 'assets/private_key.json';
-      // Load the JSON file from the assets
-      final String keyData = await rootBundle.loadString(assetPath);
-      final parsedKey = jsonDecode(keyData); // Throws error if invalid JSON
-      if (parsedKey == null || parsedKey.isEmpty) {
-        throw FormatException('Private key JSON is empty or invalid.');
-      }
-      return keyData;
-    } catch (e) {
-      print('Error loading private key: $e');
-      return '';
-    }
+  Future<void> sendNotificationLocally({
+    required String title,
+    required String body,
+    required String channelId,
+  }) async {
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+      'chat_notifications', // Use chat channel by default
+      'Chat Notifications',
+      channelDescription: 'Notifications for new chat messages.',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    await localNotificationsPlugin.show(
+      0, // Notification ID
+      title,
+      body,
+      notificationDetails,
+    );
   }
 
-  Future<void> sendNotification(String receiverToken, String title, String body,
-      Map<String, dynamic>? data) async {
+  Future<void> sendNotificationViaFCM(String receiverToken, String title,
+      String body, Map<String, dynamic>? data) async {
     try {
-      final accountCredentials =
-          ServiceAccountCredentials.fromJson(serviceAccountJson);
-      final client = await clientViaServiceAccount(
-        accountCredentials,
-        ['https://www.googleapis.com/auth/firebase.messaging'],
-      );
-      final url = Uri.parse(
-          'https://fcm.googleapis.com/v1/projects/unihub-7590d/messages:send');
-      final message = {
+      // Example FCM send logic
+      final Map<String, dynamic> message = {
         'message': {
           'token': receiverToken,
           'notification': {
             'title': title,
             'body': body,
           },
+          'android': {
+            'notification': {
+              'channel_id': 'chat_notifications',
+            },
+          },
           'data': data ?? {},
         },
       };
 
-      final response = await client.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(message),
-      );
-
-      if (response.statusCode == 200) {
-        print('Notification sent!');
-      } else {
-        print('Error sending notification: ${response.body}');
-      }
+      // Send via your preferred FCM API client
+      print("Notification payload: $message");
     } catch (e) {
       print('Failed to send notification: $e');
     }
