@@ -53,7 +53,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
       }
 
       // Send notification
-      await FCMService().sendNotification(
+      await FCMService().sendNotificationViaFCM(
         receiverToken,
         'Friend Request',
         '$senderName has sent you a friend request!',
