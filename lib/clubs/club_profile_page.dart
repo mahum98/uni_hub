@@ -42,10 +42,15 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       isLoadingEvents = true;
     });
     try {
-      final events =
-          await EventCollection().getEventsByClub(widget.club.clubID);
+      final events = await EventCollection().getEventsByClub(widget.club.clubID);
       setState(() {
-        clubEvents = events;
+        clubEvents = events.where((event) {
+          // Show all public events
+          if (event.isPublic) return true;
+
+          // Show private events only to members and admins
+          return isMember || isAdmin;
+        }).toList();
       });
     } catch (e) {
       Fluttertoast.showToast(msg: "Error loading events.");
@@ -235,101 +240,134 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Widget _buildEventCard(Event event) {
-    // Convert Timestamp to DateTime
-    DateTime eventDateTime = event.eventDate.toDate();
-    String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
-    String formattedTime = DateFormat('h:mm a').format(eventDateTime);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8.0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      elevation: 4,
-      child: GestureDetector(
-        child: ListTile(
-          leading: const Icon(Icons.event, size: 32),
-          title: Text(event.eventName),
-          subtitle: Text(formattedDate + '  ' + formattedTime),
-          trailing: const Icon(Icons.arrow_forward_ios),
+      DateTime eventDateTime = event.eventDate.toDate();
+      String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
+      String formattedTime = DateFormat('h:mm a').format(eventDateTime);
+
+      return Card(
+        margin: const EdgeInsets.symmetric(vertical: 8.0),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
         ),
-        /*margin: const EdgeInsets.only(bottom: 16.0),
-      child: GestureDetector(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Event Name
-              Text(
-                event.eventName,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              // Event Date and Time
-              Row(
-                children: [
-                  const Icon(Icons.calendar_today,
-                      size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Date: $formattedDate',
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Icons.access_time, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Time: $formattedTime',
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Event Type
-              Row(
-                children: [
-                  const Icon(Icons.category, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Type: ${event.eventType}',
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Event Location
-              Row(
-                children: [
-                  const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Location: ${event.location}',
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ],
+        elevation: 4,
+        child: GestureDetector(
+          child: ListTile(
+            leading: const Icon(Icons.event, size: 32),
+            title: Text(event.eventName),
+            subtitle: Text(
+              "${event.isPublic
+                  ? 'Public'
+                  : 'Private'} Event\n$formattedDate at $formattedTime",
+            ),
+            trailing: const Icon(Icons.arrow_forward_ios),
           ),
-        ),*/
-        onTap: () {
-          Navigator.push(
+          onTap: () {
+            Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (context) => EventPage(
-                        event: event,
-                      )));
-        },
-      ),
-    );
-  }
+                builder: (context) => EventPage(event: event),
+              ),
+            );
+          },
+        ),
+      );
+    }
+// // Convert Timestamp to DateTime
+//     DateTime eventDateTime = event.eventDate.toDate();
+//     String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
+//     String formattedTime = DateFormat('h:mm a').format(eventDateTime);
+//
+//     return Card(
+//       margin: const EdgeInsets.symmetric(vertical: 8.0),
+//       shape: RoundedRectangleBorder(
+//         borderRadius: BorderRadius.circular(16),
+//       ),
+//       elevation: 4,
+//       child: GestureDetector(
+//         child: ListTile(
+//           leading: const Icon(Icons.event, size: 32),
+//           title: Text(event.eventName),
+//           subtitle: Text(formattedDate + '  ' + formattedTime),
+//           trailing: const Icon(Icons.arrow_forward_ios),
+//         ),
+//         /*margin: const EdgeInsets.only(bottom: 16.0),
+//       child: GestureDetector(
+//         child: Padding(
+//           padding: const EdgeInsets.all(16.0),
+//           child: Column(
+//             crossAxisAlignment: CrossAxisAlignment.start,
+//             children: [
+//               // Event Name
+//               Text(
+//                 event.eventName,
+//                 style: const TextStyle(
+//                   fontSize: 18,
+//                   fontWeight: FontWeight.bold,
+//                 ),
+//               ),
+//               const SizedBox(height: 8),
+//               // Event Date and Time
+//               Row(
+//                 children: [
+//                   const Icon(Icons.calendar_today,
+//                       size: 16, color: Colors.grey),
+//                   const SizedBox(width: 8),
+//                   Text(
+//                     'Date: $formattedDate',
+//                     style: const TextStyle(fontSize: 14, color: Colors.grey),
+//                   ),
+//                 ],
+//               ),
+//               const SizedBox(height: 8),
+//               Row(
+//                 children: [
+//                   const Icon(Icons.access_time, size: 16, color: Colors.grey),
+//                   const SizedBox(width: 8),
+//                   Text(
+//                     'Time: $formattedTime',
+//                     style: const TextStyle(fontSize: 14, color: Colors.grey),
+//                   ),
+//                 ],
+//               ),
+//               const SizedBox(height: 8),
+//               // Event Type
+//               Row(
+//                 children: [
+//                   const Icon(Icons.category, size: 16, color: Colors.grey),
+//                   const SizedBox(width: 8),
+//                   Text(
+//                     'Type: ${event.eventType}',
+//                     style: const TextStyle(fontSize: 14, color: Colors.grey),
+//                   ),
+//                 ],
+//               ),
+//               const SizedBox(height: 8),
+//               // Event Location
+//               Row(
+//                 children: [
+//                   const Icon(Icons.location_on, size: 16, color: Colors.grey),
+//                   const SizedBox(width: 8),
+//                   Text(
+//                     'Location: ${event.location}',
+//                     style: const TextStyle(fontSize: 14, color: Colors.grey),
+//                   ),
+//                 ],
+//               ),
+//             ],
+//           ),
+//         ),*/
+//         onTap: () {
+//           Navigator.push(
+//               context,
+//               MaterialPageRoute(
+//                   builder: (context) => EventPage(
+//                         event: event,
+//                       )));
+//         },
+//       ),
+//     );
+//   }
 
   Widget _buildAdminView() {
     return Center(
