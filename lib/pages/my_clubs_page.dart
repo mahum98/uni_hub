@@ -18,6 +18,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
   void _showCreateClubDialog(BuildContext context) {
     final nameController = TextEditingController();
     final descriptionController = TextEditingController();
+    bool isCreating = false;
 
     if (currentUserId == null) {
       Fluttertoast.showToast(
@@ -30,64 +31,95 @@ class _MyClubsPageState extends State<MyClubsPage> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Create New Club"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: "Club Name"),
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text("Create New Club"),
+              content: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      decoration: const InputDecoration(
+                        labelText: "Club Name",
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: descriptionController,
+                      decoration: const InputDecoration(
+                        labelText: "Club Description",
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 3,
+                      maxLength: 200,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descriptionController,
-                decoration:
-                const InputDecoration(labelText: "Club Description"),
-                maxLines: 3,
-                maxLength: 200,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text("Cancel"),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final clubName = nameController.text.trim();
-                final clubDescription = descriptionController.text.trim();
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text("Cancel"),
+                ),
+                ElevatedButton(
+                  onPressed: isCreating
+                      ? null
+                      : () async {
+                          final clubName = nameController.text.trim();
+                          final clubDescription =
+                              descriptionController.text.trim();
 
-                if (clubName.isEmpty || clubDescription.isEmpty) {
-                  Fluttertoast.showToast(
-                    msg: 'Please fill all fields!',
-                    toastLength: Toast.LENGTH_SHORT,
-                  );
-                  return;
-                }
+                          if (clubName.isEmpty || clubDescription.isEmpty) {
+                            Fluttertoast.showToast(
+                              msg: 'Please fill all fields!',
+                              toastLength: Toast.LENGTH_SHORT,
+                            );
+                            return;
+                          }
 
-                try {
-                  await clubs.createNewClub(
-                    clubCreatorId: currentUserId!,
-                    clubName: clubName,
-                    clubDescription: clubDescription,
-                  );
-                  Fluttertoast.showToast(
-                    msg: 'Club "$clubName" created successfully!',
-                    toastLength: Toast.LENGTH_SHORT,
-                  );
-                  Navigator.of(context).pop();
-                } catch (e) {
-                  Fluttertoast.showToast(
-                    msg: 'Error creating club. Please try again.',
-                    toastLength: Toast.LENGTH_SHORT,
-                  );
-                }
-              },
-              child: const Text("Create"),
-            ),
-          ],
+                          setState(() {
+                            isCreating = true;
+                          });
+
+                          try {
+                            await clubs.createNewClub(
+                              clubCreatorId: currentUserId!,
+                              clubName: clubName,
+                              clubDescription: clubDescription,
+                            );
+                            Fluttertoast.showToast(
+                              msg: 'Club "$clubName" created successfully!',
+                              toastLength: Toast.LENGTH_SHORT,
+                            );
+                            Navigator.of(context).pop();
+                          } catch (e) {
+                            Fluttertoast.showToast(
+                              msg: 'Error creating club. Please try again.',
+                              toastLength: Toast.LENGTH_SHORT,
+                            );
+                            setState(() {
+                              isCreating = false;
+                            });
+                          }
+                        },
+                  child: isCreating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text("Create"),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -126,7 +158,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
         title: const Text('My Clubs'),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary, size: 30,),
+            icon: Icon(Icons.add,
+                color: Theme.of(context).colorScheme.onPrimary, size: 30),
             onPressed: () => _showCreateClubDialog(context),
           ),
         ],
@@ -134,29 +167,32 @@ class _MyClubsPageState extends State<MyClubsPage> {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // Administrated Clubs Section
-          const Text(
-            "Administration",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
+          _buildSectionHeader("Administration"),
           _buildClubList(
             stream: clubs.getAdminClubs(currentUserId!),
             emptyMessage: "You do not administer any clubs.",
           ),
-          Divider(height: 32, color: Theme.of(context).colorScheme.surface,),
-
-          // Membership Clubs Section
-          const Text(
-            "Memberships",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
+          const Divider(height: 32),
+          _buildSectionHeader("Memberships"),
           _buildClubList(
             stream: clubs.getMemberClubs(currentUserId!),
             emptyMessage: "You have not joined any clubs.",
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     );
   }
@@ -195,27 +231,84 @@ class _MyClubsPageState extends State<MyClubsPage> {
             return Card(
               elevation: 3,
               margin: const EdgeInsets.symmetric(vertical: 8),
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(12),
-                title: Text(
-                  club.clubName,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  club.clubDescription,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.chat),
-                      onPressed: () => _openGroupDiscussions(context, club),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          child: const Icon(Icons.group, color: Colors.white),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                club.clubName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                club.clubDescription,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.info_outline),
-                      onPressed: () => _navigateToClubProfile(context, club),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        ElevatedButton.icon(
+                          icon: Icon(
+                            Icons.chat,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          label: Text("Discuss",
+                              style:
+                                  TextStyle(color: Colors.black, fontSize: 12)),
+                          onPressed: () => _openGroupDiscussions(context, club),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            backgroundColor:
+                                Theme.of(context).colorScheme.secondary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          icon: Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          label: Text(
+                            "Profile",
+                            style: TextStyle(color: Colors.black, fontSize: 12),
+                          ),
+                          onPressed: () =>
+                              _navigateToClubProfile(context, club),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

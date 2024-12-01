@@ -8,6 +8,7 @@ import 'package:uni_hub/events/event_page.dart';
 import 'members_list_page.dart';
 
 import 'package:intl/intl.dart'; // For date formatting
+
 class ClubProfilePage extends StatefulWidget {
   final Club club;
 
@@ -37,14 +38,17 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Future<void> _initializePage() async {
     try {
-      final username = await StudentUsersCollection().getUsername(currentUserID);
-      final userRole = await ClubsCollection().getUserRoleInClub(widget.club.clubID, currentUserID);
+      final username =
+          await StudentUsersCollection().getUsername(currentUserID);
+      final userRole = await ClubsCollection()
+          .getUserRoleInClub(widget.club.clubID, currentUserID);
 
       // Fetch updated member count
       final clubData = await ClubsCollection().getClubData(widget.club.clubID);
 
       // Fetch events for the club
-      final events = await EventCollection().getEventsByClub(widget.club.clubID);
+      final events =
+          await EventCollection().getEventsByClub(widget.club.clubID);
 
       setState(() {
         currentUserName = username;
@@ -189,24 +193,25 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           isLoadingEvents
               ? const Center(child: CircularProgressIndicator())
               : clubEvents.isEmpty
-              ? const Center(
-            child: Text(
-              "No events available.",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-          )
-              : ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: clubEvents.length,
-            itemBuilder: (context, index) {
-              return _buildEventCard(clubEvents[index]);
-            },
-          ),
+                  ? const Center(
+                      child: Text(
+                        "No events available.",
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: clubEvents.length,
+                      itemBuilder: (context, index) {
+                        return _buildEventCard(clubEvents[index]);
+                      },
+                    ),
         ],
       ),
     );
   }
+
   Widget _buildEventCard(Event event) {
     // Convert Timestamp to DateTime
     DateTime eventDateTime = event.eventDate.toDate();
@@ -242,7 +247,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
+                  const Icon(Icons.calendar_today,
+                      size: 16, color: Colors.grey),
                   const SizedBox(width: 8),
                   Text(
                     'Date: $formattedDate',
@@ -268,7 +274,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     );
   }
 
-
   Widget _buildAdminView() {
     return Center(
       child: ElevatedButton.icon(
@@ -276,7 +281,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => EventCreationPage(clubID: widget.club.clubID),
+              builder: (context) =>
+                  EventCreationPage(clubID: widget.club.clubID),
             ),
           );
         },
@@ -317,13 +323,13 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         onPressed: isMembershipLoading ? null : _toggleMembership,
         icon: isMembershipLoading
             ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            color: Colors.white,
-            strokeWidth: 2,
-          ),
-        )
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
             : const Icon(Icons.person_add),
         label: const Text(
           "Join Club",
