@@ -125,60 +125,102 @@ class _EventCreationPageState extends State<EventCreationPage> {
       appBar: AppBar(
         title: const Text('Create New Event'),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              _buildReadOnlyField('Club Name', _clubName),
-              _buildTextField(
-                label: 'Event Name',
-                hint: 'Enter event name',
-                onSaved: (value) => _eventName = value ?? '',
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Event name is required'
-                    : null,
-              ),
-              _buildTextField(
-                label: 'Event Type',
-                hint: 'Enter event type',
-                onSaved: (value) => _eventType = value ?? '',
-              ),
-              _buildTextField(
-                label: 'Description',
-                hint: 'Enter event description',
-                onSaved: (value) => _description = value ?? '',
-                maxLines: 3,
-              ),
-              _buildTextField(
-                label: 'Location',
-                hint: 'Enter event location',
-                onSaved: (value) => _location = value ?? '',
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Location is required'
-                    : null,
-              ),
-              _buildDateTimeField(
-                label: 'Event Date & Time',
-                value: _formatDateTime(_eventDateTime),
-                onTap: _pickDateTime,
-              ),
-              SwitchListTile(
-                title: const Text('Is Public'),
-                value: _isPublic,
-                onChanged: (value) => setState(() {
-                  _isPublic = value;
-                }),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: _createEvent,
-                style:
-                    ElevatedButton.styleFrom(padding: const EdgeInsets.all(16)),
-                child: const Text('Create Event'),
-              ),
-            ],
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Create Event for $_clubName',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 20),
+                Card(
+                  elevation: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextField(
+                          label: 'Event Name',
+                          hint: 'Enter event name',
+                          onSaved: (value) => _eventName = value ?? '',
+                          validator: (value) =>
+                          value == null || value.isEmpty
+                              ? 'Event name is required'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextField(
+                          label: 'Event Type',
+                          hint: 'Enter event type (e.g., Workshop)',
+                          onSaved: (value) => _eventType = value ?? '',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextField(
+                          label: 'Description',
+                          hint: 'Enter event description',
+                          onSaved: (value) => _description = value ?? '',
+                          maxLines: 3,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextField(
+                          label: 'Location',
+                          hint: 'Enter event location',
+                          onSaved: (value) => _location = value ?? '',
+                          validator: (value) =>
+                          value == null || value.isEmpty
+                              ? 'Location is required'
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Card(
+                  elevation: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: _buildDateTimeField(
+                      label: 'Event Date & Time',
+                      value: _formatDateTime(_eventDateTime),
+                      onTap: _pickDateTime,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('Make this event public'),
+                  value: _isPublic,
+                  onChanged: (value) => setState(() {
+                    _isPublic = value;
+                  }),
+                ),
+                const SizedBox(height: 20),
+                Align(
+                  alignment: Alignment.center,
+                  child: ElevatedButton(
+                    onPressed: _createEvent,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 24,
+                      ),
+                    ),
+                    child: const Text(
+                      'Create Event',
+                      style: TextStyle(fontSize: 16),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

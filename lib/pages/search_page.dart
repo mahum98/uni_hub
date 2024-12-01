@@ -105,7 +105,7 @@ class _SearchPageState extends State<SearchPage> {
                       .center, // Centers the search bar in the row
                   children: [
                     SizedBox(
-                      width: 300, // Adjust the width as needed
+                      width: 397, // Adjust the width as needed
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(30),

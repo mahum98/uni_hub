@@ -159,7 +159,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     children: [
                       // Club Description
                       Card(
-                        elevation: 4,
+                        elevation: 2,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -193,7 +193,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                         icon: const Icon(Icons.groups),
                         label: Text("Members: $memberCount"),
                       ),
-                      const Divider(thickness: 1, height: 40),
+                      //const Divider(thickness: 1, height: 40),
 
                       // Membership and Events Section
                       if (isAdmin)
