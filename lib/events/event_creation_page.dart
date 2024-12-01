@@ -18,7 +18,6 @@ class EventCreationPage extends StatefulWidget {
 class _EventCreationPageState extends State<EventCreationPage> {
   final _formKey = GlobalKey<FormState>();
   final EventCollection _eventCollection = EventCollection();
-
   // Form Fields
   String _eventName = '';
   String _eventType = '';
@@ -75,9 +74,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
       try {
         await _eventCollection.addEvent(event);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Event "${event.eventName}" created successfully!')),
+          SnackBar(
+              content:
+                  Text('Event "${event.eventName}" created successfully!')),
         );
-        Navigator.pop(context);
+        Navigator.pop(context, true);
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to create event: $e')),
@@ -135,8 +136,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 label: 'Event Name',
                 hint: 'Enter event name',
                 onSaved: (value) => _eventName = value ?? '',
-                validator: (value) =>
-                value == null || value.isEmpty ? 'Event name is required' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Event name is required'
+                    : null,
               ),
               _buildTextField(
                 label: 'Event Type',
@@ -153,8 +155,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 label: 'Location',
                 hint: 'Enter event location',
                 onSaved: (value) => _location = value ?? '',
-                validator: (value) =>
-                value == null || value.isEmpty ? 'Location is required' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Location is required'
+                    : null,
               ),
               _buildDateTimeField(
                 label: 'Event Date & Time',
@@ -171,7 +174,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: _createEvent,
-                style: ElevatedButton.styleFrom(padding: const EdgeInsets.all(16)),
+                style:
+                    ElevatedButton.styleFrom(padding: const EdgeInsets.all(16)),
                 child: const Text('Create Event'),
               ),
             ],

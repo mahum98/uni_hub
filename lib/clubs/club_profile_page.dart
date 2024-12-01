@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event_creation_page.dart';
@@ -36,16 +37,33 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     _initializePage();
   }
 
+  void _loadClubEvents() async {
+    setState(() {
+      isLoadingEvents = true;
+    });
+    try {
+      final events =
+          await EventCollection().getEventsByClub(widget.club.clubID);
+      setState(() {
+        clubEvents = events;
+      });
+    } catch (e) {
+      Fluttertoast.showToast(msg: "Error loading events.");
+    } finally {
+      setState(() {
+        isLoadingEvents = false;
+      });
+    }
+  }
+
   Future<void> _initializePage() async {
     try {
       final username =
           await StudentUsersCollection().getUsername(currentUserID);
       final userRole = await ClubsCollection()
           .getUserRoleInClub(widget.club.clubID, currentUserID);
-
       // Fetch updated member count
       final clubData = await ClubsCollection().getClubData(widget.club.clubID);
-
       // Fetch events for the club
       final events =
           await EventCollection().getEventsByClub(widget.club.clubID);
@@ -119,94 +137,98 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.club.clubName),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          // Club Name
-          Center(
-            child: Text(
-              widget.club.clubName,
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Club Description
-          Card(
-            elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Text(
-                widget.club.clubDescription.isNotEmpty
-                    ? widget.club.clubDescription
-                    : "No description available.",
-                style: const TextStyle(fontSize: 16),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 200.0,
+            flexibleSpace: FlexibleSpaceBar(
+              title: Text(widget.club.clubName),
+              background: Image.asset(
+                'logo.png', // Replace with a valid image path
+                fit: BoxFit.cover,
               ),
             ),
+            pinned: true,
           ),
-
-          const SizedBox(height: 16),
-
-          // Member Count Button
-          TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      MembersListPage(clubID: widget.club.clubID),
-                ),
-              );
-            },
-            icon: const Icon(Icons.groups),
-            label: Text(
-              "Members: $memberCount",
-              style: const TextStyle(fontSize: 16),
-            ),
-          ),
-
-          const SizedBox(height: 32),
-
-          // Role-based View
-          if (isAdmin)
-            _buildAdminView()
-          else if (isMember)
-            _buildMemberView()
-          else
-            _buildNonMemberView(),
-
-          const SizedBox(height: 32),
-
-          // Club Events Section
-          const Text(
-            "Club Events",
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          isLoadingEvents
-              ? const Center(child: CircularProgressIndicator())
-              : clubEvents.isEmpty
-                  ? const Center(
-                      child: Text(
-                        "No events available.",
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
+          SliverList(
+            delegate: SliverChildListDelegate(
+              [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    children: [
+                      // Club Description
+                      Card(
+                        elevation: 4,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Text(
+                            widget.club.clubDescription.isNotEmpty
+                                ? widget.club.clubDescription
+                                : "No description available.",
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: clubEvents.length,
-                      itemBuilder: (context, index) {
-                        return _buildEventCard(clubEvents[index]);
-                      },
-                    ),
+                      const SizedBox(height: 16),
+
+                      // Members Button
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 12, horizontal: 16),
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  MembersListPage(clubID: widget.club.clubID),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.groups),
+                        label: Text("Members: $memberCount"),
+                      ),
+                      const Divider(thickness: 1, height: 40),
+
+                      // Membership and Events Section
+                      if (isAdmin)
+                        _buildAdminView()
+                      else if (isMember)
+                        _buildMemberView()
+                      else
+                        _buildNonMemberView(),
+                      const Divider(thickness: 1, height: 40),
+
+                      // Club Events Section
+                      const Text(
+                        "Club Events",
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 16),
+                      isLoadingEvents
+                          ? const CircularProgressIndicator()
+                          : clubEvents.isEmpty
+                              ? const Text("No events available.")
+                              : ListView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: clubEvents.length,
+                                  itemBuilder: (context, index) {
+                                    return _buildEventCard(clubEvents[index]);
+                                  },
+                                ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -215,28 +237,30 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   Widget _buildEventCard(Event event) {
     // Convert Timestamp to DateTime
     DateTime eventDateTime = event.eventDate.toDate();
-
-    // Format the date and time
     String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
     String formattedTime = DateFormat('h:mm a').format(eventDateTime);
 
-    return GestureDetector(
-      onTap: () {
-        // Navigate to the Event Details Page
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => EventPage(event: event),
-          ),
-        );
-      },
-      child: Card(
-        margin: const EdgeInsets.only(bottom: 16.0),
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8.0),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      elevation: 4,
+      child: GestureDetector(
+        child: ListTile(
+          leading: const Icon(Icons.event, size: 32),
+          title: Text(event.eventName),
+          subtitle: Text(formattedDate + '  ' + formattedTime),
+          trailing: const Icon(Icons.arrow_forward_ios),
+        ),
+        /*margin: const EdgeInsets.only(bottom: 16.0),
+      child: GestureDetector(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Event Name
               Text(
                 event.eventName,
                 style: const TextStyle(
@@ -245,6 +269,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 ),
               ),
               const SizedBox(height: 8),
+              // Event Date and Time
               Row(
                 children: [
                   const Icon(Icons.calendar_today,
@@ -267,9 +292,41 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              // Event Type
+              Row(
+                children: [
+                  const Icon(Icons.category, size: 16, color: Colors.grey),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Type: ${event.eventType}',
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Event Location
+              Row(
+                children: [
+                  const Icon(Icons.location_on, size: 16, color: Colors.grey),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Location: ${event.location}',
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                ],
+              ),
             ],
           ),
-        ),
+        ),*/
+        onTap: () {
+          Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) => EventPage(
+                        event: event,
+                      )));
+        },
       ),
     );
   }
@@ -284,7 +341,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               builder: (context) =>
                   EventCreationPage(clubID: widget.club.clubID),
             ),
-          );
+          ).then((value) {
+            if (value == true) {
+              _loadClubEvents();
+            }
+          });
         },
         icon: const Icon(Icons.event),
         label: const Text("Add an Event"),
