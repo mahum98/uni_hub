@@ -209,12 +209,12 @@ class ClubsCollection {
       await clubRef.update({
         'memberCount': FieldValue.increment(1),
       });
-      /*DocumentReference userRef =
+      DocumentReference userRef =
           StudentUsersCollection().usersCollection.doc(userID);
       await userRef.update({
         'clubs':
             FieldValue.arrayUnion([clubID]) // Adds clubID to the 'clubs' array
-      });*/
+      });
       print("User $userID added to club $clubID with role $role.");
     } catch (e) {
       print("Error adding user to club: $e");
@@ -238,11 +238,11 @@ class ClubsCollection {
       await clubRef.update({
         'memberCount': FieldValue.increment(-1),
       });
-      /*DocumentReference userRef =
+      DocumentReference userRef =
           StudentUsersCollection().usersCollection.doc(userID);
       await userRef.update({
         'clubs': FieldValue.arrayRemove([clubID])
-      });*/
+      });
       print("User $userID removed from club $clubID.");
     } catch (e) {
       print("Error removing user from club: $e");

@@ -5,7 +5,6 @@ import 'package:uni_hub/pages/profile_page.dart';
 import 'package:uni_hub/clubs/club_profile_page.dart';
 import 'package:uni_hub/pages/searched_profile.dart';
 import '../components/user.dart';
-import '../services/auth_service.dart';
 import '../themes/custom_scaffold.dart';
 
 class SearchPage extends StatefulWidget {
@@ -21,7 +20,6 @@ class _SearchPageState extends State<SearchPage> {
   final ClubsCollection _clubsCollection = ClubsCollection();
   List<Map<String, dynamic>> _searchResults = [];
   bool _showDropdown = false;
-  final AuthService _authService = AuthService();
 
   Future<void> _searchUsersAndClubs(String query) async {
     if (query.trim().isEmpty) {
@@ -105,7 +103,8 @@ class _SearchPageState extends State<SearchPage> {
                       .center, // Centers the search bar in the row
                   children: [
                     SizedBox(
-                      width: 397, // Adjust the width as needed
+                      width: MediaQuery.of(context).size.width *
+                          0.8, // Adjust the width as needed
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(30),

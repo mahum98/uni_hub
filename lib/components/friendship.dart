@@ -147,4 +147,9 @@ class FriendshipsCollection {
       print('Error creating friendship: $e');
     }
   }
+
+  Future<int> getFriendCount(String userID) async {
+    var friends = await FriendshipsCollection().getFriendsIds(userID);
+    return friends.length;
+  }
 }

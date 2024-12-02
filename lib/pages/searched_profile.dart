@@ -10,6 +10,7 @@ import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chat_screen.dart';
 
 import 'package:shimmer/shimmer.dart';
+import '../components/friendship.dart';
 import '../services/fcm.dart';
 import '../themes/searched_scaffold.dart';
 import 'package:intl/intl.dart';
@@ -209,19 +210,29 @@ class _SearchedProfileState extends State<SearchedProfile> {
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
 
-        await FirebaseFirestore.instance
-            .collection('friendships')
+        await FriendshipsCollection()
+            .friendshipsCollection
             .doc(docId)
             .update({'status': 'accepted'});
 
         setState(() {
           _isFriend = true; // Update state
         });
-
         Fluttertoast.showToast(
           msg: 'Friend request accepted!',
           toastLength: Toast.LENGTH_SHORT,
         );
+        int fc1 =
+            await FriendshipsCollection().getFriendCount(widget.user.userID);
+        int fc2 = await FriendshipsCollection().getFriendCount(currentUserId!);
+        StudentUsersCollection()
+            .usersCollection
+            .doc(widget.user.userID)
+            .update({'friendCount': fc1});
+        StudentUsersCollection()
+            .usersCollection
+            .doc(currentUserId)
+            .update({'friendCount': fc2});
       }
     } catch (e) {
       print("Error accepting friend request: $e");

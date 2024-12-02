@@ -5,6 +5,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/authentication/login_page.dart';
+import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
 import 'package:uni_hub/services/auth_service.dart';
@@ -23,12 +25,12 @@ class _ProfilePageState extends State<ProfilePage> {
   String username = '';
   String email = '';
   String department = '';
-  int groupsCount = 1;
+  int groupsCount = 0;
   int friendCount = 0;
   String about = '';
   List interests = [];
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final StudentUsersCollection _userService = StudentUsersCollection();
+  final _students = StudentUsersCollection();
+  final _clubs = ClubsCollection();
   final AuthService _authService = AuthService();
   bool isLoading = true;
   @override
@@ -56,14 +58,18 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _getUserData() async {
     try {
-      DocumentSnapshot userDoc =
-          await _firestore.collection('users').doc(widget.userId).get();
+      int fc = await FriendshipsCollection().getFriendCount(widget.userId);
+      DocumentSnapshot userDoc = await StudentUsersCollection()
+          .usersCollection
+          .doc(widget.userId)
+          .get();
       if (userDoc.exists) {
         setState(() {
           username = userDoc.get('username') ?? 'Unknown';
           email = userDoc.get('email') ?? 'Unknown';
           department = userDoc.get('department') ?? 'Unknown';
-          friendCount = userDoc.get('friendCount') ?? 0;
+          friendCount = fc;
+          groupsCount = userDoc['clubs'].length ?? 0;
           about = userDoc.get('about') ?? 'Unknown';
           interests = userDoc.get('interests') ?? [];
           profilePicture = userDoc.get('profilePicture') ?? '';
@@ -78,7 +84,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _updateAbout(String newAbout) async {
     try {
-      await _userService.updateUserAbout(
+      await _students.updateUserAbout(
         userId: widget.userId,
         about: newAbout,
       );
@@ -96,7 +102,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _updateInterests(List newInterests) async {
     try {
-      await _userService.updateInterests(
+      await _students.updateInterests(
         userId: widget.userId,
         interests: newInterests,
       );
@@ -113,7 +119,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _updatePfp(String newPfp) async {
     try {
-      await _userService.updatePfp(widget.userId, newPfp);
+      await _students.updatePfp(widget.userId, newPfp);
       setState(() {
         profilePicture = newPfp;
         ;
@@ -298,9 +304,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         ? Shimmer.fromColors(
                             baseColor: theme.scaffoldBackgroundColor,
                             highlightColor: theme.colorScheme.primary,
-                            child: CircleAvatar(
-                              radius: MediaQuery.of(context).size.width * 0.20,
-                              backgroundColor: theme.colorScheme.secondary,
+                            child: Center(
+                              child: CircleAvatar(
+                                radius:
+                                    MediaQuery.of(context).size.width * 0.20,
+                                backgroundColor: theme.colorScheme.secondary,
+                              ),
                             ),
                           )
                         : CircleAvatar(
@@ -308,18 +317,24 @@ class _ProfilePageState extends State<ProfilePage> {
                             backgroundImage:
                                 AssetImage(profilePicture) as ImageProvider,
                           ),
-                    GestureDetector(
-                      onTap: _pickImageDialog,
-                      child: CircleAvatar(
-                        radius: 20,
-                        backgroundColor: theme.colorScheme.primary,
-                        child: Icon(
-                          Icons.edit,
-                          color: theme.colorScheme.onPrimary,
-                          size: 16,
-                        ),
-                      ),
-                    ),
+                    isLoading
+                        ? Shimmer.fromColors(
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Container(),
+                          )
+                        : GestureDetector(
+                            onTap: _pickImageDialog,
+                            child: CircleAvatar(
+                              radius: 20,
+                              backgroundColor: theme.colorScheme.primary,
+                              child: Icon(
+                                Icons.edit,
+                                color: theme.colorScheme.onPrimary,
+                                size: 16,
+                              ),
+                            ),
+                          ),
                   ],
                 ),
               ),
@@ -504,24 +519,75 @@ class _ProfilePageState extends State<ProfilePage> {
                   // Clubs Section
                   _buildCardSection(
                       title: 'Clubs',
-                      content: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Tennis Club',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Sports Department',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                          ),
-                        ),
-                        trailing: Icon(
-                          Icons.shield_outlined,
-                          color: theme.colorScheme.primary,
-                        ),
+                      content: StreamBuilder<List<Club>>(
+                        stream: _clubs.getAllClubs(widget.userId),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const Center(
+                                child: CircularProgressIndicator());
+                          }
+
+                          if (snapshot.hasError) {
+                            return Center(
+                              child: Text(
+                                'Failed to load clubs',
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
+                            );
+                          }
+
+                          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                            return Center(
+                              child: Text(
+                                'No clubs found',
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface
+                                      .withOpacity(0.7),
+                                ),
+                              ),
+                            );
+                          }
+
+                          final clubs = snapshot.data!;
+
+                          return ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: clubs.length,
+                            itemBuilder: (context, index) {
+                              final club = clubs[index];
+                              final clubName = club.clubName;
+                              final memberCount = club.memberCount;
+
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  clubName,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '$memberCount members',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurface
+                                        .withOpacity(0.7),
+                                  ),
+                                ),
+                                trailing: club.clubCreatorId == widget.userId
+                                    ? Icon(
+                                        Icons.shield_outlined,
+                                        color: theme.colorScheme.primary,
+                                      )
+                                    : null,
+                              );
+                            },
+                          );
+                        },
                       ),
                     ),
             ],
