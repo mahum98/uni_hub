@@ -206,7 +206,9 @@ class _ChatsPageState extends State<ChatsPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Chat deleted successfully.')),
               );
-              setState(() {}); // Refresh UI after deletion
+              /*setState(() {
+
+              });*/
             },
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),

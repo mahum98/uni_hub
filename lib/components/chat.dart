@@ -3,12 +3,14 @@ import 'package:uni_hub/components/user.dart';
 
 /// Represents a single chat message
 class Chat {
+  final String msgId;
   final String senderId; // For one-to-one chats; can be null for group chats
   final String text;
   final DateTime timestamp;
   //final bool isRead;
 
   Chat({
+    required this.msgId,
     required this.senderId,
     required this.text,
     required this.timestamp,
@@ -26,8 +28,9 @@ class Chat {
   }
 
   /// Creates a Chat instance from Firestore data
-  factory Chat.fromFirestore(Map<String, dynamic> data) {
+  factory Chat.fromFirestore(Map<String, dynamic> data, String msgId) {
     return Chat(
+      msgId: msgId,
       senderId: data['senderId'] ?? '',
       text: data['text'] ?? '',
       timestamp: (data['timestamp'] as Timestamp).toDate(),
@@ -72,12 +75,12 @@ class ChatCollection {
   /// Deletes a specific chat room and its messages
   Future<void> deleteChatRoom(String chatRoomId) async {
     try {
-      final messagesSnapshot =
+      /*final messagesSnapshot =
           await chatCollection.doc(chatRoomId).collection('messages').get();
 
       for (var doc in messagesSnapshot.docs) {
         await doc.reference.delete();
-      }
+      }*/
       await chatCollection.doc(chatRoomId).delete();
     } catch (e) {
       throw Exception("Failed to delete chat room: $e");
@@ -91,15 +94,16 @@ class ChatCollection {
     required String text,
   }) async {
     try {
+      DocumentReference msgRef =
+          await chatCollection.doc(chatRoomId).collection('messages').doc();
       final chat = Chat(
+        msgId: msgRef.id,
         senderId: senderId,
         text: text,
         timestamp: DateTime.now(),
       );
-      await chatCollection
-          .doc(chatRoomId)
-          .collection('messages')
-          .add(chat.toFirestore());
+
+      msgRef.set(chat.toFirestore());
     } catch (e) {
       throw Exception("Failed to send message: $e");
     }
@@ -162,7 +166,7 @@ class ChatCollection {
         .orderBy('timestamp', descending: true)
         .snapshots()
         .map((snapshot) => snapshot.docs
-            .map((doc) => Chat.fromFirestore(doc.data()))
+            .map((doc) => Chat.fromFirestore(doc.data(), doc.id))
             .toList());
   }
 

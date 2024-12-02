@@ -42,7 +42,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       isLoadingEvents = true;
     });
     try {
-      final events = await EventCollection().getEventsByClub(widget.club.clubID);
+      final events =
+          await EventCollection().getEventsByClub(widget.club.clubID);
       setState(() {
         clubEvents = events.where((event) {
           // Show all public events
@@ -149,7 +150,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             flexibleSpace: FlexibleSpaceBar(
               title: Text(widget.club.clubName),
               background: Image.asset(
-                'logo.png', // Replace with a valid image path
+                'assets/logo.png', // Replace with a valid image path
                 fit: BoxFit.cover,
               ),
             ),
@@ -240,39 +241,36 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Widget _buildEventCard(Event event) {
+    DateTime eventDateTime = event.eventDate.toDate();
+    String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
+    String formattedTime = DateFormat('h:mm a').format(eventDateTime);
 
-      DateTime eventDateTime = event.eventDate.toDate();
-      String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
-      String formattedTime = DateFormat('h:mm a').format(eventDateTime);
-
-      return Card(
-        margin: const EdgeInsets.symmetric(vertical: 8.0),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        elevation: 4,
-        child: GestureDetector(
-          child: ListTile(
-            leading: const Icon(Icons.event, size: 32),
-            title: Text(event.eventName),
-            subtitle: Text(
-              "${event.isPublic
-                  ? 'Public'
-                  : 'Private'} Event\n$formattedDate at $formattedTime",
-            ),
-            trailing: const Icon(Icons.arrow_forward_ios),
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8.0),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      elevation: 4,
+      child: GestureDetector(
+        child: ListTile(
+          leading: const Icon(Icons.event, size: 32),
+          title: Text(event.eventName),
+          subtitle: Text(
+            "${event.isPublic ? 'Public' : 'Private'} Event\n$formattedDate at $formattedTime",
           ),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => EventPage(event: event),
-              ),
-            );
-          },
+          trailing: const Icon(Icons.arrow_forward_ios),
         ),
-      );
-    }
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => EventPage(event: event),
+            ),
+          );
+        },
+      ),
+    );
+  }
 // // Convert Timestamp to DateTime
 //     DateTime eventDateTime = event.eventDate.toDate();
 //     String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);

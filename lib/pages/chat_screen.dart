@@ -160,7 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         message.text,
                         message.timestamp,
                         isMe,
-                        message.senderId,
+                        message.msgId,
                       );
                     },
                   );
