@@ -18,11 +18,11 @@ class FeedPage extends StatefulWidget {
   @override
   State<FeedPage> createState() => _FeedPageState();
 }
-
 class _FeedPageState extends State<FeedPage> {
   String? userId;
   List<Map<String, dynamic>> events = [];
   bool isLoading = true;
+  String sortOrder = "Latest First"; // Default sorting order
 
   @override
   void initState() {
@@ -47,12 +47,24 @@ class _FeedPageState extends State<FeedPage> {
       QuerySnapshot querySnapshot =
       await FirebaseFirestore.instance.collection('events').get();
 
-      // Check if we got documents
       if (querySnapshot.docs.isNotEmpty) {
+        List<Map<String, dynamic>> fetchedEvents = querySnapshot.docs
+            .map((doc) => doc.data() as Map<String, dynamic>)
+            .toList();
+
+        // Sort events based on the selected order
+        if (sortOrder == "Latest First") {
+          fetchedEvents.sort((a, b) => b['postedAt']
+              .toDate()
+              .compareTo(a['postedAt'].toDate()));
+        } else {
+          fetchedEvents.sort((a, b) => a['postedAt']
+              .toDate()
+              .compareTo(b['postedAt'].toDate()));
+        }
+
         setState(() {
-          events = querySnapshot.docs
-              .map((doc) => doc.data() as Map<String, dynamic>)
-              .toList();
+          events = fetchedEvents;
           isLoading = false;
         });
       } else {
@@ -68,6 +80,141 @@ class _FeedPageState extends State<FeedPage> {
       print("Error fetching events: $e");
       _showErrorToast("Failed to load events. Please try again.");
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return CustomScaffold(
+      appBar: AppBar(
+        elevation: 0,
+        title: const Text('Feed'),
+        leading: IconButton(
+          icon: const Icon(Icons.person),
+          onPressed: () {
+            if (userId != null) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProfilePage(userId: userId!),
+                ),
+              );
+            } else {
+              _showErrorToast("User ID not found.");
+            }
+          },
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => NotificationsPage(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CalendarPage(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Search bar with GestureDetector
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(_createSearchRoute());
+              },
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Icon(Icons.search),
+                    ),
+                    Text(
+                      "Search users or clubs...",
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.hintColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Sorting Filter
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                const Text("Sort by:"),
+                const SizedBox(width: 8),
+                DropdownButton<String>(
+                  value: sortOrder,
+                  onChanged: (value) {
+                    setState(() {
+                      sortOrder = value!;
+                      _fetchEvents(); // Re-fetch events based on the new order
+                    });
+                  },
+                  items: ["Latest First", "Oldest First"]
+                      .map<DropdownMenuItem<String>>((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(value),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : events.isEmpty
+                ? const Center(child: Text("No events available."))
+                : RefreshIndicator(
+              onRefresh: _fetchEvents,
+              child: ListView.builder(
+                itemCount: events.length,
+                itemBuilder: (context, index) {
+                  return _buildEventCard(events[index]);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildEventCard(Map<String, dynamic> event) {
@@ -172,111 +319,6 @@ class _FeedPageState extends State<FeedPage> {
     );
   }
  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return CustomScaffold(
-      appBar: AppBar(
-        elevation: 0,
-        title: const Text('Feed'),
-        leading: IconButton(
-          icon: const Icon(Icons.person),
-          onPressed: () {
-            if (userId != null) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProfilePage(userId: userId!),
-                ),
-              );
-            } else {
-              _showErrorToast("User ID not found.");
-            }
-          },
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => NotificationsPage(),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.calendar_month),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CalendarPage(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Search bar with GestureDetector
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(_createSearchRoute());
-              },
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Icon(Icons.search),
-                    ),
-                    Text(
-                      "Search users or clubs...",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.hintColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : events.isEmpty
-                ? const Center(child: Text("No events available."))
-                : RefreshIndicator(
-              onRefresh: _fetchEvents,
-              child: ListView.builder(
-                itemCount: events.length,
-                itemBuilder: (context, index) {
-                  return _buildEventCard(events[index]);
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   // Route builder for smooth slide-up transition
   Route _createSearchRoute() {
