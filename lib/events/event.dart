@@ -1,26 +1,29 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 class Event {
   final String clubID;
   final String description;
   final Timestamp eventDate;
+  final String? eventTimeFrame; // New field for optional time or "All Day"
   final String eventName;
   final String eventType;
   final bool isPublic;
   final String location;
   final Timestamp postedAt;
   final String postedBy;
+  final String? googleFormLink; // New field for optional Google Form link
 
   Event({
     required this.clubID,
     required this.description,
     required this.eventDate,
+    this.eventTimeFrame,
     required this.eventName,
     required this.eventType,
     required this.isPublic,
     required this.location,
     required this.postedAt,
     required this.postedBy,
+    this.googleFormLink,
   });
 
   /// Factory method to create an Event object from Firestore Document
@@ -30,12 +33,14 @@ class Event {
       clubID: data['clubID'] ?? '',
       description: data['description'] ?? '',
       eventDate: data['eventDate'] ?? Timestamp.now(),
+      eventTimeFrame: data['eventTimeFrame'], // Handle optional field
       eventName: data['eventName'] ?? '',
       eventType: data['eventType'] ?? '',
       isPublic: data['isPublic'] ?? false,
       location: data['location'] ?? '',
       postedAt: data['postedAt'] ?? Timestamp.now(),
       postedBy: data['postedBy'] ?? '',
+      googleFormLink: data['googleFormLink'], // Handle optional field
     );
   }
 
@@ -45,15 +50,18 @@ class Event {
       'clubID': clubID,
       'description': description,
       'eventDate': eventDate,
+      'eventTimeFrame': eventTimeFrame, // Add new field
       'eventName': eventName,
       'eventType': eventType,
       'isPublic': isPublic,
       'location': location,
       'postedAt': postedAt,
       'postedBy': postedBy,
+      'googleFormLink': googleFormLink, // Add new field
     };
   }
 }
+
 class EventCollection {
   final CollectionReference eventsRef = FirebaseFirestore.instance.collection('events');
 

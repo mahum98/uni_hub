@@ -18,6 +18,7 @@ class FeedPage extends StatefulWidget {
   @override
   State<FeedPage> createState() => _FeedPageState();
 }
+
 class _FeedPageState extends State<FeedPage> {
   String? userId;
   List<Map<String, dynamic>> events = [];
@@ -218,6 +219,10 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Widget _buildEventCard(Map<String, dynamic> event) {
+    String eventTimeDisplay = event['eventTimeFrame'] == 'All Day'
+        ? "All Day"
+        : event['eventTimeFrame'] ?? "No Time Provided";
+
     return Card(
       elevation: 4,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -227,24 +232,11 @@ class _FeedPageState extends State<FeedPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Event Name with Like Button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    event['eventName'] ?? "No Name",
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.favorite_border, color: Colors.pink),
-                  onPressed: () {
-                    // Handle like button action
-                  },
-                ),
-              ],
+            // Event Name
+            Text(
+              event['eventName'] ?? "No Name",
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
 
@@ -278,9 +270,7 @@ class _FeedPageState extends State<FeedPage> {
                 const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
                 const SizedBox(width: 4),
                 Text(
-                  event['eventDate'] != null
-                      ? "${event['eventDate']?.toDate().toLocal().toString().split(' ')[0]} at ${event['eventDate']?.toDate().toLocal().toString().split(' ')[1].substring(0, 5)}"
-                      : "No Date/Time",
+                  "${event['eventDate']?.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
                   style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
@@ -318,7 +308,6 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
- @override
 
   // Route builder for smooth slide-up transition
   Route _createSearchRoute() {
