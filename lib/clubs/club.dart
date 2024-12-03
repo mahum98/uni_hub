@@ -82,6 +82,21 @@ class ClubsCollection {
     }
     return null;
   }
+  Future<String> getClubName(String clubID) async {
+    try {
+      DocumentSnapshot clubDoc = await clubsCollection.doc(clubID).get();
+      if (clubDoc.exists) {
+        Map<String, dynamic>? data = clubDoc.data() as Map<String, dynamic>?;
+        return data?['clubName'] ?? "Unknown Club";
+      } else {
+        print('Club not found for ID: $clubID');
+        return "Unknown Club";
+      }
+    } catch (e) {
+      print('Error fetching club name: $e');
+      return "Unknown Club";
+    }
+  }
 
   /// Create a new club
   Future<void> createNewClub({

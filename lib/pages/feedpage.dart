@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/calendar_page.dart';
 import 'package:uni_hub/pages/profile_page.dart';
 import 'package:uni_hub/pages/search_page.dart';
@@ -68,7 +70,6 @@ class _FeedPageState extends State<FeedPage> {
     }
   }
 
-  // Build individual event cards
   Widget _buildEventCard(Map<String, dynamic> event) {
     return Card(
       elevation: 4,
@@ -79,23 +80,60 @@ class _FeedPageState extends State<FeedPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Event Name
-            Text(
-              event['eventName'] ?? "No Name",
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-
-            // Club Name and Event Date
+            // Event Name with Like Button
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  "Posted by: ${event['postedBy'] ?? "Unknown"}",
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                Expanded(
+                  child: Text(
+                    event['eventName'] ?? "No Name",
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                IconButton(
+                  icon: const Icon(Icons.favorite_border, color: Colors.pink),
+                  onPressed: () {
+                    // Handle like button action
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+
+            // Club Name
+            FutureBuilder<String>(
+              future: ClubsCollection().getClubName(event['clubID']),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Text(
+                    "Loading club...",
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Text(
+                    "Unknown Club",
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  );
+                }
+                return Text(
+                  snapshot.data ?? "Unknown Club",
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+
+            // Event Date and Time
+            Row(
+              children: [
+                const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
+                const SizedBox(width: 4),
                 Text(
-                  "Date: ${event['eventDate']?.toDate().toLocal().toString().split(' ')[0] ?? "N/A"}",
+                  event['eventDate'] != null
+                      ? "${event['eventDate']?.toDate().toLocal().toString().split(' ')[0]} at ${event['eventDate']?.toDate().toLocal().toString().split(' ')[1].substring(0, 5)}"
+                      : "No Date/Time",
                   style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
@@ -107,26 +145,33 @@ class _FeedPageState extends State<FeedPage> {
               children: [
                 const Icon(Icons.location_on, size: 16, color: Colors.grey),
                 const SizedBox(width: 4),
-                Text(
-                  event['location'] ?? "No Location",
-                  style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                Expanded(
+                  child: Text(
+                    event['location'] ?? "No Location",
+                    style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
 
-            // Description
+            // Description (Truncated)
             Text(
-              event['description'] ?? "No Description",
+              event['description'] != null
+                  ? (event['description'].length > 50
+                  ? "${event['description'].substring(0, 50)}..."
+                  : event['description'])
+                  : "No Description",
               style: const TextStyle(fontSize: 14),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
       ),
     );
   }
-
-  @override
+ @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
