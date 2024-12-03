@@ -6,6 +6,7 @@ import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event_creation_page.dart';
 import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/event_page.dart';
+import 'package:uni_hub/themes/searched_scaffold.dart';
 import 'members_list_page.dart';
 
 import 'package:intl/intl.dart'; // For date formatting
@@ -43,15 +44,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     });
     try {
       final events =
-          await EventCollection().getEventsByClub(widget.club.clubID);
+      await EventCollection().getEventsByClub(widget.club.clubID);
       setState(() {
-        clubEvents = events.where((event) {
-          // Show all public events
-          if (event.isPublic) return true;
-
-          // Show private events only to members and admins
-          return isMember || isAdmin;
-        }).toList();
+        // Filter events
+        clubEvents = _filterEvents(events);
       });
     } catch (e) {
       Fluttertoast.showToast(msg: "Error loading events.");
@@ -79,12 +75,29 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         isMember = userRole == 'member';
         isAdmin = userRole == 'admin';
         memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
-        clubEvents = events;
+        clubEvents = _filterEvents(events);
         isLoadingEvents = false;
       });
     } catch (e) {
       _showErrorDialog("Failed to load club data. Please try again later.");
     }
+  }
+  List<Event> _filterEvents(List<Event> events) {
+    return events.where((event) {
+      // Show all public events
+      if (event.isPublic) return true;
+
+      // Show private events only to members and admins
+      return isMember || isAdmin;
+    }).toList();
+  }
+
+  void _reloadEvents() {
+    _loadClubEvents();
+    Fluttertoast.showToast(
+      msg: "Reloading events...",
+      toastLength: Toast.LENGTH_SHORT,
+    );
   }
 
   Future<void> _toggleMembership() async {
@@ -142,7 +155,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return SearchedScaffold(
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -199,7 +212,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                         icon: const Icon(Icons.groups),
                         label: Text("Members: $memberCount"),
                       ),
-                      //const Divider(thickness: 1, height: 40),
+                      const SizedBox(height: 10,),
 
                       // Membership and Events Section
                       if (isAdmin)
@@ -211,11 +224,24 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                       const Divider(thickness: 1, height: 40),
 
                       // Club Events Section
-                      const Text(
-                        "Club Events",
-                        style: TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.bold),
+                      Row(
+                        children: [
+                          Expanded(
+                            //child: Center(
+                              child: Text(
+                                "Club Events",
+                                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                              ),
+                            //),
+                          ),
+                          IconButton(
+                            onPressed: _reloadEvents,
+                            icon: Icon(Icons.refresh),
+                            tooltip: 'Reload Events',
+                          ),
+                        ],
                       ),
+
                       const SizedBox(height: 16),
                       isLoadingEvents
                           ? const CircularProgressIndicator()
