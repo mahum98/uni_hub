@@ -292,7 +292,6 @@ class _FeedPageState extends State<FeedPage> {
               ],
             ),
             const SizedBox(height: 16),
-
             // Description (Truncated)
             Text(
               event['description'] != null
@@ -302,6 +301,25 @@ class _FeedPageState extends State<FeedPage> {
                   : "No Description",
               style: const TextStyle(fontSize: 14),
               overflow: TextOverflow.ellipsis,
+            ),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.favorite_border, color: Colors.pink),
+                  onPressed: () {
+                    // Handle like button action
+                    _showErrorToast("Liked event: ${event['eventName']}");
+                  },
+                ),
+                IconButton(
+                  icon: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
+                  onPressed: () {
+                    // Handle share button action
+                  },
+                ),
+              ],
             ),
           ],
         ),
