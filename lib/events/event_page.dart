@@ -6,7 +6,7 @@ import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/registered_users_page.dart';
 import 'package:uni_hub/themes/searched_scaffold.dart';
-import 'package:uni_hub/themes/theme_data.dart';
+
 class EventPage extends StatefulWidget {
   final Event event;
 

@@ -2,11 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uni_hub/pages/calendar_page.dart';
 import 'package:uni_hub/pages/feedpage.dart';
 import 'package:uni_hub/pages/my_clubs_page.dart';
 import 'package:uni_hub/pages/my_events_page.dart';
-import 'package:uni_hub/pages/search_page.dart';
 import 'package:uni_hub/pages/tasks_page.dart';
 import 'chats_page.dart';
 
@@ -84,7 +82,7 @@ class _HomePageState extends State<Homepage> {
 
   List<Widget> get _pages => [
         FeedPage(),
-        MyEventsPage(),
+        MyEventsPage(userID: userId ?? ""),
         MyClubsPage(),
         TasksPage(),
         ChatsPage(),

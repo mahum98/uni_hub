@@ -152,7 +152,7 @@ class StudentUsersCollection {
       print("Error updating user profile picture: $e");
     }
   }
-  //
+
   // // Uploads profile picture to Firebase Storage and returns the download URL
   // Future<String> uploadProfilePicture(File image) async {
   //   try {
@@ -192,27 +192,50 @@ class StudentUsersCollection {
 
   // Register user to the event
   Future<void> registerUserToEvent(
-  String eventID, String userID, Map<String, dynamic> eventData) async {
-  try {
-  // Fetch the user's document reference
-  DocumentReference userDocRef = usersCollection.doc(userID);
+      String eventID, String userID, Map<String, dynamic> eventData) async {
+    try {
+      // Fetch the user's document reference
+      DocumentReference userDocRef = usersCollection.doc(userID);
 
-  // Extract necessary event details
-  final eventDateTime = eventData['eventDateTime'] ?? DateTime.now().toIso8601String(); // Assuming the eventDateTime is stored in event data
-  final happened = eventData['happened'] ?? false; // Default 'false' if not found
+      // Extract necessary event details
+      final eventDateTime = eventData['eventDateTime'] ??
+          DateTime.now()
+              .toIso8601String(); // Assuming the eventDateTime is stored in event data
+      final happened =
+          eventData['happened'] ?? false; // Default 'false' if not found
 
-  // Store the event registration in the "registeredEvents" subcollection
-  await userDocRef.collection('registeredEvents').doc(eventID).set({
-  'registeredAt': DateTime.now().toIso8601String(), // Store registration time
-  'eventDateTime': eventDateTime,  // Store event's date and time
-  'happened': happened,  // Store whether the event has happened
-  });
+      // Store the event registration in the "registeredEvents" subcollection
+      await userDocRef.collection('registeredEvents').doc(eventID).set({
+        'registeredAt':
+            DateTime.now().toIso8601String(), // Store registration time
+        'eventDateTime': eventDateTime, // Store event's date and time
+        'happened': happened, // Store whether the event has happened
+      });
 
-  print("User successfully registered to event in subcollection!");
-  } catch (e) {
-  print("Error registering user to event in subcollection: $e");
-  throw e;  // Re-throw error for further handling in UI (optional)
+      print("User successfully registered to event in subcollection!");
+    } catch (e) {
+      print("Error registering user to event in subcollection: $e");
+      throw e;
+    }
   }
+
+  // Method to get all document IDs from the registeredEvents subcollection
+  Future<List<String>> getRegisteredEventIds(String userId) async {
+    try {
+      // Path to the registeredEvents subcollection for the given user
+      CollectionReference registeredEventsRef =
+          usersCollection.doc(userId).collection('registeredEvents');
+
+      // Get all documents in the subcollection
+      QuerySnapshot querySnapshot = await registeredEventsRef.get();
+
+      // Extract and return document IDs
+      List<String> eventIds = querySnapshot.docs.map((doc) => doc.id).toList();
+      return eventIds;
+    } catch (e) {
+      print('Error getting registered event IDs: $e');
+      return [];
+    }
   }
 
   // Method to update about and department fields for a specific user

@@ -3,14 +3,11 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/clubs/club.dart';
-import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/event_page.dart';
 import 'package:uni_hub/pages/calendar_page.dart';
 import 'package:uni_hub/pages/profile_page.dart';
 import 'package:uni_hub/pages/search_page.dart';
-import '../authentication/login_page.dart';
-import '../services/auth_service.dart';
 import '../themes/custom_scaffold.dart';
 import 'notifications_page.dart';
 
