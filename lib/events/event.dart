@@ -12,6 +12,7 @@ class Event {
   final Timestamp postedAt;
   final String postedBy;
   final String? googleFormLink;
+  final bool happened;
 
   Event({
     required this.eventID,
@@ -26,24 +27,26 @@ class Event {
     required this.postedAt,
     required this.postedBy,
     this.googleFormLink,
+    required this.happened
   });
 
   /// Factory method to create an Event object from Firestore Document
   factory Event.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? {};
     return Event(
       eventID: doc.id,
       clubID: data['clubID'] ?? '',
       description: data['description'] ?? '',
-      eventDate: data['eventDate'] ?? Timestamp.now(),
-      eventTimeFrame: data['eventTimeFrame'], // Handle optional field
+      eventDate: data['eventDate'] as Timestamp? ?? Timestamp.now(),
+      eventTimeFrame: data['eventTimeFrame'] as String?,
       eventName: data['eventName'] ?? '',
       eventType: data['eventType'] ?? '',
-      isPublic: data['isPublic'] ?? false,
+      isPublic: data['isPublic'] as bool? ?? false,
       location: data['location'] ?? '',
-      postedAt: data['postedAt'] ?? Timestamp.now(),
+      postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
       postedBy: data['postedBy'] ?? '',
-      googleFormLink: data['googleFormLink'], // Handle optional field
+      googleFormLink: data['googleFormLink'] as String?,
+      happened: data['happened'] as bool? ?? false,
     );
   }
 
@@ -61,6 +64,7 @@ class Event {
       'postedAt': postedAt,
       'postedBy': postedBy,
       'googleFormLink': googleFormLink,
+      'happened':happened
     };
   }
 }
@@ -141,7 +145,7 @@ class EventCollection {
       return [];
     }
   }
-  Future<void> registerUserToEvent(String eventID, String userID, String userName) async {
+  Future<void> registerUserToEvent(String eventID, String userID, String userName, Map<String, dynamic> eventData) async {
     try {
       await FirebaseFirestore.instance
           .collection('events')
@@ -149,7 +153,6 @@ class EventCollection {
           .collection('registeredUsers')
           .doc(userID)
           .set({
-        'userID':userID,
         'userName': userName,
         'registeredAt': FieldValue.serverTimestamp(),
       });

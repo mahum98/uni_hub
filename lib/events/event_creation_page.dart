@@ -125,6 +125,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       postedBy: FirebaseAuth.instance.currentUser!.uid,
       postedAt: Timestamp.now(),
       googleFormLink: _googleFormLink,
+      happened: false
     );
 
     try {

@@ -18,6 +18,8 @@ class EventPage extends StatefulWidget {
 
 class _EventPageState extends State<EventPage> {
   late Future<bool> isClubAdminFuture;
+  List<Map<String, dynamic>> _events = [];
+
 
   @override
   void initState() {
@@ -74,16 +76,31 @@ class _EventPageState extends State<EventPage> {
       return 0;
     }
   }
-
   Future<void> registerToEvent(String eventID) async {
     final String userID = FirebaseAuth.instance.currentUser!.uid;
 
     try {
+      // Fetch current user's data (e.g., username)
       final userDoc = await FirebaseFirestore.instance.collection('users').doc(userID).get();
       final String userName = userDoc['username'] ?? 'Unknown User';
 
-      final EventCollection eventCollection = EventCollection();
-      await eventCollection.registerUserToEvent(eventID, userID, userName);
+      // Fetch event data (now including 'eventDateTime' and 'happened' field)
+      final eventDoc = await FirebaseFirestore.instance.collection('events').doc(eventID).get();
+      final eventData = eventDoc.data() as Map<String, dynamic>;
+
+      if (eventData == null) {
+        throw Exception("Event data not found");
+      }
+
+      // Register user to the event using EventCollection
+      final eventCollection = EventCollection();
+      await eventCollection.registerUserToEvent(eventID, userID, userName, eventData);
+
+      // Register user to the event in their "registeredEvents" subcollection using StudentUsersCollection
+      final studentUsersCollection = StudentUsersCollection();
+
+      // Store the event registration in the "registeredEvents" subcollection
+      await studentUsersCollection.registerUserToEvent(eventID, userID, eventData);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Registered successfully!')),

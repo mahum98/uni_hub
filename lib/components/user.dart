@@ -190,6 +190,31 @@ class StudentUsersCollection {
     return users;
   }
 
+  // Register user to the event
+  Future<void> registerUserToEvent(
+  String eventID, String userID, Map<String, dynamic> eventData) async {
+  try {
+  // Fetch the user's document reference
+  DocumentReference userDocRef = usersCollection.doc(userID);
+
+  // Extract necessary event details
+  final eventDateTime = eventData['eventDateTime'] ?? DateTime.now().toIso8601String(); // Assuming the eventDateTime is stored in event data
+  final happened = eventData['happened'] ?? false; // Default 'false' if not found
+
+  // Store the event registration in the "registeredEvents" subcollection
+  await userDocRef.collection('registeredEvents').doc(eventID).set({
+  'registeredAt': DateTime.now().toIso8601String(), // Store registration time
+  'eventDateTime': eventDateTime,  // Store event's date and time
+  'happened': happened,  // Store whether the event has happened
+  });
+
+  print("User successfully registered to event in subcollection!");
+  } catch (e) {
+  print("Error registering user to event in subcollection: $e");
+  throw e;  // Re-throw error for further handling in UI (optional)
+  }
+  }
+
   // Method to update about and department fields for a specific user
   Future<void> updateUserAbout({
     required String userId,

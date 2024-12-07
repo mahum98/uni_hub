@@ -43,17 +43,26 @@ class _FeedPageState extends State<FeedPage> {
       });
     }
   }
-
-  // Fetch events from Firestore
   Future<void> _fetchEvents() async {
     try {
+      print("Fetching events from Firestore...");
       QuerySnapshot querySnapshot =
       await FirebaseFirestore.instance.collection('events').get();
 
+      print("Fetched ${querySnapshot.docs.length} documents.");
+
       if (querySnapshot.docs.isNotEmpty) {
-        List<Event> fetchedEvents = querySnapshot.docs
-            .map((doc) => Event.fromFirestore(doc))
-            .toList();
+        List<Event> fetchedEvents = querySnapshot.docs.map((doc) {
+          try {
+            print("Mapping document ID: ${doc.id}, Data: ${doc.data()}");
+            return Event.fromFirestore(doc);
+          } catch (e) {
+            print("Error mapping document ID: ${doc.id}: $e");
+            return null; // Skip the problematic document
+          }
+        }).whereType<Event>().toList();
+
+        print("Successfully mapped ${fetchedEvents.length} events.");
 
         // Sort events based on the selected order
         if (sortOrder == "Latest First") {
@@ -67,17 +76,18 @@ class _FeedPageState extends State<FeedPage> {
           isLoading = false;
         });
       } else {
+        print("No documents found in Firestore.");
         setState(() {
           isLoading = false;
+          events = [];
         });
-        print("No events found.");
       }
     } catch (e) {
+      print("Error fetching events: ${e.runtimeType}: ${e.toString()}");
       setState(() {
         isLoading = false;
+        events = [];
       });
-      print("Error fetching events: $e");
-      _showErrorToast("Failed to load events. Please try again.");
     }
   }
 
