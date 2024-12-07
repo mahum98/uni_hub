@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/events/event.dart';
+import 'package:uni_hub/events/event_page.dart';
 import 'package:uni_hub/pages/calendar_page.dart';
 import 'package:uni_hub/pages/profile_page.dart';
 import 'package:uni_hub/pages/search_page.dart';
@@ -21,7 +23,7 @@ class FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<FeedPage> {
   String? userId;
-  List<Map<String, dynamic>> events = [];
+  List<Event> events = [];
   bool isLoading = true;
   String sortOrder = "Latest First"; // Default sorting order
 
@@ -49,19 +51,15 @@ class _FeedPageState extends State<FeedPage> {
       await FirebaseFirestore.instance.collection('events').get();
 
       if (querySnapshot.docs.isNotEmpty) {
-        List<Map<String, dynamic>> fetchedEvents = querySnapshot.docs
-            .map((doc) => doc.data() as Map<String, dynamic>)
+        List<Event> fetchedEvents = querySnapshot.docs
+            .map((doc) => Event.fromFirestore(doc))
             .toList();
 
         // Sort events based on the selected order
         if (sortOrder == "Latest First") {
-          fetchedEvents.sort((a, b) => b['postedAt']
-              .toDate()
-              .compareTo(a['postedAt'].toDate()));
+          fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
         } else {
-          fetchedEvents.sort((a, b) => a['postedAt']
-              .toDate()
-              .compareTo(b['postedAt'].toDate()));
+          fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
         }
 
         setState(() {
@@ -133,71 +131,11 @@ class _FeedPageState extends State<FeedPage> {
       ),
       body: Column(
         children: [
-          // Search bar with GestureDetector
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(_createSearchRoute());
-              },
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Icon(Icons.search),
-                    ),
-                    Text(
-                      "Search users or clubs...",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.hintColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
+          // Search bar
+          _buildSearchBar(theme),
           // Sorting Filter
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(
-              children: [
-                const Text("Sort by:"),
-                const SizedBox(width: 8),
-                DropdownButton<String>(
-                  value: sortOrder,
-                  onChanged: (value) {
-                    setState(() {
-                      sortOrder = value!;
-                      _fetchEvents(); // Re-fetch events based on the new order
-                    });
-                  },
-                  items: ["Latest First", "Oldest First"]
-                      .map<DropdownMenuItem<String>>((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Text(value),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-
+          _buildSortingFilter(),
+          // Event List
           Expanded(
             child: isLoading
                 ? const Center(child: CircularProgressIndicator())
@@ -218,12 +156,89 @@ class _FeedPageState extends State<FeedPage> {
     );
   }
 
-  Widget _buildEventCard(Map<String, dynamic> event) {
-    String eventTimeDisplay = event['eventTimeFrame'] == 'All Day'
-        ? "All Day"
-        : event['eventTimeFrame'] ?? "No Time Provided";
+  Widget _buildSearchBar(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.of(context).push(_createSearchRoute());
+        },
+        child: Container(
+          height: 50,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.0),
+                child: Icon(Icons.search),
+              ),
+              Text(
+                "Search users or clubs...",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.hintColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-    return Card(
+  Widget _buildSortingFilter() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Row(
+        children: [
+          const Text("Sort by:"),
+          const SizedBox(width: 8),
+          DropdownButton<String>(
+            value: sortOrder,
+            onChanged: (value) {
+              setState(() {
+                sortOrder = value!;
+                _fetchEvents(); // Re-fetch events based on the new order
+              });
+            },
+            items: ["Latest First", "Oldest First"]
+                .map<DropdownMenuItem<String>>((String value) {
+              return DropdownMenuItem<String>(
+                value: value,
+                child: Text(value),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEventCard(Event event) {
+    String eventTimeDisplay = event.eventTimeFrame == 'All Day'
+        ? "All Day"
+        : event.eventTimeFrame ?? "No Time Provided";
+
+      return GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => EventPage(event: event),
+              ),
+            );
+          },
+
+        child:  Card(
       elevation: 4,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -234,7 +249,7 @@ class _FeedPageState extends State<FeedPage> {
           children: [
             // Event Name
             Text(
-              event['eventName'] ?? "No Name",
+              event.eventName ?? "No Name",
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               overflow: TextOverflow.ellipsis,
             ),
@@ -242,7 +257,7 @@ class _FeedPageState extends State<FeedPage> {
 
             // Club Name
             FutureBuilder<String>(
-              future: ClubsCollection().getClubName(event['clubID']),
+              future: ClubsCollection().getClubName(event.clubID),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return Text(
@@ -270,7 +285,7 @@ class _FeedPageState extends State<FeedPage> {
                 const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
                 const SizedBox(width: 4),
                 Text(
-                  "${event['eventDate']?.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
+                  "${event.eventDate?.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
                   style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
@@ -284,7 +299,7 @@ class _FeedPageState extends State<FeedPage> {
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    event['location'] ?? "No Location",
+                    event.location ?? "No Location",
                     style: TextStyle(fontSize: 14, color: Colors.grey[700]),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -294,10 +309,10 @@ class _FeedPageState extends State<FeedPage> {
             const SizedBox(height: 16),
             // Description (Truncated)
             Text(
-              event['description'] != null
-                  ? (event['description'].length > 50
-                  ? "${event['description'].substring(0, 50)}..."
-                  : event['description'])
+              event.description != null
+                  ? (event.description.length > 50
+                  ? "${event.description.substring(0, 50)}..."
+                  : event.description)
                   : "No Description",
               style: const TextStyle(fontSize: 14),
               overflow: TextOverflow.ellipsis,
@@ -310,7 +325,7 @@ class _FeedPageState extends State<FeedPage> {
                   icon: const Icon(Icons.favorite_border, color: Colors.pink),
                   onPressed: () {
                     // Handle like button action
-                    _showErrorToast("Liked event: ${event['eventName']}");
+                    _showErrorToast("Liked event: ${event.eventName}");
                   },
                 ),
                 IconButton(
@@ -324,6 +339,7 @@ class _FeedPageState extends State<FeedPage> {
           ],
         ),
       ),
+    )
     );
   }
 

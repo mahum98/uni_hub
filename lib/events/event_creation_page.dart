@@ -84,61 +84,66 @@ class _EventCreationPageState extends State<EventCreationPage> {
         }
       });
     }
-  }
+  }Future<void> _createEvent() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return; // Stop execution if form validation fails
+    }
 
-  Future<void> _createEvent() async {
-    if (_formKey.currentState?.validate() ?? false) {
-      _formKey.currentState?.save();
+    // Save the form state
+    _formKey.currentState?.save();
 
-      // Ensure time validation when not "All Day"
-      String? timeFrame;
-      if (_isAllDay) {
-        timeFrame = 'All Day';
-      } else {
-        if (_startTime == null || _endTime == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Please select both start and end times.')),
-          );
-          return;
-        }
-        if (_endTime!.hour < _startTime!.hour ||
-            (_endTime!.hour == _startTime!.hour &&
-                _endTime!.minute <= _startTime!.minute)) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('End time must be after start time.')),
-          );
-          return;
-        }
-        timeFrame = '${_startTime!.format(context)} - ${_endTime!.format(context)}';
+    // Time validation and formatting
+    String? timeFrame;
+    if (_isAllDay) {
+      timeFrame = 'All Day';
+    } else {
+      if (_startTime == null || _endTime == null) {
+        _showSnackbar('Please select both start and end times.');
+        return;
       }
-
-      final event = Event(
-        clubID: widget.clubID,
-        eventName: _eventName,
-        eventType: _eventType,
-        description: _description,
-        location: _location,
-        eventDate: Timestamp.fromDate(_eventDate),
-        eventTimeFrame: timeFrame,
-        isPublic: _isPublic,
-        postedBy: FirebaseAuth.instance.currentUser!.uid,
-        postedAt: Timestamp.now(),
-        googleFormLink: _googleFormLink,
-      );
-
-      try {
-        await _eventCollection.addEvent(event);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Event "${event.eventName}" created successfully!')),
-        );
-        Navigator.pop(context, true);
-      } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to create event: $e')),
-        );
+      if (_endTime!.hour < _startTime!.hour ||
+          (_endTime!.hour == _startTime!.hour && _endTime!.minute <= _startTime!.minute)) {
+        _showSnackbar('End time must be after start time.');
+        return;
       }
+      timeFrame = '${_startTime!.format(context)} - ${_endTime!.format(context)}';
+    }
+
+    String eventID = FirebaseFirestore.instance.collection('events').doc().id;
+
+    // Create the Event object
+    final event = Event(
+      eventID: eventID,
+      clubID: widget.clubID,
+      eventName: _eventName,
+      eventType: _eventType,
+      description: _description,
+      location: _location,
+      eventDate: Timestamp.fromDate(_eventDate),
+      eventTimeFrame: timeFrame,
+      isPublic: _isPublic,
+      postedBy: FirebaseAuth.instance.currentUser!.uid,
+      postedAt: Timestamp.now(),
+      googleFormLink: _googleFormLink,
+    );
+
+    try {
+      // Save event to Firestore
+      await _eventCollection.addEvent(event);
+      _showSnackbar('Event "${event.eventName}" created successfully!');
+      Navigator.pop(context, true); // Navigate back with success status
+    } catch (e) {
+      _showSnackbar('Failed to create event: ${e.toString()}');
     }
   }
+
+// Utility method for showing a Snackbar
+  void _showSnackbar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {

@@ -1,18 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 class Event {
+  final String eventID;
   final String clubID;
   final String description;
   final Timestamp eventDate;
-  final String? eventTimeFrame; // New field for optional time or "All Day"
+  final String? eventTimeFrame;
   final String eventName;
   final String eventType;
   final bool isPublic;
   final String location;
   final Timestamp postedAt;
   final String postedBy;
-  final String? googleFormLink; // New field for optional Google Form link
+  final String? googleFormLink;
 
   Event({
+    required this.eventID,
     required this.clubID,
     required this.description,
     required this.eventDate,
@@ -30,6 +32,7 @@ class Event {
   factory Event.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     return Event(
+      eventID: doc.id,
       clubID: data['clubID'] ?? '',
       description: data['description'] ?? '',
       eventDate: data['eventDate'] ?? Timestamp.now(),
@@ -50,14 +53,14 @@ class Event {
       'clubID': clubID,
       'description': description,
       'eventDate': eventDate,
-      'eventTimeFrame': eventTimeFrame, // Add new field
+      'eventTimeFrame': eventTimeFrame,
       'eventName': eventName,
       'eventType': eventType,
       'isPublic': isPublic,
       'location': location,
       'postedAt': postedAt,
       'postedBy': postedBy,
-      'googleFormLink': googleFormLink, // Add new field
+      'googleFormLink': googleFormLink,
     };
   }
 }
@@ -138,4 +141,22 @@ class EventCollection {
       return [];
     }
   }
+  Future<void> registerUserToEvent(String eventID, String userID, String userName) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('events')
+          .doc(eventID)
+          .collection('registeredUsers')
+          .doc(userID)
+          .set({
+        'userID':userID,
+        'userName': userName,
+        'registeredAt': FieldValue.serverTimestamp(),
+      });
+      print("User registered successfully!");
+    } catch (e) {
+      print("Failed to register user: $e");
+    }
+  }
+
 }
