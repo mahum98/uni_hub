@@ -155,13 +155,29 @@ class _ChatScreenState extends State<ChatScreen> {
                       final message = messages[index];
                       final isMe = message.senderId == currentUserId;
 
-                      return _buildMessageBubble(
-                        context,
-                        message.text,
-                        message.timestamp,
-                        isMe,
-                        message.msgId,
-                      );
+                      return Dismissible(
+                          key: Key(message.msgId),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            color: Colors.red,
+                            alignment: Alignment.centerRight,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16.0),
+                            child:
+                                const Icon(Icons.delete, color: Colors.white),
+                          ),
+                          confirmDismiss: (_) =>
+                              _showDeleteConfirmation(context, message.msgId),
+                          onDismissed: (_) {
+                            // Handle deletion here if necessary
+                          },
+                          child: _buildMessageBubble(
+                            context,
+                            message.text,
+                            message.timestamp,
+                            isMe,
+                            message.msgId,
+                          ));
                     },
                   );
                 },
@@ -178,6 +194,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       controller: _messageController,
                       minLines: 1,
                       maxLines: 4,
+                      autofocus: true,
                       decoration: InputDecoration(
                         hintText: "Type a message...",
                         hintStyle: const TextStyle(fontSize: 16),
@@ -223,7 +240,7 @@ class _ChatScreenState extends State<ChatScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-        child: GestureDetector(
+        child: /* GestureDetector(
           onHorizontalDragEnd: (details) {
             if (isMe &&
                 details.primaryVelocity != null &&
@@ -232,69 +249,70 @@ class _ChatScreenState extends State<ChatScreen> {
               _showDeleteConfirmation(context, msgId);
             }
           },
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.75,
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(12.0),
-              decoration: BoxDecoration(
-                color: isMe
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.secondary,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(12),
-                  topRight: const Radius.circular(12),
-                  bottomLeft: Radius.circular(isMe ? 12 : 0),
-                  bottomRight: Radius.circular(isMe ? 0 : 12),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 4,
-                    offset: const Offset(2, 2),
-                  ),
-                ],
+          child:*/
+            ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.75,
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(12.0),
+            decoration: BoxDecoration(
+              color: isMe
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.secondary,
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(12),
+                topRight: const Radius.circular(12),
+                bottomLeft: Radius.circular(isMe ? 12 : 0),
+                bottomRight: Radius.circular(isMe ? 0 : 12),
               ),
-              child: Column(
-                crossAxisAlignment:
-                    isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                children: [
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(2, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: isMe
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.onSurface,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                if (timestamp != null)
                   Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    DateFormat('hh:mm a').format(timestamp),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: isMe
-                              ? Theme.of(context).colorScheme.onPrimary
-                              : Theme.of(context).colorScheme.onSurface,
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary
+                                  .withOpacity(0.7)
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.7),
                         ),
                   ),
-                  const SizedBox(height: 4),
-                  if (timestamp != null)
-                    Text(
-                      DateFormat('hh:mm a').format(timestamp),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: isMe
-                                ? Theme.of(context)
-                                    .colorScheme
-                                    .onPrimary
-                                    .withOpacity(0.7)
-                                : Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withOpacity(0.7),
-                          ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
+        //   ),
       ),
     );
   }
 
-  void _showDeleteConfirmation(BuildContext context, String msgId) {
-    showDialog(
+  Future<bool?> _showDeleteConfirmation(BuildContext context, String msgId) {
+    return showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -302,12 +320,12 @@ class _ChatScreenState extends State<ChatScreen> {
           content: const Text("Are you sure you want to delete this message?"),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(), // Cancel
+              onPressed: () => Navigator.of(context).pop(false), // Cancel
               child: const Text("Cancel"),
             ),
             TextButton(
               onPressed: () async {
-                Navigator.of(context).pop(); // Close the dialog
+                Navigator.of(context).pop(true); // Close the dialog
                 await chatCollection.deleteMessage(
                     chatRoomId: widget.chatId, messageId: msgId);
                 print('msg deleted');

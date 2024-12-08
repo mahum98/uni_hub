@@ -119,6 +119,7 @@ class _SearchPageState extends State<SearchPage> {
                         ),
                         child: TextField(
                           controller: _searchController,
+                          autofocus: true,
                           decoration: InputDecoration(
                             hintText: "Search...",
                             hintStyle: theme.textTheme.bodyMedium,
