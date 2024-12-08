@@ -155,29 +155,13 @@ class _ChatScreenState extends State<ChatScreen> {
                       final message = messages[index];
                       final isMe = message.senderId == currentUserId;
 
-                      return Dismissible(
-                          key: Key(message.msgId),
-                          direction: DismissDirection.endToStart,
-                          background: Container(
-                            color: Colors.red,
-                            alignment: Alignment.centerRight,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 16.0),
-                            child:
-                                const Icon(Icons.delete, color: Colors.white),
-                          ),
-                          confirmDismiss: (_) =>
-                              _showDeleteConfirmation(context, message.msgId),
-                          onDismissed: (_) {
-                            // Handle deletion here if necessary
-                          },
-                          child: _buildMessageBubble(
-                            context,
-                            message.text,
-                            message.timestamp,
-                            isMe,
-                            message.msgId,
-                          ));
+                      return _buildMessageBubble(
+                        context,
+                        message.text,
+                        message.timestamp,
+                        isMe,
+                        message.msgId,
+                      );
                     },
                   );
                 },
@@ -236,11 +220,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildMessageBubble(BuildContext context, String text,
       DateTime? timestamp, bool isMe, String msgId) {
-    return Padding(
+    Widget msgBubble = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-        child: /* GestureDetector(
+        child:
+            /* GestureDetector(
           onHorizontalDragEnd: (details) {
             if (isMe &&
                 details.primaryVelocity != null &&
@@ -309,6 +294,23 @@ class _ChatScreenState extends State<ChatScreen> {
         //   ),
       ),
     );
+
+    return isMe
+        ? Dismissible(
+            key: Key(msgId),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+            confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
+            onDismissed: (_) {
+              // can handle deletion here too
+            },
+            child: msgBubble)
+        : msgBubble;
   }
 
   Future<bool?> _showDeleteConfirmation(BuildContext context, String msgId) {
