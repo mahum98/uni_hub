@@ -76,41 +76,41 @@ class _EventPageState extends State<EventPage> {
       return 0;
     }
   }
-  Future<void> registerToEvent(String eventID) async {
-    final String userID = FirebaseAuth.instance.currentUser!.uid;
-
-    try {
-      // Fetch current user's data (e.g., username)
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(userID).get();
-      final String userName = userDoc['username'] ?? 'Unknown User';
-
-      // Fetch event data (now including 'eventDateTime' and 'happened' field)
-      final eventDoc = await FirebaseFirestore.instance.collection('events').doc(eventID).get();
-      final eventData = eventDoc.data() as Map<String, dynamic>;
-
-      if (eventData == null) {
-        throw Exception("Event data not found");
-      }
-
-      // Register user to the event using EventCollection
-      final eventCollection = EventCollection();
-      await eventCollection.registerUserToEvent(eventID, userID, userName, eventData);
-
-      // Register user to the event in their "registeredEvents" subcollection using StudentUsersCollection
-      final studentUsersCollection = StudentUsersCollection();
-
-      // Store the event registration in the "registeredEvents" subcollection
-      await studentUsersCollection.registerUserToEvent(eventID, userID, eventData);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Registered successfully!')),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to register: $e')),
-      );
-    }
-  }
+  // Future<void> registerToEvent(String eventID) async {
+  //   final String userID = FirebaseAuth.instance.currentUser!.uid;
+  //
+  //   try {
+  //     // Fetch current user's data (e.g., username)
+  //     final userDoc = await FirebaseFirestore.instance.collection('users').doc(userID).get();
+  //     final String userName = userDoc['username'] ?? 'Unknown User';
+  //
+  //     // Fetch event data (now including 'eventDateTime' and 'happened' field)
+  //     final eventDoc = await FirebaseFirestore.instance.collection('events').doc(eventID).get();
+  //     final eventData = eventDoc.data() as Map<String, dynamic>;
+  //
+  //     if (eventData == null) {
+  //       throw Exception("Event data not found");
+  //     }
+  //
+  //     // Register user to the event using EventCollection
+  //     final eventCollection = EventCollection();
+  //     await eventCollection.registerUserToEvent(eventID, userID, userName, eventData);
+  //
+  //     // Register user to the event in their "registeredEvents" subcollection using StudentUsersCollection
+  //     final studentUsersCollection = StudentUsersCollection();
+  //
+  //     // Store the event registration in the "registeredEvents" subcollection
+  //     await studentUsersCollection.registerUserToEvent(eventID, userID, eventData);
+  //
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(content: Text('Registered successfully!')),
+  //     );
+  //   } catch (e) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(content: Text('Failed to register: $e')),
+  //     );
+  //   }
+  // }
 
   Widget _buildRegisteredUsersSection() {
     return FutureBuilder<bool>(
@@ -305,15 +305,14 @@ class _EventPageState extends State<EventPage> {
             child: Center(
               child: FloatingActionButton.extended(
                 onPressed: () async {
-                  try {
-                    await registerToEvent(widget.event.eventID);
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to register: $e')),
-                    );
-                  }
-                },
-                label: const Text('Register Now', style: TextStyle(fontWeight: FontWeight.bold)),
+                  // try {
+                  //   await registerToEvent(widget.event.eventID);
+                  // } catch (e) {
+                  //   ScaffoldMessenger.of(context).showSnackBar(
+                  //     SnackBar(content: Text('Failed to register: $e')),
+                  //  );
+                  },
+                  label: const Text('Register Now', style: TextStyle(fontWeight: FontWeight.bold)),
                 icon: const Icon(Icons.event_available),
                 backgroundColor: Theme.of(context).primaryColor,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),

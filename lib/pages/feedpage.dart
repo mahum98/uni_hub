@@ -42,51 +42,33 @@ class _FeedPageState extends State<FeedPage> {
   }
   Future<void> _fetchEvents() async {
     try {
-      print("Fetching events from Firestore...");
-      QuerySnapshot querySnapshot =
-      await FirebaseFirestore.instance.collection('events').get();
+      print("Fetching not happened events from Firestore...");
 
-      print("Fetched ${querySnapshot.docs.length} documents.");
+      // Fetch only events where 'happened' is false using getNotHappened
+      List<Event> fetchedEvents = await EventCollection().getToHappenEvents();
 
-      if (querySnapshot.docs.isNotEmpty) {
-        List<Event> fetchedEvents = querySnapshot.docs.map((doc) {
-          try {
-            print("Mapping document ID: ${doc.id}, Data: ${doc.data()}");
-            return Event.fromFirestore(doc);
-          } catch (e) {
-            print("Error mapping document ID: ${doc.id}: $e");
-            return null; // Skip the problematic document
-          }
-        }).whereType<Event>().toList();
+      print("Fetched ${fetchedEvents.length} not happened events.");
 
-        print("Successfully mapped ${fetchedEvents.length} events.");
-
-        // Sort events based on the selected order
-        if (sortOrder == "Latest First") {
-          fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
-        } else {
-          fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
-        }
-
-        setState(() {
-          events = fetchedEvents;
-          isLoading = false;
-        });
+      // Sort events based on the selected order
+      if (sortOrder == "Latest First") {
+        fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
       } else {
-        print("No documents found in Firestore.");
-        setState(() {
-          isLoading = false;
-          events = [];
-        });
+        fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
       }
+
+      setState(() {
+        events = fetchedEvents;
+        isLoading = false;
+      });
     } catch (e) {
-      print("Error fetching events: ${e.runtimeType}: ${e.toString()}");
+      print("Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
       setState(() {
         isLoading = false;
         events = [];
       });
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -231,124 +213,130 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Widget _buildEventCard(Event event) {
-    String eventTimeDisplay = event.eventTimeFrame == 'All Day'
-        ? "All Day"
-        : event.eventTimeFrame ?? "No Time Provided";
+    String eventTimeDisplay;
+    if (event.isAllDay) {
+      eventTimeDisplay = "All Day";
+    } else if (event.startTime != null && event.endTime != null) {
+      eventTimeDisplay =
+      "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+          "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
+    } else {
+      eventTimeDisplay = "No Time Provided";
+    }
 
-      return GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => EventPage(event: event),
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => EventPage(event: event),
+          ),
+        );
+      },
+      child: Card(
+        elevation: 4,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Event Name
+              Text(
+                event.eventName,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                overflow: TextOverflow.ellipsis,
               ),
-            );
-          },
+              const SizedBox(height: 4),
 
-        child:  Card(
-      elevation: 4,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Event Name
-            Text(
-              event.eventName ?? "No Name",
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-
-            // Club Name
-            FutureBuilder<String>(
-              future: ClubsCollection().getClubName(event.clubID),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+              // Club Name
+              FutureBuilder<String>(
+                future: ClubsCollection().getClubName(event.clubID),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Text(
+                      "Loading club...",
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return Text(
+                      "Unknown Club",
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    );
+                  }
                   return Text(
-                    "Loading club...",
+                    snapshot.data ?? "Unknown Club",
                     style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                   );
-                }
-                if (snapshot.hasError) {
-                  return Text(
-                    "Unknown Club",
+                },
+              ),
+              const SizedBox(height: 8),
+
+              // Event Date and Time
+              Row(
+                children: [
+                  const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
+                  const SizedBox(width: 4),
+                  Text(
+                    "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
                     style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                  );
-                }
-                return Text(
-                  snapshot.data ?? "Unknown Club",
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-
-            // Event Date and Time
-            Row(
-              children: [
-                const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
-                const SizedBox(width: 4),
-                Text(
-                  "${event.eventDate?.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // Location
-            Row(
-              children: [
-                const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    event.location ?? "No Location",
-                    style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Description (Truncated)
-            Text(
-              event.description != null
-                  ? (event.description.length > 50
-                  ? "${event.description.substring(0, 50)}..."
-                  : event.description)
-                  : "No Description",
-              style: const TextStyle(fontSize: 14),
-              overflow: TextOverflow.ellipsis,
-            ),
+                ],
+              ),
+              const SizedBox(height: 8),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.favorite_border, color: Colors.pink),
-                  onPressed: () {
-                    // Handle like button action
-                    _showErrorToast("Liked event: ${event.eventName}");
-                  },
-                ),
-                IconButton(
-                  icon: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
-                  onPressed: () {
-                    // Handle share button action
-                  },
-                ),
-              ],
-            ),
-          ],
+              // Location
+              Row(
+                children: [
+                  const Icon(Icons.location_on, size: 16, color: Colors.grey),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      event.location,
+                      style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Description (Truncated)
+              Text(
+                event.description.length > 50
+                    ? "${event.description.substring(0, 50)}..."
+                    : event.description,
+                style: const TextStyle(fontSize: 14),
+                overflow: TextOverflow.ellipsis,
+              ),
+
+              // Actions: Like and Share
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.favorite_border, color: Colors.pink),
+                    onPressed: () {
+                      _showErrorToast("Liked event: ${event.eventName}");
+                    },
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
+                    onPressed: () {
+                      // Handle share button action
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    )
     );
   }
+
 
   // Route builder for smooth slide-up transition
   Route _createSearchRoute() {

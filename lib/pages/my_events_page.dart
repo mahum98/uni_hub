@@ -27,20 +27,30 @@ class MyEventsPage extends StatelessWidget {
 
         if (event != null) {
           DateTime eventDate = event.eventDate.toDate();
-          String? timeFrame = event.eventTimeFrame;
 
           // Determine if the event is upcoming or past
-          if (eventDate.isAfter(DateTime.now())) {
-            upcomingEvents.add(event);
-          } else if (eventDate.isAtSameMomentAs(DateTime.now())) {
-            // Event is today, check time frame
-            if (_isTimeFrameInFuture(eventDate, timeFrame)) {
+          if (event.isAllDay) {
+            // All-day event
+            if (eventDate.isAfter(DateTime.now())) {
+              upcomingEvents.add(event);
+            } else {
+              pastEvents.add(event);
+            }
+          } else if (event.startTime != null && event.endTime != null) {
+            // Events with specific start and end times
+            DateTime startTime = event.startTime!.toDate();
+            if (startTime.isAfter(DateTime.now())) {
               upcomingEvents.add(event);
             } else {
               pastEvents.add(event);
             }
           } else {
-            pastEvents.add(event);
+            // Event has no specific timing
+            if (eventDate.isAfter(DateTime.now())) {
+              upcomingEvents.add(event);
+            } else {
+              pastEvents.add(event);
+            }
           }
         }
       }
@@ -49,45 +59,6 @@ class MyEventsPage extends StatelessWidget {
     } catch (e) {
       print("Error categorizing events: $e");
       return {'upcoming': [], 'past': []};
-    }
-  }
-
-  // Helper to check if the event's time frame is in the future
-  bool _isTimeFrameInFuture(DateTime eventDate, String? timeFrame) {
-    try {
-      DateTime now = DateTime.now();
-
-      // Check if it's an all-day event
-      if (timeFrame == null || timeFrame.isEmpty) {
-        return eventDate.isAtSameMomentAs(DateTime(now.year, now.month, now.day)) ||
-            eventDate.isAfter(now);
-      }
-
-      // Parse time frame: e.g., "14:00-16:00"
-      List<String> times = timeFrame.split('-');
-      if (times.length != 2) return false;
-
-      // Convert time frame to DateTime
-      DateTime startTime = DateTime(
-        eventDate.year,
-        eventDate.month,
-        eventDate.day,
-        int.parse(times[0].split(':')[0]), // Start hour
-        int.parse(times[0].split(':')[1]), // Start minute
-      );
-      DateTime endTime = DateTime(
-        eventDate.year,
-        eventDate.month,
-        eventDate.day,
-        int.parse(times[1].split(':')[0]), // End hour
-        int.parse(times[1].split(':')[1]), // End minute
-      );
-
-      // Check if the current time is before the end time
-      return now.isBefore(endTime);
-    } catch (e) {
-      print("Error parsing time frame: $e");
-      return false;
     }
   }
 
@@ -148,15 +119,24 @@ class MyEventsPage extends StatelessWidget {
       itemBuilder: (context, index) {
         Event event = events[index];
 
+        String eventTimeDisplay;
+        if (event.isAllDay) {
+          eventTimeDisplay = "All Day";
+        } else if (event.startTime != null && event.endTime != null) {
+          eventTimeDisplay =
+          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+              "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
+        } else {
+          eventTimeDisplay = "No Specific Time";
+        }
+
         return Card(
           margin: const EdgeInsets.all(8.0),
           elevation: 5.0,
           child: ListTile(
             title: Text(event.eventName),
             subtitle: Text(
-              event.eventTimeFrame == null || event.eventTimeFrame!.isEmpty
-                  ? 'All-day event on ${event.eventDate.toDate()}'
-                  : 'Date: ${event.eventDate.toDate()}, Time: ${event.eventTimeFrame}',
+              "Date: ${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
             ),
             trailing: const Icon(Icons.arrow_forward),
             onTap: () {

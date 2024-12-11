@@ -1,3 +1,4 @@
+import 'dart:async'; // Import for Timer
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:uni_hub/themes/theme_data.dart';
@@ -5,14 +6,15 @@ import 'authentication/start_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_background_service/flutter_background_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-    FlutterLocalNotificationsPlugin();
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
 void setupNotificationChannels() async {
   const AndroidNotificationChannel chatChannel = AndroidNotificationChannel(
-    'chat_notifications', // Channel ID
-    'Chat Notifications', // Channel Name
+    'chat_notifications',
+    'Chat Notifications',
     description: 'Notifications for new chat messages.',
     importance: Importance.high,
   );
@@ -24,41 +26,34 @@ void setupNotificationChannels() async {
     importance: Importance.defaultImportance,
   );
 
-  // Initialize the plugin
   await flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
       ?.createNotificationChannel(chatChannel);
 
   await flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
       ?.createNotificationChannel(generalChannel);
 
   print('Notification channels created!');
 }
 
 void checkConnectivity() {
-  Connectivity()
-      .onConnectivityChanged
-      .listen((List<ConnectivityResult> results) {
-    // Check if the list has any elements (it should, but just in case)
-    if (results.isNotEmpty) {
-      ConnectivityResult result = results.first;
-      if (result == ConnectivityResult.none) {
-        Fluttertoast.showToast(msg: 'No internet connection!');
-      } else {
-        Fluttertoast.showToast(msg: 'Internet connection restored!');
-      }
+  Connectivity().onConnectivityChanged.listen((result) {
+    if (result == ConnectivityResult.none) {
+      Fluttertoast.showToast(msg: 'No internet connection!');
+    } else {
+      Fluttertoast.showToast(msg: 'Internet connection restored!');
     }
   });
 }
 
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  checkConnectivity(); // Start monitoring connectivity before the app launches
+  checkConnectivity();
   setupNotificationChannels();
+
   runApp(const MyApp());
 }
 
