@@ -5,6 +5,7 @@ class Event {
     'Workshop',
     'Seminar',
     'Meetup',
+    'Competition',
     'Other',
   ];
 
@@ -58,8 +59,7 @@ class Event {
       endTime: data['endTime'] as Timestamp?,
       isAllDay: data['isAllDay'] as bool? ?? false,
       eventName: data['eventName'] ?? '',
-      eventType: data['eventType'] ??
-          'Other', // Corrected the default to match the static list
+      eventType: allowedEventTypes.contains(data['eventType']) ? data['eventType'] : 'Other',
       isPublic: data['isPublic'] as bool? ?? false,
       location: data['location'] ?? '',
       postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
@@ -165,6 +165,29 @@ class EventCollection {
       return [];
     }
   }
+  Future<void> submitRegistrationRequest(
+      String eventID,
+      String userID,
+      String userName,
+      Map<String, dynamic> answers,
+      ) async {
+    try {
+      await eventsRef
+          .doc(eventID)
+          .collection('registrationRequests')
+          .doc(userID)
+          .set({
+        'userName': userName,
+        'answers': answers,
+        'requestedAt': FieldValue.serverTimestamp(),
+        'status': 'pending', // Possible values: 'pending', 'approved', 'rejected'
+      });
+      print("Registration request submitted successfully!");
+    } catch (e) {
+      print("Failed to submit registration request: $e");
+    }
+  }
+
 
   //Register a user for an event
   Future<void> registerUserToEvent(
@@ -183,9 +206,75 @@ class EventCollection {
       print("Failed to register user: $e");
     }
   }
+  Future<void> approveRequest(
+      String eventID, String userID, String userName) async {
+    try {
+      // Register the user for the event
+      await registerUserToEvent(eventID, userID, userName);
+
+      // Remove the request from registrationRequests
+      await eventsRef
+          .doc(eventID)
+          .collection('registrationRequests')
+          .doc(userID)
+          .delete();
+
+      print("Request approved and user registered successfully!");
+    } catch (e) {
+      print("Failed to approve request: $e");
+    }
+  }
+  Future<void> rejectRequest(String eventID, String userID) async {
+    try {
+      await eventsRef
+          .doc(eventID)
+          .collection('registrationRequests')
+          .doc(userID)
+          .update({
+        'status': 'rejected',
+      });
+
+      print("Request rejected successfully!");
+    } catch (e) {
+      print("Failed to reject request: $e");
+    }
+  }
+
+  // Method to check if the user is already registered or has requested registration
+  Future<bool> isUserAlreadyRegisteredOrRequested(String userID, Event event) async {
+  try {
+  // Check if the user is already registered
+  final registeredSnapshot = await eventsRef
+      .doc(event.eventID)
+      .collection('registeredUsers')
+      .doc(userID)
+      .get();
+
+  if (registeredSnapshot.exists) {
+  return true; // User is already registered
+  }
+
+  // Check if the user has already submitted a registration request
+  final requestSnapshot = await eventsRef
+      .doc(event.eventID)
+      .collection('registrationRequests')
+      .doc(userID)
+      .get();
+
+  if (requestSnapshot.exists) {
+  return true; // User has already submitted a request
+  }
+
+  return false; // User has neither registered nor submitted a request
+  } catch (e) {
+  print("Error checking registration status: $e");
+  return false;
+  }
+  }
+
 
   // This method will be used to update the 'happened' field for all the events that have passed
-  Future<void> updateHappenedStatus() async {
+  Future<void> updateEventStatus() async {
     try {
       // Fetch all events
       QuerySnapshot querySnapshot = await eventsRef.get();
@@ -220,7 +309,7 @@ class EventCollection {
   }
 
   // Fetch events that have happened (where 'happened' is true)
-  Future<List<Event>> getHappenedEvents() async {
+  Future<List<Event>> getPastEvents() async {
     try {
       QuerySnapshot querySnapshot =
           await eventsRef.where('happened', isEqualTo: true).get();
@@ -232,7 +321,7 @@ class EventCollection {
   }
 
 // Fetch events that have happened (where 'happened' is true)
-  Future<List<Event>> getToHappenEvents() async {
+  Future<List<Event>> getUpcomingEvents() async {
     try {
       QuerySnapshot querySnapshot =
           await eventsRef.where('happened', isEqualTo: false).get();

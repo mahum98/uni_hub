@@ -42,10 +42,11 @@ class _FeedPageState extends State<FeedPage> {
   }
   Future<void> _fetchEvents() async {
     try {
+      await EventCollection().updateEventStatus();
       print("Fetching not happened events from Firestore...");
 
       // Fetch only events where 'happened' is false using getNotHappened
-      List<Event> fetchedEvents = await EventCollection().getToHappenEvents();
+      List<Event> fetchedEvents = await EventCollection().getUpcomingEvents();
 
       print("Fetched ${fetchedEvents.length} not happened events.");
 

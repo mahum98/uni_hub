@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/registered_users_page.dart';
-import 'package:uni_hub/themes/searched_scaffold.dart';
 
 class EventPage extends StatefulWidget {
   final Event event;
@@ -19,12 +18,220 @@ class EventPage extends StatefulWidget {
 class _EventPageState extends State<EventPage> {
   late Future<bool> isClubAdminFuture;
   List<Map<String, dynamic>> _events = [];
-
+  final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+  bool isButtonDisabled = false;
 
   @override
   void initState() {
     super.initState();
     isClubAdminFuture = _checkIfUserIsClubAdmin();
+    _checkUserRegistrationStatus();
+  }
+
+  Future<void> _checkUserRegistrationStatus() async {
+    try {
+      bool alreadyRegisteredOrRequested =
+      await EventCollection().isUserAlreadyRegisteredOrRequested(
+        userId!,
+        widget.event,
+      );
+
+      setState(() {
+        isButtonDisabled = alreadyRegisteredOrRequested;
+      });
+    } catch (e) {
+      // Handle any errors gracefully
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error checking registration status: $e")),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    DateTime eventDateTime = widget.event.eventDate.toDate();
+    String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
+    String formattedTime = DateFormat('h:mm a').format(eventDateTime);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Event Details'),
+      ),
+      body: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 16),
+                  Text(
+                    'Event: ${widget.event.eventName}',
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 26),
+                  _buildRegisteredUsersSection(),
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _detailRow(
+                              Icons.calendar_today, "Date", formattedDate),
+                          Divider(
+                            height: 32,
+                            color: Theme.of(context).colorScheme.surface,
+                          ),
+                          _detailRow(Icons.access_time, "Time", formattedTime),
+                          Divider(
+                            height: 32,
+                            color: Theme.of(context).colorScheme.surface,
+                          ),
+                          _detailRow(
+                              Icons.category, "Type", widget.event.eventType),
+                          Divider(
+                            height: 32,
+                            color: Theme.of(context).colorScheme.surface,
+                          ),
+                          _detailRow(Icons.location_on, "Location",
+                              widget.event.location),
+                          Divider(
+                            height: 32,
+                            color: Theme.of(context).colorScheme.surface,
+                          ),
+                          _detailRow(
+                            Icons.public,
+                            "Public Event",
+                            widget.event.isPublic ? "Yes" : "No",
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.person, size: 26),
+                          const SizedBox(width: 8),
+                          FutureBuilder<String>(
+                            future: _fetchPosterUsername(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return const Text('Loading...',
+                                    style: TextStyle(fontSize: 16));
+                              } else if (snapshot.hasError) {
+                                return const Text('Error fetching user',
+                                    style: TextStyle(fontSize: 16));
+                              } else if (snapshot.hasData) {
+                                return Text(
+                                  'Posted by: ${snapshot.data}',
+                                  style: const TextStyle(fontSize: 16),
+                                );
+                              } else {
+                                return const Text('Posted by: Unknown',
+                                    style: TextStyle(fontSize: 16));
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 60),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: ElevatedButton(
+                onPressed: isButtonDisabled
+                    ? null // Disable button if the user has already registered or requested
+                    : () async {
+                  if (userId!.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('User not logged in!')),
+                    );
+                    return;
+                  }
+
+                  String userName = 'Unknown User';
+                  try {
+                    final userDoc = await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(userId)
+                        .get();
+                    userName = userDoc['username'] ?? 'Unknown User';
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                          content:
+                          Text('Failed to fetch user details: $e')),
+                    );
+                    return;
+                  }
+
+                  try {
+                    if (widget.event.registrationForm != null &&
+                        widget.event.registrationForm!.isNotEmpty) {
+                      await showDialog(
+                        context: context,
+                        builder: (context) => RegistrationFormDialog(
+                          eventID: widget.event.eventID,
+                          registrationForm:
+                          widget.event.registrationForm!,
+                          userID: userId,
+                          userName: userName,
+                        ),
+                      );
+                    } else {
+                      await EventCollection().registerUserToEvent(
+                        widget.event.eventID,
+                        userId!,
+                        userName,
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Successfully registered!')),
+                      );
+                    }
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Failed to register: $e')),
+                    );
+                  }
+                },
+                child: Text(isButtonDisabled
+                    ? "Already Registered or Requested"
+                    : "Register Now"),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<bool> _checkIfUserIsClubAdmin() async {
@@ -76,6 +283,7 @@ class _EventPageState extends State<EventPage> {
       return 0;
     }
   }
+
   // Future<void> registerToEvent(String eventID) async {
   //   final String userID = FirebaseAuth.instance.currentUser!.uid;
   //
@@ -139,7 +347,8 @@ class _EventPageState extends State<EventPage> {
                     ? () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => RegisteredUsersPage(event: widget.event),
+                    builder: (context) =>
+                        RegisteredUsersPage(event: widget.event),
                   ),
                 )
                     : null,
@@ -153,7 +362,6 @@ class _EventPageState extends State<EventPage> {
                   ),
                 ),
               );
-
             },
           );
         }
@@ -192,135 +400,142 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
+}
+
+class RegistrationFormDialog extends StatefulWidget {
+  final String eventID;
+  final List<Map<String, dynamic>> registrationForm;
+  final String userID;
+  final String userName;
+
+  RegistrationFormDialog({
+    required this.eventID,
+    required this.registrationForm,
+    required this.userID,
+    required this.userName,
+  });
+
+  @override
+  _RegistrationFormDialogState createState() => _RegistrationFormDialogState();
+}
+
+class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final Map<String, dynamic> _answers = {};
+
   @override
   Widget build(BuildContext context) {
-    DateTime eventDateTime = widget.event.eventDate.toDate();
-    String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
-    String formattedTime = DateFormat('h:mm a').format(eventDateTime);
+    return AlertDialog(
+      title: const Text('Registration Form'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: widget.registrationForm.map((field) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: _buildFormField(field),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            if (_formKey.currentState!.validate()) {
+              _formKey.currentState!.save();
 
-    return SearchedScaffold(
-      appBar: AppBar(
-        title: const Text('Event Details'),
-      ),
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 16),
-                  Text(
-                    'Event: ${widget.event.eventName}',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 26),
-                  _buildRegisteredUsersSection(),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _detailRow(Icons.calendar_today, "Date", formattedDate),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(Icons.access_time, "Time", formattedTime),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(Icons.category, "Type", widget.event.eventType),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(Icons.location_on, "Location", widget.event.location),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(
-                            Icons.public,
-                            "Public Event",
-                            widget.event.isPublic ? "Yes" : "No",
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.person, size: 26),
-                          const SizedBox(width: 8),
-                          FutureBuilder<String>(
-                            future: _fetchPosterUsername(),
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState == ConnectionState.waiting) {
-                                return const Text('Loading...', style: TextStyle(fontSize: 16));
-                              } else if (snapshot.hasError) {
-                                return const Text('Error fetching user', style: TextStyle(fontSize: 16));
-                              } else if (snapshot.hasData) {
-                                return Text(
-                                  'Posted by: ${snapshot.data}',
-                                  style: const TextStyle(fontSize: 16),
-                                );
-                              } else {
-                                return const Text('Posted by: Unknown', style: TextStyle(fontSize: 16));
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 60),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 20,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: FloatingActionButton.extended(
-                onPressed: () async {
-                  // try {
-                  //   await registerToEvent(widget.event.eventID);
-                  // } catch (e) {
-                  //   ScaffoldMessenger.of(context).showSnackBar(
-                  //     SnackBar(content: Text('Failed to register: $e')),
-                  //  );
-                  },
-                  label: const Text('Register Now', style: TextStyle(fontWeight: FontWeight.bold)),
-                icon: const Icon(Icons.event_available),
-                backgroundColor: Theme.of(context).primaryColor,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-              ),
-            ),
-          ),
-        ],
-      ),
+              // Submit the registration request
+              await EventCollection().submitRegistrationRequest(
+                widget.eventID,
+                widget.userID,
+                widget.userName,
+                _answers,
+              );
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Request sent for approval!')),
+              );
+              Navigator.pop(context);
+            }
+          },
+          child: const Text('Submit'),
+        ),
+      ],
     );
+  }
+
+  // Helper function to build different types of form fields based on the registration form data
+  Widget _buildFormField(Map<String, dynamic> field) {
+    switch (field['type']) {
+      case 'text':
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              field['question'],
+              style: const TextStyle(),
+            ),
+            SizedBox(
+                height:
+                8), // Add some space between the question and the text field
+            TextFormField(
+              decoration: InputDecoration(
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please answer this question';
+                }
+                return null;
+              },
+              onSaved: (value) {
+                _answers[field['question']] = value;
+              },
+            ),
+          ],
+        );
+
+    // case 'dropdown':
+    //   return DropdownButtonFormField<String>(
+    //     decoration: InputDecoration(
+    //       labelText: field['question'],
+    //       border: OutlineInputBorder(),
+    //     ),
+    //     items: (field['options'] as List<String>).map((option) {
+    //       return DropdownMenuItem<String>(
+    //         value: option,
+    //         child: Text(option),
+    //       );
+    //     }).toList(),
+    //     validator: (value) {
+    //       if (value == null || value.isEmpty) {
+    //         return 'Please select an option';
+    //       }
+    //       return null;
+    //     },
+    //     onSaved: (value) {
+    //       _answers[field['question']] = value;
+    //     },
+    //   );
+      case 'checkbox':
+        return CheckboxListTile(
+          title: Text(field['question']),
+          value: _answers[field['question']] ?? false,
+          onChanged: (bool? value) {
+            setState(() {
+              _answers[field['question']] = value ?? false;
+            });
+          },
+        );
+      default:
+        return Container();
+    }
   }
 }

@@ -26,35 +26,16 @@ class MyEventsPage extends StatelessWidget {
         Event? event = await EventCollection().getEventById(eventID);
 
         if (event != null) {
-          DateTime eventDate = event.eventDate.toDate();
+          //DateTime eventDate = event.eventDate.toDate();
 
           // Determine if the event is upcoming or past
-          if (event.isAllDay) {
-            // All-day event
-            if (eventDate.isAfter(DateTime.now())) {
-              upcomingEvents.add(event);
-            } else {
+          if (event.happened) {
               pastEvents.add(event);
-            }
-          } else if (event.startTime != null && event.endTime != null) {
-            // Events with specific start and end times
-            DateTime startTime = event.startTime!.toDate();
-            if (startTime.isAfter(DateTime.now())) {
-              upcomingEvents.add(event);
-            } else {
-              pastEvents.add(event);
-            }
           } else {
-            // Event has no specific timing
-            if (eventDate.isAfter(DateTime.now())) {
               upcomingEvents.add(event);
-            } else {
-              pastEvents.add(event);
-            }
           }
         }
       }
-
       return {'upcoming': upcomingEvents, 'past': pastEvents};
     } catch (e) {
       print("Error categorizing events: $e");

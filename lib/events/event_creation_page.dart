@@ -301,7 +301,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   onChanged: (value) => _updateRegistrationQuestion(index, 'type', value),
                   items: const [
                     DropdownMenuItem(value: 'checkbox', child: Text('Checkbox')),
-                    DropdownMenuItem(value: 'radio', child: Text('Radio Button')),
+                    DropdownMenuItem(value: 'text', child: Text('Text')),
                   ],
                 ),
               ],
