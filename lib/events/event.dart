@@ -251,7 +251,7 @@ class EventCollection {
       .get();
 
   if (registeredSnapshot.exists) {
-  return true; // User is already registered
+  return true;
   }
 
   // Check if the user has already submitted a registration request

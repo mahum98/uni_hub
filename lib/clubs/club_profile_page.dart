@@ -8,7 +8,6 @@ import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/event_page.dart';
 import 'package:uni_hub/themes/searched_scaffold.dart';
 import 'members_list_page.dart';
-
 import 'package:intl/intl.dart'; // For date formatting
 
 class ClubProfilePage extends StatefulWidget {
@@ -162,14 +161,29 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             expandedHeight: 200.0,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(widget.club.clubName),
-              background: Image.asset(
-                'assets/logo.png', // Replace with a valid image path
+              background: widget.club.clubImageUrl != null && widget.club.clubImageUrl!.isNotEmpty
+                  ? Image.network(
+                widget.club.clubImageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Center(
+                    child: Icon(
+                      Icons.broken_image,
+                      size: 50,
+                      color: Colors.grey,
+                    ),
+                  );
+                },
+              )
+                  : Image.asset(
+                'assets/logo.png', // Fallback image
                 fit: BoxFit.cover,
               ),
             ),
             pinned: true,
           ),
-          SliverList(
+
+        SliverList(
             delegate: SliverChildListDelegate(
               [
                 Padding(

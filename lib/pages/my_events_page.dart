@@ -7,7 +7,9 @@ import 'package:uni_hub/themes/custom_scaffold.dart';
 class MyEventsPage extends StatelessWidget {
   final String userID;
 
-  MyEventsPage({required this.userID});
+  MyEventsPage({
+    required this.userID
+  });
 
   // Fetch and categorize events into upcoming and past
   Future<Map<String, List<Event>>> getDividedEvents(String userID) async {
@@ -26,8 +28,6 @@ class MyEventsPage extends StatelessWidget {
         Event? event = await EventCollection().getEventById(eventID);
 
         if (event != null) {
-          //DateTime eventDate = event.eventDate.toDate();
-
           // Determine if the event is upcoming or past
           if (event.happened) {
               pastEvents.add(event);

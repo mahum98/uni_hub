@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
-
 import '../components/chat.dart';
 import '../services/fcm.dart';
 

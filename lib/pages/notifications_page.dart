@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:http/http.dart';
 import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chat_screen.dart';

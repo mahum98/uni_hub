@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'event.dart'; // Import your Event model
+import 'package:uni_hub/events/event.dart';
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
@@ -18,7 +18,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
   // Form Fields
   String _eventName = '';
-  String _eventType = Event.allowedEventTypes.first; // Default event type
+  String _eventType = Event.allowedEventTypes.first;
   String _description = '';
   String _location = '';
   bool _isPublic = false;

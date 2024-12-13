@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/event_page.dart';
@@ -276,7 +275,7 @@ class _FeedPageState extends State<FeedPage> {
               const SizedBox(height: 8),
 
               // Event Date and Time
-              Row(
+                Row(
                 children: [
                   const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
                   const SizedBox(width: 4),

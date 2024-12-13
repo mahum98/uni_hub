@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chat_screen.dart';
-
 import 'package:shimmer/shimmer.dart';
 import '../components/friendship.dart';
 import '../services/fcm.dart';
@@ -16,7 +14,7 @@ import '../themes/searched_scaffold.dart';
 import 'package:intl/intl.dart';
 
 class SearchedProfile extends StatefulWidget {
-  final StudentUser user; // Accept the user object
+  final StudentUser user;
 
   const SearchedProfile({Key? key, required this.user}) : super(key: key);
 

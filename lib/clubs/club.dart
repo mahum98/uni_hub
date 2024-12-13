@@ -9,6 +9,7 @@ class Club {
   final String clubDescription;
   final DateTime createdAt;
   final int memberCount;
+  final String clubImageUrl;
 
   Club(
       {required this.clubID,
@@ -16,7 +17,8 @@ class Club {
       required this.clubCreatorId,
       required this.clubDescription,
       required this.createdAt,
-      required this.memberCount});
+      required this.memberCount,
+      required this.clubImageUrl});
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     DateTime parsedDate;
@@ -48,6 +50,7 @@ class Club {
       clubDescription: data['clubDescription'] ?? 'No description available',
       createdAt: parsedDate,
       memberCount: data['memberCount'] ?? 0,
+      clubImageUrl: data['clubImageUrl']?? "no image",
     );
   }
 
@@ -58,15 +61,16 @@ class Club {
       'clubCreatorId': clubCreatorId,
       'clubDescription': clubDescription,
       'createdAt': Timestamp.fromDate(createdAt),
-      'memberCount': memberCount
+      'memberCount': memberCount,
+      'clubImageUrl': clubImageUrl
     };
   }
 }
 
 class ClubsCollection {
-  final CollectionReference clubsCollection =
-      FirebaseFirestore.instance.collection('clubs');
-// Get club data along with member count
+  final CollectionReference clubsCollection = FirebaseFirestore.instance.collection('clubs');
+
+  // Get club data
   Future<Map<String, dynamic>?> getClubData(String clubID) async {
     try {
       DocumentSnapshot clubDoc = await clubsCollection.doc(clubID).get();
@@ -82,6 +86,7 @@ class ClubsCollection {
     }
     return null;
   }
+
   Future<String> getClubName(String clubID) async {
     try {
       DocumentSnapshot clubDoc = await clubsCollection.doc(clubID).get();
@@ -98,30 +103,28 @@ class ClubsCollection {
     }
   }
 
-  /// Create a new club
+  // Create a new club
   Future<void> createNewClub({
     required String clubCreatorId,
     required String clubName,
     required String clubDescription,
+    required String? clubImageUrl,
   }) async {
     try {
-      DocumentReference clubRef = clubsCollection.doc();
-      String clubID = clubRef.id;
-      DateTime createdAt = DateTime.now();
+      final clubRef = clubsCollection.doc();
+      final clubID = clubRef.id;
 
-      // Create a new club object
-      Club newClub = Club(
-          clubID: clubID,
-          clubName: clubName,
-          clubCreatorId: clubCreatorId,
-          clubDescription: clubDescription,
-          createdAt: createdAt,
-          memberCount: 0);
+      final newClub = Club(
+        clubID: clubID,
+        clubName: clubName,
+        clubCreatorId: clubCreatorId,
+        clubDescription: clubDescription,
+        createdAt: DateTime.now(),
+        memberCount: 0,
+        clubImageUrl: clubImageUrl ?? "https://placeholder.com/default-club-image.png",
+      );
 
-      // Add the club to the Firestore `clubs` collection
       await clubRef.set(newClub.toFirestore());
-
-      // Add the creator as the first member with 'admin' role
       await addUserToClub(
         userID: clubCreatorId,
         clubID: clubID,
@@ -129,10 +132,9 @@ class ClubsCollection {
         role: 'admin',
       );
 
-      print(
-          'Club "$clubName" created successfully with first member as admin!');
+      print('Club "$clubName" created successfully!');
     } catch (e) {
-      print('Error creating new club: $e');
+      print('Error creating club: $e');
     }
   }
 
