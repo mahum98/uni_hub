@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/events/event.dart';
+import 'package:uni_hub/services/cloudinary_service.dart';
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
@@ -15,6 +19,8 @@ class EventCreationPage extends StatefulWidget {
 
 class _EventCreationPageState extends State<EventCreationPage> {
   final _formKey = GlobalKey<FormState>();
+  File? _selectedImage;
+  String? _eventImgUrl;
 
   // Form Fields
   String _eventName = '';
@@ -145,6 +151,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       postedAt: Timestamp.now(),
       googleFormLink: _googleFormLink,
       happened: false,
+      eventImgUrl: _eventImgUrl ?? "no image",
       registrationForm: _registrationFormQuestions,
     );
 
@@ -161,6 +168,27 @@ class _EventCreationPageState extends State<EventCreationPage> {
   void _showSnackbar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
+  Future<void> _pickAndUploadImage() async {
+    final result = await FilePicker.platform.pickFiles(type: FileType.image);
+
+    if (result != null && result.files.isNotEmpty) {
+      final file = File(result.files.first.path!);
+
+      // Upload to Cloudinary
+      final uploadedUrl = await uploadEventImgToCloudinary(file);
+
+      if (uploadedUrl != null) {
+        setState(() {
+          _selectedImage = file;
+          _eventImgUrl = uploadedUrl; // Set the Cloudinary image URL
+        });
+        _showSnackbar("Image uploaded successfully!");
+      } else {
+        _showSnackbar("Failed to upload image.");
+      }
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -199,6 +227,22 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 hint: 'Enter event description',
                 maxLines: 3,
                 onSaved: (value) => _description = value ?? '',
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("Event Image"),
+                  const SizedBox(height: 8),
+                  _selectedImage == null
+                      ? const Text("No image selected.")
+                      : Image.file(_selectedImage!, height: 150),
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    onPressed: _pickAndUploadImage,
+                    icon: const Icon(Icons.image),
+                    label: const Text("Upload Image"),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               _buildTextField(

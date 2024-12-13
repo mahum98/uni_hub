@@ -24,6 +24,7 @@ class Event {
   final String postedBy;
   final String? googleFormLink;
   final bool happened;
+  final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
 
   Event({
@@ -42,6 +43,7 @@ class Event {
     required this.postedBy,
     this.googleFormLink,
     required this.happened,
+    required this.eventImgUrl,
     this.registrationForm,
   }) : assert(
           allowedEventTypes.contains(eventType),
@@ -66,6 +68,7 @@ class Event {
       postedBy: data['postedBy'] ?? '',
       googleFormLink: data['googleFormLink'] as String?,
       happened: data['happened'] as bool? ?? false,
+      eventImgUrl: data['eventImageUrl']?? "no image",
       registrationForm: (data['registrationForm'] as List<dynamic>?)
           ?.map((e) => Map<String, dynamic>.from(e))
           .toList(),
@@ -88,6 +91,7 @@ class Event {
       'postedBy': postedBy,
       'googleFormLink': googleFormLink,
       'happened': happened,
+      'eventImgUrl': eventImgUrl,
       'registrationForm': registrationForm,
     };
   }
