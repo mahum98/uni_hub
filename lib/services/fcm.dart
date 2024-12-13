@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'dart:io';
+import 'package:googleapis_auth/auth_io.dart';
+import 'package:http/http.dart' as http;
 
 class FCMService {
+/*
   final FlutterLocalNotificationsPlugin localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
@@ -30,12 +34,28 @@ class FCMService {
       notificationDetails,
     );
   }
+*/
 
+  // Add your server key here from Firebase Console -> Project Settings -> Cloud Messaging
   Future<void> sendNotificationViaFCM(String receiverToken, String title,
       String body, Map<String, dynamic>? data) async {
+    const String fcmUrl =
+        'https://fcm.googleapis.com/v1/projects/YOUR_PROJECT_ID/messages:send';
+
     try {
-      // Example FCM send logic
-      final Map<String, dynamic> message = {
+      // Load the private key JSON file
+      final credentials = ServiceAccountCredentials.fromJson(
+        File('./assets/private_key.json').readAsStringSync(),
+      );
+
+      // Authenticate and get access credentials
+      final authClient = await clientViaServiceAccount(
+        credentials,
+        ['https://www.googleapis.com/auth/cloud-messaging'],
+      );
+
+      // Construct the FCM message payload
+      final Map<String, dynamic> payload = {
         'message': {
           'token': receiverToken,
           'notification': {
@@ -44,17 +64,29 @@ class FCMService {
           },
           'android': {
             'notification': {
-              'channel_id': 'chat_notifications',
+              'channel_id': 'high_imp_channel',
             },
           },
           'data': data ?? {},
         },
       };
 
-      // Send via your preferred FCM API client
-      print("Notification payload: $message");
+      // Send the FCM notification
+      final response = await authClient.post(
+        Uri.parse(fcmUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      );
+
+      // Handle response
+      if (response.statusCode == 200) {
+        print('Notification sent successfully: ${response.body}');
+      } else {
+        print(
+            'Failed to send notification: ${response.statusCode} ${response.body}');
+      }
     } catch (e) {
-      print('Failed to send notification: $e');
+      print('Error sending notification: $e');
     }
   }
 }

@@ -176,6 +176,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
   Future<void> _editInterestsDialog() async {
     showDialog(
       context: context,
@@ -585,14 +586,15 @@ class _ProfilePageState extends State<ProfilePage> {
                                   subtitle: Text(
                                     '$memberCount members',
                                     style: TextStyle(
-                                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                      color: theme.colorScheme.onSurface
+                                          .withOpacity(0.7),
                                     ),
                                   ),
                                   trailing: club.clubCreatorId == widget.userId
                                       ? Icon(
-                                    Icons.groups_rounded,
-                                    color: theme.colorScheme.primary,
-                                  )
+                                          Icons.groups_rounded,
+                                          color: theme.colorScheme.primary,
+                                        )
                                       : null, // No arrow icon needed
                                 ),
                               );

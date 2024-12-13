@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -50,7 +51,8 @@ class Club {
       clubDescription: data['clubDescription'] ?? 'No description available',
       createdAt: parsedDate,
       memberCount: data['memberCount'] ?? 0,
-      clubImageUrl: data['clubImageUrl']?? "no image",
+      clubImageUrl: data['clubImageUrl'] ??
+          "https://placeholder.com/default-club-image.png",
     );
   }
 
@@ -68,7 +70,8 @@ class Club {
 }
 
 class ClubsCollection {
-  final CollectionReference clubsCollection = FirebaseFirestore.instance.collection('clubs');
+  final CollectionReference clubsCollection =
+      FirebaseFirestore.instance.collection('clubs');
 
   // Get club data
   Future<Map<String, dynamic>?> getClubData(String clubID) async {
@@ -103,7 +106,7 @@ class ClubsCollection {
     }
   }
 
-  // Create a new club
+  /// Create a new club
   Future<void> createNewClub({
     required String clubCreatorId,
     required String clubName,
@@ -121,7 +124,8 @@ class ClubsCollection {
         clubDescription: clubDescription,
         createdAt: DateTime.now(),
         memberCount: 0,
-        clubImageUrl: clubImageUrl ?? "https://placeholder.com/default-club-image.png",
+        clubImageUrl:
+            clubImageUrl ?? "https://placeholder.com/default-club-image.png",
       );
 
       await clubRef.set(newClub.toFirestore());
@@ -373,6 +377,33 @@ class ClubsCollection {
     } catch (e) {
       print('Error searching for clubs: $e');
       return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getAnnouncements(String clubID) async {
+    try {
+      final docSnapshot = await clubsCollection
+          .doc(clubID)
+          .collection('announcements')
+          .orderBy('timestamp', descending: true)
+          .get();
+      if (docSnapshot.docs.isNotEmpty) {
+        final data = docSnapshot.docs.map((doc) {
+          return Announcement(
+                  clubId: clubID, // not needed i think but still
+                  title: doc.id,
+                  content: doc['content'],
+                  duration: doc['duration'],
+                  timestamp: (doc['timestamp'] as Timestamp).toDate())
+              .toMap();
+        });
+        return List<Map<String, dynamic>>.from(data);
+      } else {
+        return [];
+      }
+    } catch (e) {
+      print('Failed to fetch announcements: $e');
+      throw Exception('Failed to fetch announcements: $e');
     }
   }
 }
