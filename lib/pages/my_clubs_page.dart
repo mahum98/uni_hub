@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
+import 'package:uni_hub/themes/pinkScaffold.dart';
 
 class MyClubsPage extends StatefulWidget {
   const MyClubsPage({Key? key}) : super(key: key);
@@ -225,7 +226,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
       );
     }
 
-    return Scaffold(
+    return Pinkscaffold(
       appBar: AppBar(
         title: const Text('My Clubs'),
         actions: [

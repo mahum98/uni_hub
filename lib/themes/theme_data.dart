@@ -49,16 +49,16 @@ final ThemeData darkMode = ThemeData(
 
 final ThemeData lightMode = ThemeData(
   colorScheme: ColorScheme.light().copyWith(
-    primary: Colors.deepPurple.shade300,
-    secondary: Colors.deepPurple.shade100,
+    primary: Colors.deepPurple.shade400,
+    secondary: Colors.deepPurple.shade200,
     tertiary: Colors.deepOrange.shade50,
-    surface: Colors.deepPurple.shade50,
+    surface: Colors.deepPurple.shade100,
     onPrimary: Colors.white,
     onSurface: Color(0xFF3A3A3C),
     errorContainer: Color(0xffECA8B3),
   ),
   cardColor: Color(0xffECA8B3),
-  scaffoldBackgroundColor: Color(0xFFF8F8F9),
+  scaffoldBackgroundColor: Colors.deepPurple[50],
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.deepPurple.shade200,
     elevation: 1,

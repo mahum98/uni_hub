@@ -169,12 +169,8 @@ class EventCollection {
       return [];
     }
   }
-  Future<void> submitRegistrationRequest(
-      String eventID,
-      String userID,
-      String userName,
-      Map<String, dynamic> answers,
-      ) async {
+
+  Future<void> submitRegistrationRequest(String eventID, String userID, String userName, Map<String, dynamic> answers) async {
     try {
       await eventsRef
           .doc(eventID)
@@ -192,10 +188,8 @@ class EventCollection {
     }
   }
 
-
   //Register a user for an event
-  Future<void> registerUserToEvent(
-      String eventID, String userID, String userName) async {
+  Future<void> registerUserToEvent(String eventID, String userID, String userName) async {
     try {
       await eventsRef
           .doc(eventID)
@@ -210,8 +204,8 @@ class EventCollection {
       print("Failed to register user: $e");
     }
   }
-  Future<void> approveRequest(
-      String eventID, String userID, String userName) async {
+
+  Future<void> approveRequest(String eventID, String userID, String userName) async {
     try {
       // Register the user for the event
       await registerUserToEvent(eventID, userID, userName);
@@ -228,6 +222,7 @@ class EventCollection {
       print("Failed to approve request: $e");
     }
   }
+
   Future<void> rejectRequest(String eventID, String userID) async {
     try {
       await eventsRef
@@ -276,8 +271,7 @@ class EventCollection {
   }
   }
 
-
-  // This method will be used to update the 'happened' field for all the events that have passed
+  // Method to update 'happened' field for all the events that have passed
   Future<void> updateEventStatus() async {
     try {
       // Fetch all events
@@ -324,7 +318,7 @@ class EventCollection {
     }
   }
 
-// Fetch events that have happened (where 'happened' is true)
+  // Fetch events that have not happened (where 'happened' is false)
   Future<List<Event>> getUpcomingEvents() async {
     try {
       QuerySnapshot querySnapshot =

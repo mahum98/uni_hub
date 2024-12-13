@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:uni_hub/clubs/club.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/events/event.dart';
 import 'package:uni_hub/events/registered_users_page.dart';
@@ -51,188 +52,241 @@ class _EventPageState extends State<EventPage> {
   Widget build(BuildContext context) {
     DateTime eventDateTime = widget.event.eventDate.toDate();
     String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
-    String formattedTime = DateFormat('h:mm a').format(eventDateTime);
+    String formattedTime; // Declare formattedTime outside of the if-else block
+
+    if (widget.event.isAllDay) {
+      formattedTime = "All Day";
+    } else {
+      formattedTime = DateFormat('h:mm a').format(eventDateTime);
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Event Details'),
-      ),
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 16),
-                  Text(
-                    'Event: ${widget.event.eventName}',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 26),
-                  _buildRegisteredUsersSection(),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _detailRow(
-                              Icons.calendar_today, "Date", formattedDate),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(Icons.access_time, "Time", formattedTime),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(
-                              Icons.category, "Type", widget.event.eventType),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(Icons.location_on, "Location",
-                              widget.event.location),
-                          Divider(
-                            height: 32,
-                            color: Theme.of(context).colorScheme.surface,
-                          ),
-                          _detailRow(
-                            Icons.public,
-                            "Public Event",
-                            widget.event.isPublic ? "Yes" : "No",
-                          ),
-                        ],
+        appBar: AppBar(
+          title: const Text('Event Details'),
+          leading: null,  // Removes the back button
+        ),
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: 200.0,
+              leading: null,
+              flexibleSpace: FlexibleSpaceBar(
+                background: widget.event.eventImgUrl.isNotEmpty
+                    ? Image.network(
+                  widget.event.eventImgUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Center(
+                      child: Icon(
+                        Icons.broken_image,
+                        size: 50,
+                        color: Colors.grey,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.person, size: 26),
-                          const SizedBox(width: 8),
-                          FutureBuilder<String>(
-                            future: _fetchPosterUsername(),
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState ==
-                                  ConnectionState.waiting) {
-                                return const Text('Loading...',
-                                    style: TextStyle(fontSize: 16));
-                              } else if (snapshot.hasError) {
-                                return const Text('Error fetching user',
-                                    style: TextStyle(fontSize: 16));
-                              } else if (snapshot.hasData) {
-                                return Text(
-                                  'Posted by: ${snapshot.data}',
-                                  style: const TextStyle(fontSize: 16),
-                                );
-                              } else {
-                                return const Text('Posted by: Unknown',
-                                    style: TextStyle(fontSize: 16));
-                              }
-                            },
+                    );
+                  },
+                )
+                    : Image.asset(
+                  'assets/pink_circle.png', // Fallback image
+                  fit: BoxFit.cover,
+                ),
+              ),
+              pinned: true,
+            ),
+            SliverList(
+              delegate: SliverChildListDelegate(
+                [
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 16),
+                        Text(
+                          'Event: ${widget.event.eventName}',
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
                           ),
-                        ],
-                      ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 26),
+                        _buildRegisteredUsersSection(),
+                        Card(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _detailRow(Icons.calendar_today, "Date", formattedDate),
+                                Divider(
+                                  height: 32,
+                                  color: Theme.of(context).colorScheme.surface,
+                                ),
+                                _detailRow(Icons.access_time, "Time", formattedTime),
+                                Divider(
+                                  height: 32,
+                                  color: Theme.of(context).colorScheme.surface,
+                                ),
+                                _detailRow(Icons.category, "Type", widget.event.eventType),
+                                Divider(
+                                  height: 32,
+                                  color: Theme.of(context).colorScheme.surface,
+                                ),
+                                _detailRow(Icons.location_on, "Location", widget.event.location),
+                                Divider(
+                                  height: 32,
+                                  color: Theme.of(context).colorScheme.surface,
+                                ),
+                                _detailRow(
+                                  Icons.public,
+                                  "Who can attend?",
+                                  widget.event.isPublic ? "Everyone" : "Club members only",
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Card(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 3,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                children: [
+                                  Row(
+                                      children: [
+                                        const Icon(Icons.groups, size: 26),
+                                        const SizedBox(width: 8),
+                                        FutureBuilder<String>(
+                                          future: _fetchClubName(),
+                                          builder: (context, snapshot) {
+                                            if (snapshot.connectionState == ConnectionState.waiting) {
+                                              return const Text('Loading...', style: TextStyle(fontSize: 16));
+                                            } else if (snapshot.hasError) {
+                                              return const Text('Error fetching user', style: TextStyle(fontSize: 16));
+                                            } else if (snapshot.hasData) {
+                                              return Text(
+                                                '${snapshot.data}',
+                                                style: const TextStyle(fontSize: 16),
+                                              );
+                                            } else {
+                                              return const Text('Unknown Club', style: TextStyle(fontSize: 16));
+                                            }
+                                          },
+                                        ),]
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    children: [
+
+                                      const SizedBox(width: 1),
+
+                                      FutureBuilder<String>(
+                                        future: _fetchPosterUsername(),
+                                        builder: (context, snapshot) {
+                                          if (snapshot.connectionState == ConnectionState.waiting) {
+                                            return const Text('Loading...', style: TextStyle(fontSize: 16));
+                                          } else if (snapshot.hasError) {
+                                            return const Text('Error fetching user', style: TextStyle(fontSize: 16));
+                                          } else if (snapshot.hasData) {
+                                            return Text(
+                                              'Posted by: ${snapshot.data}',
+                                              style: const TextStyle(fontSize: 16),
+                                            );
+                                          } else {
+                                            return const Text('Posted by: Unknown', style: TextStyle(fontSize: 16));
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+
+
+                                ],
+                              ),
+                            )
+                        ),const SizedBox(height: 10),
+                        Positioned(
+                          bottom: 20,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: ElevatedButton(
+                              onPressed: isButtonDisabled
+                                  ? null // Disable button if the user has already registered or requested
+                                  : () async {
+                                if (userId!.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('User not logged in!')),
+                                  );
+                                  return;
+                                }
+
+                                String userName = 'Unknown User';
+                                try {
+                                  final userDoc = await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(userId)
+                                      .get();
+                                  userName = userDoc['username'] ?? 'Unknown User';
+                                } catch (e) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Failed to fetch user details: $e')),
+                                  );
+                                  return;
+                                }
+
+                                try {
+                                  if (widget.event.registrationForm != null &&
+                                      widget.event.registrationForm!.isNotEmpty) {
+                                    await showDialog(
+                                      context: context,
+                                      builder: (context) => RegistrationFormDialog(
+                                        eventID: widget.event.eventID,
+                                        registrationForm: widget.event.registrationForm!,
+                                        userID: userId,
+                                        userName: userName,
+                                      ),
+                                    );
+                                  } else {
+                                    await EventCollection().registerUserToEvent(
+                                      widget.event.eventID,
+                                      userId!,
+                                      userName,
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Successfully registered!')),
+                                    );
+                                  }
+                                } catch (e) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Failed to register: $e')),
+                                  );
+                                }
+                              },
+                              child: Text(isButtonDisabled
+                                  ? "Already Registered or Requested"
+                                  : "Register Now"),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 60),
                 ],
               ),
             ),
-          ),
-          Positioned(
-            bottom: 20,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: ElevatedButton(
-                onPressed: isButtonDisabled
-                    ? null // Disable button if the user has already registered or requested
-                    : () async {
-                  if (userId!.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('User not logged in!')),
-                    );
-                    return;
-                  }
-
-                  String userName = 'Unknown User';
-                  try {
-                    final userDoc = await FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(userId)
-                        .get();
-                    userName = userDoc['username'] ?? 'Unknown User';
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content:
-                          Text('Failed to fetch user details: $e')),
-                    );
-                    return;
-                  }
-
-                  try {
-                    if (widget.event.registrationForm != null &&
-                        widget.event.registrationForm!.isNotEmpty) {
-                      await showDialog(
-                        context: context,
-                        builder: (context) => RegistrationFormDialog(
-                          eventID: widget.event.eventID,
-                          registrationForm:
-                          widget.event.registrationForm!,
-                          userID: userId,
-                          userName: userName,
-                        ),
-                      );
-                    } else {
-                      await EventCollection().registerUserToEvent(
-                        widget.event.eventID,
-                        userId!,
-                        userName,
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Successfully registered!')),
-                      );
-                    }
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to register: $e')),
-                    );
-                  }
-                },
-                child: Text(isButtonDisabled
-                    ? "Already Registered or Requested"
-                    : "Register Now"),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
+    }
 
   Future<bool> _checkIfUserIsClubAdmin() async {
     try {
@@ -269,6 +323,10 @@ class _EventPageState extends State<EventPage> {
   Future<String> _fetchPosterUsername() async {
     return await StudentUsersCollection().getUsername(widget.event.postedBy);
   }
+  Future<String> _fetchClubName() async {
+    return await ClubsCollection().getClubName(widget.event.clubID);
+  }
+
 
   Future<int> _getRegisteredUsersCount() async {
     try {

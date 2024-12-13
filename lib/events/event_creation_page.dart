@@ -104,6 +104,15 @@ class _EventCreationPageState extends State<EventCreationPage> {
       });
     });
   }
+  void _deleteRegistrationQuestion(int index) {
+    print('Deleting question at index: $index'); // Debugging
+    setState(() {
+      if (index >= 0 && index < _registrationFormQuestions.length) {
+        _registrationFormQuestions.removeAt(index);
+      }
+    });
+    _showSnackbar('Last question deleted.');
+  }
 
   void _updateRegistrationQuestion(int index, String field, dynamic value) {
     setState(() {
@@ -293,9 +302,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
               ),
               const SizedBox(height: 20),
               Column(
-                children: _registrationFormQuestions.asMap().entries.map((entry) {
-                  return _buildRegistrationFormQuestion(entry.key, entry.value);
-                }).toList(),
+                  children: List.generate(_registrationFormQuestions.length, (index) {
+                    return _buildRegistrationFormQuestion(index, _registrationFormQuestions[index]);
+                  }),
               ),
               if (_registrationFormQuestions.length < 4)
                 Center(
@@ -350,6 +359,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 6.0),
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                onPressed: () {
+                  // Pass the specific index for this card
+                  _deleteRegistrationQuestion(index);
+                },
+                icon: const Icon(Icons.delete),
+              ),
+            ),
           ],
         ),
       ),
@@ -360,28 +380,35 @@ class _EventCreationPageState extends State<EventCreationPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(label),
         Container(
-          margin: const EdgeInsets.symmetric(vertical: 8.0),
+          margin: const EdgeInsets.symmetric(vertical: 10.0),
           padding: const EdgeInsets.all(12.0),
           decoration: BoxDecoration(
-            color: Colors.grey[200],
-            border: Border.all(color: Colors.grey[400]!),
-            borderRadius: BorderRadius.circular(8.0),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(30.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 0.5,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          child: Text(value),
+          child: Text(
+            value,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 16.0,
+            ),
+          ),
         ),
       ],
-    );
+
+  );
   }
 
-  Widget _buildTextField({
-    required String label,
-    String? hint,
-    String? Function(String?)? validator,
-    void Function(String?)? onSaved,
-    int maxLines = 1,
-  }) {
+  Widget _buildTextField({required String label, String? hint, String? Function(String?)? validator, void Function(String?)? onSaved, int maxLines = 1,}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
