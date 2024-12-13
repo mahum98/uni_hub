@@ -12,32 +12,41 @@ class MyEventsPage extends StatelessWidget {
   });
 
   // Fetch and categorize events into upcoming and past
+// Fetch and categorize events into upcoming and past
   Future<Map<String, List<Event>>> getDividedEvents(String userID) async {
     try {
+      // Fetch registered events for the user
       QuerySnapshot snapshot = await FirebaseFirestore.instance
           .collection('users')
           .doc(userID)
           .collection('registeredEvents')
           .get();
 
+      // Initialize lists for categorized events
       List<Event> upcomingEvents = [];
       List<Event> pastEvents = [];
 
+      // Process each document in the snapshot
       for (var doc in snapshot.docs) {
         String eventID = doc.id;
+
+        // Fetch the event details using its ID
         Event? event = await EventCollection().getEventById(eventID);
 
         if (event != null) {
-          // Determine if the event is upcoming or past
+          // Categorize the event based on the 'happened' attribute
           if (event.happened) {
-              pastEvents.add(event);
+            pastEvents.add(event);
           } else {
-              upcomingEvents.add(event);
+            upcomingEvents.add(event);
           }
         }
       }
+
+      // Return categorized events
       return {'upcoming': upcomingEvents, 'past': pastEvents};
     } catch (e) {
+      // Handle errors and return empty lists
       print("Error categorizing events: $e");
       return {'upcoming': [], 'past': []};
     }

@@ -281,13 +281,13 @@ class _EventCreationPageState extends State<EventCreationPage> {
               ],
               const SizedBox(height: 16),
               _buildTextField(
-                label: 'Google Form Link (Optional)',
-                hint: 'Enter Google Form link',
+                label: 'Add Link (optional)',
+                hint: 'Paste link',
                 onSaved: (value) => _googleFormLink = value,
               ),
               const SizedBox(height: 20),
               SwitchListTile(
-                title: const Text('Make this event public'),
+                title: const Text('Make this event public or private'),
                 value: _isPublic,
                 onChanged: (value) => setState(() => _isPublic = value),
               ),
