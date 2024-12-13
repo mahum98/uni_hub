@@ -160,7 +160,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           SliverAppBar(
             expandedHeight: 200.0,
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(widget.club.clubName),
               background: widget.club.clubImageUrl != null && widget.club.clubImageUrl!.isNotEmpty
                   ? Image.network(
                 widget.club.clubImageUrl!,
@@ -176,7 +175,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 },
               )
                   : Image.asset(
-                'assets/logo.png', // Fallback image
+                'assets/defclubimg.png', // Fallback image
                 fit: BoxFit.cover,
               ),
             ),
@@ -190,6 +189,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     children: [
+                      Text((widget.club.clubName), style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold) ),
                       // Club Description
                       Card(
                         elevation: 2,
@@ -197,13 +197,20 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Padding(
+
                           padding: const EdgeInsets.all(16.0),
-                          child: Text(
+                          child: Column(
+                            children: [
+                            Text("club description", style: Theme.of(context).textTheme.bodyLarge,),
+
+                            Text(
                             widget.club.clubDescription.isNotEmpty
                                 ? widget.club.clubDescription
                                 : "No description available.",
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
+                          ]
+                        ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -227,6 +234,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                         label: Text("Members: $memberCount"),
                       ),
                       const SizedBox(height: 10,),
+
 
                       // Membership and Events Section
                       if (isAdmin)

@@ -116,6 +116,7 @@ flutter:
      - assets/profile_avatars/av4.png
      - assets/profile_avatars/av5.png
      - assets/profile_avatars/av6.png
+     - assets/defclubimg.jpg
      - animations/1.json
 
   #   - images/a_dot_ham.jpeg

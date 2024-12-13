@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/authentication/login_page.dart';
 import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/clubs/club_profile_page.dart';
 import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
@@ -167,6 +168,14 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  void _navigateToClubProfile(BuildContext context, Club club) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ClubProfilePage(club: club),
+      ),
+    );
+  }
   Future<void> _editInterestsDialog() async {
     showDialog(
       context: context,
@@ -560,28 +569,32 @@ class _ProfilePageState extends State<ProfilePage> {
                               final clubName = club.clubName;
                               final memberCount = club.memberCount;
 
-                              return ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(
-                                  clubName,
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.w600,
+                              return GestureDetector(
+                                onTap: () {
+                                  _navigateToClubProfile(context, club);
+                                },
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.all(10),
+                                  title: Text(
+                                    clubName,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onSurface,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                subtitle: Text(
-                                  '$memberCount members',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurface
-                                        .withOpacity(0.7),
+                                  subtitle: Text(
+                                    '$memberCount members',
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                    ),
                                   ),
+                                  trailing: club.clubCreatorId == widget.userId
+                                      ? Icon(
+                                    Icons.groups_rounded,
+                                    color: theme.colorScheme.primary,
+                                  )
+                                      : null, // No arrow icon needed
                                 ),
-                                trailing: club.clubCreatorId == widget.userId
-                                    ? Icon(
-                                        Icons.shield_outlined,
-                                        color: theme.colorScheme.primary,
-                                      )
-                                    : null,
                               );
                             },
                           );

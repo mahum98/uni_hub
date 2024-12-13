@@ -84,7 +84,7 @@ final ThemeData lightMode = ThemeData(
     headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
     headlineMedium: TextStyle(color: Colors.grey.shade800),
     headlineSmall: TextStyle(color: Colors.grey.shade500),
-    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16),
+    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16, fontWeight: FontWeight.bold),
     // General text
     bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 14),
     // Secondary text
