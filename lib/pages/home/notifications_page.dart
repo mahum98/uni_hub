@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/pages/chat_screen.dart';
-import 'package:uni_hub/pages/searched_profile.dart';
+import 'package:uni_hub/pages/chats/chat_screen.dart';
+import 'package:uni_hub/pages/home/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
 
 class NotificationsPage extends StatelessWidget {

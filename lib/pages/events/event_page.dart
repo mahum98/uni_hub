@@ -3,8 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/events/event.dart';
-import 'package:uni_hub/events/registered_users_page.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/registered_users_page.dart';
 
 class EventPage extends StatefulWidget {
   final Event event;
@@ -31,7 +31,7 @@ class _EventPageState extends State<EventPage> {
   Future<void> _checkUserRegistrationStatus() async {
     try {
       bool alreadyRegisteredOrRequested =
-      await EventCollection().isUserAlreadyRegisteredOrRequested(
+          await EventCollection().isUserAlreadyRegisteredOrRequested(
         userId!,
         widget.event,
       );
@@ -169,60 +169,60 @@ class _EventPageState extends State<EventPage> {
                 onPressed: isButtonDisabled
                     ? null // Disable button if the user has already registered or requested
                     : () async {
-                  if (userId!.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('User not logged in!')),
-                    );
-                    return;
-                  }
+                        if (userId!.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('User not logged in!')),
+                          );
+                          return;
+                        }
 
-                  String userName = 'Unknown User';
-                  try {
-                    final userDoc = await FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(userId)
-                        .get();
-                    userName = userDoc['username'] ?? 'Unknown User';
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content:
-                          Text('Failed to fetch user details: $e')),
-                    );
-                    return;
-                  }
+                        String userName = 'Unknown User';
+                        try {
+                          final userDoc = await FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(userId)
+                              .get();
+                          userName = userDoc['username'] ?? 'Unknown User';
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content:
+                                    Text('Failed to fetch user details: $e')),
+                          );
+                          return;
+                        }
 
-                  try {
-                    if (widget.event.registrationForm != null &&
-                        widget.event.registrationForm!.isNotEmpty) {
-                      await showDialog(
-                        context: context,
-                        builder: (context) => RegistrationFormDialog(
-                          eventID: widget.event.eventID,
-                          registrationForm:
-                          widget.event.registrationForm!,
-                          userID: userId,
-                          userName: userName,
-                        ),
-                      );
-                    } else {
-                      await EventCollection().registerUserToEvent(
-                        widget.event.eventID,
-                        userId!,
-                        userName,
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Successfully registered!')),
-                      );
-                    }
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to register: $e')),
-                    );
-                  }
-                },
+                        try {
+                          if (widget.event.registrationForm != null &&
+                              widget.event.registrationForm!.isNotEmpty) {
+                            await showDialog(
+                              context: context,
+                              builder: (context) => RegistrationFormDialog(
+                                eventID: widget.event.eventID,
+                                registrationForm:
+                                    widget.event.registrationForm!,
+                                userID: userId,
+                                userName: userName,
+                              ),
+                            );
+                          } else {
+                            await EventCollection().registerUserToEvent(
+                              widget.event.eventID,
+                              userId!,
+                              userName,
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Successfully registered!')),
+                            );
+                          }
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to register: $e')),
+                          );
+                        }
+                      },
                 child: Text(isButtonDisabled
                     ? "Already Registered or Requested"
                     : "Register Now"),
@@ -345,12 +345,12 @@ class _EventPageState extends State<EventPage> {
               return TextButton(
                 onPressed: count > 0
                     ? () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        RegisteredUsersPage(event: widget.event),
-                  ),
-                )
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                RegisteredUsersPage(event: widget.event),
+                          ),
+                        )
                     : null,
                 child: Text(
                   "Registered Users: $count",
@@ -399,7 +399,6 @@ class _EventPageState extends State<EventPage> {
       ],
     );
   }
-
 }
 
 class RegistrationFormDialog extends StatefulWidget {
@@ -484,7 +483,7 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
             ),
             SizedBox(
                 height:
-                8), // Add some space between the question and the text field
+                    8), // Add some space between the question and the text field
             TextFormField(
               decoration: InputDecoration(
                 border: OutlineInputBorder(),
@@ -502,28 +501,28 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
           ],
         );
 
-    // case 'dropdown':
-    //   return DropdownButtonFormField<String>(
-    //     decoration: InputDecoration(
-    //       labelText: field['question'],
-    //       border: OutlineInputBorder(),
-    //     ),
-    //     items: (field['options'] as List<String>).map((option) {
-    //       return DropdownMenuItem<String>(
-    //         value: option,
-    //         child: Text(option),
-    //       );
-    //     }).toList(),
-    //     validator: (value) {
-    //       if (value == null || value.isEmpty) {
-    //         return 'Please select an option';
-    //       }
-    //       return null;
-    //     },
-    //     onSaved: (value) {
-    //       _answers[field['question']] = value;
-    //     },
-    //   );
+      // case 'dropdown':
+      //   return DropdownButtonFormField<String>(
+      //     decoration: InputDecoration(
+      //       labelText: field['question'],
+      //       border: OutlineInputBorder(),
+      //     ),
+      //     items: (field['options'] as List<String>).map((option) {
+      //       return DropdownMenuItem<String>(
+      //         value: option,
+      //         child: Text(option),
+      //       );
+      //     }).toList(),
+      //     validator: (value) {
+      //       if (value == null || value.isEmpty) {
+      //         return 'Please select an option';
+      //       }
+      //       return null;
+      //     },
+      //     onSaved: (value) {
+      //       _answers[field['question']] = value;
+      //     },
+      //   );
       case 'checkbox':
         return CheckboxListTile(
           title: Text(field['question']),

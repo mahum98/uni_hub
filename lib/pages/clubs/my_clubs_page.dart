@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/clubs/club.dart';
-import 'package:uni_hub/clubs/club_profile_page.dart';
+import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/pages/clubs/club_profile_page.dart';
 import 'dart:io';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:file_picker/file_picker.dart';
@@ -108,14 +108,14 @@ class _MyClubsPageState extends State<MyClubsPage> {
                             ),
                             child: selectedFile == null
                                 ? const Center(
-                              child: Text("Tap to upload file"),
-                            )
+                                    child: Text("Tap to upload file"),
+                                  )
                                 : Center(
-                              child: Text(
-                                "Selected: ${selectedFile!.path.split('/').last}",
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
+                                    child: Text(
+                                      "Selected: ${selectedFile!.path.split('/').last}",
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
                           ),
                         ),
                       ],
@@ -132,61 +132,63 @@ class _MyClubsPageState extends State<MyClubsPage> {
                   onPressed: isCreating
                       ? null
                       : () async {
-                    if (!_formKey.currentState!.validate()) {
-                      return;
-                    }
+                          if (!_formKey.currentState!.validate()) {
+                            return;
+                          }
 
-                    if (selectedFile == null) {
-                      Fluttertoast.showToast(
-                        msg: 'Please upload a file!',
-                        toastLength: Toast.LENGTH_SHORT,
-                      );
-                      return;
-                    }
+                          if (selectedFile == null) {
+                            Fluttertoast.showToast(
+                              msg: 'Please upload a file!',
+                              toastLength: Toast.LENGTH_SHORT,
+                            );
+                            return;
+                          }
 
-                    final clubName = nameController.text.trim();
-                    final clubDescription = descriptionController.text.trim();
+                          final clubName = nameController.text.trim();
+                          final clubDescription =
+                              descriptionController.text.trim();
 
-                    setState(() {
-                      isCreating = true;
-                    });
+                          setState(() {
+                            isCreating = true;
+                          });
 
-                    try {
-                      // Use cloudinaryServices to upload the file
-                      String? fileUrl = await uploadClubImgToCloudinary(selectedFile!);
+                          try {
+                            // Use cloudinaryServices to upload the file
+                            String? fileUrl =
+                                await uploadClubImgToCloudinary(selectedFile!);
 
-                      await clubs.createNewClub(
-                        clubCreatorId: currentUserId!,
-                        clubName: clubName,
-                        clubDescription: clubDescription,
-                        clubImageUrl: fileUrl,
-                      );
+                            await clubs.createNewClub(
+                              clubCreatorId: currentUserId!,
+                              clubName: clubName,
+                              clubDescription: clubDescription,
+                              clubImageUrl: fileUrl,
+                            );
 
-                      Fluttertoast.showToast(
-                        msg: 'Club "$clubName" created successfully!',
-                        toastLength: Toast.LENGTH_SHORT,
-                      );
-                      Navigator.of(context).pop();
-                    } catch (e) {
-                      Fluttertoast.showToast(
-                        msg: 'Error creating club. Please try again.',
-                        toastLength: Toast.LENGTH_SHORT,
-                      );
-                    } finally {
-                      setState(() {
-                        isCreating = false;
-                      });
-                    }
-                  },
+                            Fluttertoast.showToast(
+                              msg: 'Club "$clubName" created successfully!',
+                              toastLength: Toast.LENGTH_SHORT,
+                            );
+                            Navigator.of(context).pop();
+                          } catch (e) {
+                            Fluttertoast.showToast(
+                              msg: 'Error creating club. Please try again.',
+                              toastLength: Toast.LENGTH_SHORT,
+                            );
+                          } finally {
+                            setState(() {
+                              isCreating = false;
+                            });
+                          }
+                        },
                   child: isCreating
                       ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
                       : const Text("Create"),
                 ),
               ],

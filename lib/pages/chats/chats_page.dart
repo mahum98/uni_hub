@@ -3,9 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
-import '../themes/chat_page_scaffold.dart';
+import '../../themes/chat_page_scaffold.dart';
 import 'chat_screen.dart';
-import '../components/chat.dart';
+import '../../components/chat.dart';
 
 class ChatsPage extends StatefulWidget {
   @override

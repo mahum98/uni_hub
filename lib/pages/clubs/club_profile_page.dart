@@ -2,14 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/events/event_creation_page.dart';
-import 'package:uni_hub/events/event.dart';
-import 'package:uni_hub/events/event_page.dart';
+import 'package:uni_hub/pages/events/event_creation_page.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/themes/searched_scaffold.dart';
-import '../components/join_request.dart';
+import 'package:uni_hub/components/join_request.dart';
 import 'members_list_page.dart';
 import 'package:intl/intl.dart'; // For date formatting
 

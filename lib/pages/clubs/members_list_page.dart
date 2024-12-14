@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'club.dart';
+import 'package:uni_hub/components/club.dart';
 
 class MembersListPage extends StatelessWidget {
   final String clubID;

@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:uni_hub/events/event.dart';
-import 'package:uni_hub/events/response_page.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/response_page.dart';
 
 class RegisteredUsersPage extends StatelessWidget {
   final Event event;
@@ -17,7 +17,9 @@ class RegisteredUsersPage extends StatelessWidget {
           .collection('registeredUsers')
           .get();
 
-      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+      return snapshot.docs
+          .map((doc) => doc.data() as Map<String, dynamic>)
+          .toList();
     } catch (e) {
       print("Error fetching registered users: $e");
       return [];
@@ -25,7 +27,8 @@ class RegisteredUsersPage extends StatelessWidget {
   }
 
   // Fetch registration requests for an event
-  Future<List<Map<String, dynamic>>> _getRegistrationRequests(Event event) async {
+  Future<List<Map<String, dynamic>>> _getRegistrationRequests(
+      Event event) async {
     try {
       QuerySnapshot snapshot = await FirebaseFirestore.instance
           .collection('events')
@@ -33,10 +36,12 @@ class RegisteredUsersPage extends StatelessWidget {
           .collection('registrationRequests')
           .get();
 
-      return snapshot.docs.map((doc) => {
-        ...doc.data() as Map<String, dynamic>,
-        'userID': doc.id, // Include the user ID for navigation
-      }).toList();
+      return snapshot.docs
+          .map((doc) => {
+                ...doc.data() as Map<String, dynamic>,
+                'userID': doc.id, // Include the user ID for navigation
+              })
+          .toList();
     } catch (e) {
       print("Error fetching registration requests: $e");
       return [];
@@ -71,7 +76,8 @@ class RegisteredUsersPage extends StatelessWidget {
                 }
                 final users = snapshot.data ?? [];
                 if (users.isEmpty) {
-                  return const Center(child: Text("No users have registered yet."));
+                  return const Center(
+                      child: Text("No users have registered yet."));
                 }
                 return ListView.builder(
                   itemCount: users.length,
