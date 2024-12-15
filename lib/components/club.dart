@@ -124,8 +124,7 @@ class ClubsCollection {
         clubDescription: clubDescription,
         createdAt: DateTime.now(),
         memberCount: 0,
-        clubImageUrl:
-            clubImageUrl ?? "https://placeholder.com/default-club-image.png",
+        clubImageUrl: clubImageUrl ?? "",
       );
 
       await clubRef.set(newClub.toFirestore());
@@ -309,6 +308,7 @@ class ClubsCollection {
     }
   }
 
+//change to get clubs from users collection field 'clubs' array (may make it in user.dart)
   Stream<List<Club>> getAllClubs(String userId) {
     return Rx.combineLatest2(
       getAdminClubs(userId),
