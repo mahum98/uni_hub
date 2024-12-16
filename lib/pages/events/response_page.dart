@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/events/event.dart';
+import 'package:uni_hub/components/event.dart';
 
 class ResponsePage extends StatelessWidget {
   final Event event;
@@ -41,11 +41,11 @@ class ResponsePage extends StatelessWidget {
         'status': 'approved',
       });
       Fluttertoast.showToast(
-          msg:'User approved and registered successfully!', toastLength: Toast.LENGTH_SHORT);
-
+          msg: 'User approved and registered successfully!',
+          toastLength: Toast.LENGTH_SHORT);
     } catch (e) {
       Fluttertoast.showToast(
-          msg:'failed to approve', toastLength: Toast.LENGTH_SHORT);
+          msg: 'failed to approve', toastLength: Toast.LENGTH_SHORT);
     }
   }
 
@@ -79,7 +79,8 @@ class ResponsePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("User Name: $userName", style: Theme.of(context).textTheme.titleLarge),
+            Text("User Name: $userName",
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 10),
             Text("Answers:", style: Theme.of(context).textTheme.titleMedium),
             ...answers.entries.map((entry) {

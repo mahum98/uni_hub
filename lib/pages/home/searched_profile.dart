@@ -6,11 +6,11 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/pages/chat_screen.dart';
+import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:shimmer/shimmer.dart';
-import '../components/friendship.dart';
-import '../services/fcm.dart';
-import '../themes/searched_scaffold.dart';
+import '../../components/friendship.dart';
+import '../../services/fcm.dart';
+import '../../themes/searched_scaffold.dart';
 import 'package:intl/intl.dart';
 
 class SearchedProfile extends StatefulWidget {

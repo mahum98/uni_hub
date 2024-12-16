@@ -1,15 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:uni_hub/events/event.dart';
-import 'package:uni_hub/events/event_page.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
 
 class MyEventsPage extends StatelessWidget {
   final String userID;
 
-  MyEventsPage({
-    required this.userID
-  });
+  MyEventsPage({required this.userID});
 
   // Fetch and categorize events into upcoming and past
 // Fetch and categorize events into upcoming and past
@@ -87,7 +85,8 @@ class MyEventsPage extends StatelessWidget {
             return TabBarView(
               children: [
                 // Upcoming Events Tab
-                buildEventList(context, upcomingEvents, 'No upcoming events found.'),
+                buildEventList(
+                    context, upcomingEvents, 'No upcoming events found.'),
                 // Past Events Tab
                 buildEventList(context, pastEvents, 'No past events found.'),
               ],
@@ -99,7 +98,8 @@ class MyEventsPage extends StatelessWidget {
   }
 
   // Helper method to build the event list for a tab
-  Widget buildEventList(BuildContext context, List<Event> events, String emptyMessage) {
+  Widget buildEventList(
+      BuildContext context, List<Event> events, String emptyMessage) {
     if (events.isEmpty) {
       return Center(child: Text(emptyMessage));
     }
@@ -114,7 +114,7 @@ class MyEventsPage extends StatelessWidget {
           eventTimeDisplay = "All Day";
         } else if (event.startTime != null && event.endTime != null) {
           eventTimeDisplay =
-          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+              "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
               "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
         } else {
           eventTimeDisplay = "No Specific Time";

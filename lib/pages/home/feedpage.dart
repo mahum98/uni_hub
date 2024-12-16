@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uni_hub/clubs/club.dart';
-import 'package:uni_hub/events/event.dart';
-import 'package:uni_hub/events/event_page.dart';
-import 'package:uni_hub/pages/calendar_page.dart';
-import 'package:uni_hub/pages/profile_page.dart';
-import 'package:uni_hub/pages/search_page.dart';
-import '../themes/custom_scaffold.dart';
+import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/event_page.dart';
+import 'package:uni_hub/pages/home/calendar_page.dart';
+import 'package:uni_hub/pages/home/profile_page.dart';
+import 'package:uni_hub/pages/home/search_page.dart';
+import '../../themes/custom_scaffold.dart';
 import 'notifications_page.dart';
 
 class FeedPage extends StatefulWidget {
@@ -39,6 +39,7 @@ class _FeedPageState extends State<FeedPage> {
       });
     }
   }
+
   Future<void> _fetchEvents() async {
     try {
       await EventCollection().updateEventStatus();
@@ -61,14 +62,14 @@ class _FeedPageState extends State<FeedPage> {
         isLoading = false;
       });
     } catch (e) {
-      print("Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
+      print(
+          "Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
       setState(() {
         isLoading = false;
         events = [];
       });
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -129,16 +130,16 @@ class _FeedPageState extends State<FeedPage> {
             child: isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : events.isEmpty
-                ? const Center(child: Text("No events available."))
-                : RefreshIndicator(
-              onRefresh: _fetchEvents,
-              child: ListView.builder(
-                itemCount: events.length,
-                itemBuilder: (context, index) {
-                  return _buildEventCard(events[index]);
-                },
-              ),
-            ),
+                    ? const Center(child: Text("No events available."))
+                    : RefreshIndicator(
+                        onRefresh: _fetchEvents,
+                        child: ListView.builder(
+                          itemCount: events.length,
+                          itemBuilder: (context, index) {
+                            return _buildEventCard(events[index]);
+                          },
+                        ),
+                      ),
           ),
         ],
       ),
@@ -218,7 +219,7 @@ class _FeedPageState extends State<FeedPage> {
       eventTimeDisplay = "All Day";
     } else if (event.startTime != null && event.endTime != null) {
       eventTimeDisplay =
-      "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
           "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
     } else {
       eventTimeDisplay = "No Time Provided";
@@ -245,7 +246,8 @@ class _FeedPageState extends State<FeedPage> {
               // Event Name
               Text(
                 event.eventName,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
@@ -275,9 +277,10 @@ class _FeedPageState extends State<FeedPage> {
               const SizedBox(height: 8),
 
               // Event Date and Time
-                Row(
+              Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 16, color: Colors.grey),
+                  const Icon(Icons.access_time_rounded,
+                      size: 16, color: Colors.grey),
                   const SizedBox(width: 4),
                   Text(
                     "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
@@ -323,7 +326,8 @@ class _FeedPageState extends State<FeedPage> {
                     },
                   ),
                   IconButton(
-                    icon: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
+                    icon: Icon(Icons.share,
+                        color: Theme.of(context).colorScheme.primary),
                     onPressed: () {
                       // Handle share button action
                     },
@@ -337,20 +341,18 @@ class _FeedPageState extends State<FeedPage> {
     );
   }
 
-
   // Route builder for smooth slide-up transition
   Route _createSearchRoute() {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) =>
-      const SearchPage(),
-      transitionsBuilder:
-          (context, animation, secondaryAnimation, child) {
+          const SearchPage(),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
         const begin = Offset(0.0, 1.0); // Slide from bottom
         const end = Offset.zero; // End at current position
         const curve = Curves.easeInOut;
 
         final tween =
-        Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+            Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
         final offsetAnimation = animation.drive(tween);
 
         return SlideTransition(

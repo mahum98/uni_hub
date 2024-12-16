@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uni_hub/authentication/avatar_setup_page.dart';
 import 'package:uni_hub/authentication/interests_setup_page.dart';
 import 'package:uni_hub/authentication/about_setup_page.dart';
-import 'package:uni_hub/pages/homepage.dart';
+import 'package:uni_hub/pages/home/homepage.dart';
 
 class OnboardingPage extends StatefulWidget {
   final String userId; // Pass userId from the signup page
@@ -32,6 +32,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       MaterialPageRoute(builder: (context) => const Homepage()),
     );
   }
+
   void _previousPage() {
     if (_currentIndex > 0) {
       _pageController.previousPage(
@@ -40,7 +41,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       );
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -54,8 +54,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
         },
         children: [
           AvatarSetupPage(userId: widget.userId, nextPage: _nextPage),
-          InterestsSetupPage(userId: widget.userId, nextPage: _nextPage, previousPage: _previousPage),
-          AboutSetupPage(userId: widget.userId,getStarted: _getStarted, previousPage: _previousPage),
+          InterestsSetupPage(
+              userId: widget.userId,
+              nextPage: _nextPage,
+              previousPage: _previousPage),
+          AboutSetupPage(
+              userId: widget.userId,
+              getStarted: _getStarted,
+              previousPage: _previousPage),
         ],
       ),
       bottomNavigationBar: Padding(
@@ -68,7 +74,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
               width: 10,
               height: 10,
               decoration: BoxDecoration(
-                color: _currentIndex == index ? Theme.of(context).colorScheme.primary : Colors.grey,
+                color: _currentIndex == index
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.grey,
                 shape: BoxShape.circle,
               ),
             );

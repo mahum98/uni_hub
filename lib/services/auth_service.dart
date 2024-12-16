@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/appManagerPages/app_manager_home.dart';
-import 'package:uni_hub/pages/homepage.dart';
+import 'package:uni_hub/pages/home/homepage.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/authentication/on_boarding_page.dart';
 
@@ -82,6 +82,16 @@ class AuthService {
     required String password,
     required BuildContext context,
   }) async {
+    if (email.isEmpty || password.isEmpty) {
+      Fluttertoast.showToast(
+        msg: 'Please fill in all fields.',
+        toastLength: Toast.LENGTH_LONG,
+        backgroundColor: Colors.black,
+        textColor: Colors.white,
+        fontSize: 14.0,
+      );
+      return;
+    }
     try {
       // Firebase Authentication login
       await _auth.signInWithEmailAndPassword(

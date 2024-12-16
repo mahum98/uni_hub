@@ -2,11 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uni_hub/pages/feedpage.dart';
-import 'package:uni_hub/pages/my_clubs_page.dart';
-import 'package:uni_hub/pages/my_events_page.dart';
-import 'package:uni_hub/pages/tasks_page.dart';
-import 'chats_page.dart';
+import 'package:uni_hub/pages/home/feedpage.dart';
+import 'package:uni_hub/pages/clubs/my_clubs_page.dart';
+import 'package:uni_hub/pages/events/my_events_page.dart';
+import 'package:uni_hub/pages/tasks/tasks_page.dart';
+import '../chats/chats_page.dart';
 
 class Homepage extends StatefulWidget {
   const Homepage({super.key});

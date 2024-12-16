@@ -104,7 +104,7 @@ class NotificationService {
                   channelDescription: '',
                   importance: Importance.high,
                   priority: Priority.high,
-                  icon: '@mipmap/ic_launcher'),
+                  icon: '../assets/logo.png'),
               iOS: DarwinNotificationDetails(
                 presentAlert: true,
                 presentBadge: true,

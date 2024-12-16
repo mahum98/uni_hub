@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:uni_hub/clubs/club.dart';
-import 'package:uni_hub/pages/profile_page.dart';
-import 'package:uni_hub/clubs/club_profile_page.dart';
-import 'package:uni_hub/pages/searched_profile.dart';
-import '../components/user.dart';
-import '../themes/custom_scaffold.dart';
+import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/pages/home/profile_page.dart';
+import 'package:uni_hub/pages/clubs/club_profile_page.dart';
+import 'package:uni_hub/pages/home/searched_profile.dart';
+import '../../components/user.dart';
+import '../../themes/custom_scaffold.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({Key? key}) : super(key: key);
