@@ -2,10 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:uni_hub/clubs/club.dart';
+import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/events/event.dart';
-import 'package:uni_hub/events/registered_users_page.dart';
+import 'package:uni_hub/pages/events/registered_users_page.dart';
 
 class EventPage extends StatefulWidget {
   final Event event;

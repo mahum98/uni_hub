@@ -600,30 +600,38 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 return const Text("No announcements available.");
               }
               final announcements = snapshot.data!;
+
               return Expanded(
                 child: ListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: announcements.length,
                   itemBuilder: (context, index) {
+                    final rawTimestamp = announcements[index]['timestamp']; // Firebase Timestamp
+                    final DateTime dateTime = rawTimestamp.toDate(); // Convert to DateTime
+                    final String formattedTime = DateFormat('MMM d, h:mm a').format(dateTime);
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      elevation: 2,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(16),
-                        title: Text(
-                          announcements[index]['title'],
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        subtitle: Text(
-                          announcements[index]['content'],
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      elevation: 2,child: ListTile(
+                      contentPadding: const EdgeInsets.all(16),
+                      title: Text(
+                        announcements[index]['title'],
+                        style: Theme.of(context).textTheme.bodyLarge,
                       ),
+                      subtitle: Text(
+                        announcements[index]['content'],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Text(
+                        formattedTime, // Assuming createdAt is already formatted
+                        style: Theme.of(context).textTheme.bodySmall
+                      ),
+                    ),
+
                     );
                   },
                 ),

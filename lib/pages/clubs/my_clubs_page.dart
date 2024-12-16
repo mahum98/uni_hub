@@ -19,7 +19,6 @@ class MyClubsPage extends StatefulWidget {
 class _MyClubsPageState extends State<MyClubsPage> {
   final ClubsCollection clubs = ClubsCollection();
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
-
   void _showCreateClubDialog(BuildContext context) {
     final _formKey = GlobalKey<FormState>();
     final nameController = TextEditingController();
@@ -49,150 +48,228 @@ class _MyClubsPageState extends State<MyClubsPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: !isCreating,
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              title: const Text("Create New Club"),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: _formKey,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Club Name Input
-                        TextFormField(
-                          controller: nameController,
-                          decoration: const InputDecoration(
-                            labelText: "Club Name",
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return "Club Name is required";
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        // Club Description Input
-                        TextFormField(
-                          controller: descriptionController,
-                          decoration: const InputDecoration(
-                            labelText: "Club Description",
-                            border: OutlineInputBorder(),
-                          ),
-                          maxLines: 3,
-                          maxLength: 200,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return "Club Description is required";
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        // File Upload
-                        InkWell(
-                          onTap: () async {
-                            await openFilePicker();
-                            setState(() {});
-                          },
-                          child: Container(
-                            height: 150,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: selectedFile == null
-                                ? const Center(
-                                    child: Text("Tap to upload file"),
-                                  )
-                                : Center(
-                                    child: Text(
-                                      "Selected: ${selectedFile!.path.split('/').last}",
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ],
+            final screenWidth = MediaQuery.of(context).size.width;
+
+            return AbsorbPointer(
+              absorbing: isCreating,
+              child: AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                titlePadding: const EdgeInsets.all(16),
+                title: Center(
+                  child: Text(
+                    "Create New Club",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 24,
+                      color: Theme.of(context).primaryColor,
                     ),
                   ),
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text("Cancel"),
-                ),
-                ElevatedButton(
-                  onPressed: isCreating
-                      ? null
-                      : () async {
-                          if (!_formKey.currentState!.validate()) {
-                            return;
-                          }
-
-                          if (selectedFile == null) {
-                            Fluttertoast.showToast(
-                              msg: 'Please upload a file!',
-                              toastLength: Toast.LENGTH_SHORT,
-                            );
-                            return;
-                          }
-
-                          final clubName = nameController.text.trim();
-                          final clubDescription =
-                              descriptionController.text.trim();
-
-                          setState(() {
-                            isCreating = true;
-                          });
-
-                          try {
-                            // Use cloudinaryServices to upload the file
-                            String? fileUrl =
-                                await uploadClubImgToCloudinary(selectedFile!);
-
-                            await clubs.createNewClub(
-                              clubCreatorId: currentUserId!,
-                              clubName: clubName,
-                              clubDescription: clubDescription,
-                              clubImageUrl: fileUrl,
-                            );
-
-                            Fluttertoast.showToast(
-                              msg: 'Club "$clubName" created successfully!',
-                              toastLength: Toast.LENGTH_SHORT,
-                            );
-                            Navigator.of(context).pop();
-                          } catch (e) {
-                            Fluttertoast.showToast(
-                              msg: 'Error creating club. Please try again.',
-                              toastLength: Toast.LENGTH_SHORT,
-                            );
-                          } finally {
-                            setState(() {
-                              isCreating = false;
-                            });
-                          }
-                        },
-                  child: isCreating
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
+                content: SizedBox(
+                  width: screenWidth * 0.9,
+                  child: SingleChildScrollView(
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Club Name Input
+                          TextFormField(
+                            controller: nameController,
+                            decoration: InputDecoration(
+                              labelText: "Club Name",
+                              labelStyle: TextStyle(
+                                color: Theme.of(context).primaryColor,
+                                fontSize: 16,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return "Club Name is required";
+                              }
+                              return null;
+                            },
                           ),
-                        )
-                      : const Text("Create"),
+                          const SizedBox(height: 20),
+                          // Club Description Input
+                          TextFormField(
+                            controller: descriptionController,
+                            decoration: InputDecoration(
+                              labelText: "Club Description",
+                              labelStyle: TextStyle(
+                                color: Theme.of(context).primaryColor,
+                                fontSize: 16,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            maxLines: 4,
+                            maxLength: 200,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return "Club Description is required";
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          // File Upload Section
+                          GestureDetector(
+                            onTap: () async {
+                              await openFilePicker();
+                              setState(() {});
+                            },
+                            child: Container(
+                              height: 180,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: selectedFile == null
+                                    ? Colors.grey[200]
+                                    : Colors.green[50],
+                                border: Border.all(
+                                  color: selectedFile == null
+                                      ? Colors.grey
+                                      : Theme.of(context).primaryColor,
+                                  width: 2,
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Center(
+                                child: selectedFile == null
+                                    ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.upload_file,
+                                        size: 40,
+                                        color: Colors.grey[700]),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      "Tap to upload file",
+                                      style: TextStyle(
+                                        color: Colors.grey[600],
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                                    : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.check_circle,
+                                        size: 40,
+                                        color: Colors.green[700]),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      "Selected: ${selectedFile!.path.split('/').last}",
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.green[700],
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ],
+                actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                actionsAlignment: MainAxisAlignment.spaceBetween,
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      textStyle: TextStyle(fontSize: 16),
+                    ),
+                    child: const Text("Cancel"),
+                  ),
+                  ElevatedButton(
+                    onPressed: isCreating
+                        ? null
+                        : () async {
+                      if (!_formKey.currentState!.validate()) {
+                        return;
+                      }
+
+                      if (selectedFile == null) {
+                        Fluttertoast.showToast(
+                          msg: 'Please upload a file!',
+                          toastLength: Toast.LENGTH_SHORT,
+                        );
+                        return;
+                      }
+
+                      final clubName = nameController.text.trim();
+                      final clubDescription = descriptionController.text.trim();
+
+                      setState(() {
+                        isCreating = true;
+                      });
+
+                      try {
+                        // Use cloudinaryServices to upload the file
+                        String? fileUrl =
+                        await uploadClubImgToCloudinary(selectedFile!);
+
+                        await clubs.createNewClub(
+                          clubCreatorId: currentUserId!,
+                          clubName: clubName,
+                          clubDescription: clubDescription,
+                          clubImageUrl: fileUrl,
+                        );
+
+                        Fluttertoast.showToast(
+                          msg: 'Club "$clubName" created successfully!',
+                          toastLength: Toast.LENGTH_SHORT,
+                        );
+                        Navigator.of(context).pop();
+                      } catch (e) {
+                        Fluttertoast.showToast(
+                          msg: 'Error creating club. Please try again.',
+                          toastLength: Toast.LENGTH_SHORT,
+                        );
+                      } finally {
+                        setState(() {
+                          isCreating = false;
+                        });
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: isCreating
+                        ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                        : const Text(
+                      "Create",
+                      style: TextStyle(fontSize: 16),
+                    ),
+                  ),
+                ],
+              ),
             );
           },
         );
