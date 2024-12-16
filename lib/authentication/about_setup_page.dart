@@ -106,64 +106,70 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
               const SizedBox(height: 50),
 
               // Dropdown for Departments
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Select your Department",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Select your Department",
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
                   ),
-                  const SizedBox(height: 8),
-                  DropdownButtonHideUnderline(
-                    child: DropdownButton2(
-                      value: selectedDepartment,
-                      items: availableDepartments
-                          .map(
-                            (dept) => DropdownMenuItem<String>(
-                          value: dept,
-                          child: Text(
-                            dept,
-                            style: const TextStyle(fontSize: 14),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonHideUnderline(
+                  child: DropdownButton2(
+                    value: selectedDepartment,
+                    items: availableDepartments
+                        .map(
+                          (dept) => DropdownMenuItem<String>(
+                        value: dept,
+                        child: Text(
+                          dept,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Theme.of(context).colorScheme.onSurface, // Apply onSurface color
                           ),
                         ),
-                      )
-                          .toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          selectedDepartment = value;
-                        });
-                      },
-                      buttonStyleData: ButtonStyleData(
-                        height: 50,
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: Theme.of(context).colorScheme.surface,
-                        ),
                       ),
-                      dropdownStyleData: DropdownStyleData(
-                        maxHeight: MediaQuery.of(context).size.height * 0.3,
-                        width: MediaQuery.of(context).size.width * 0.92,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: Theme.of(context).colorScheme.surface,
-                        ),
-                        offset: const Offset(0, 5),
-                        elevation: 4,
-                      ),
-                      menuItemStyleData: const MenuItemStyleData(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        height: 40,
-                      ),
-                      iconStyleData: const IconStyleData(
-                        icon: Icon(Icons.arrow_drop_down, color: Colors.grey),
+                    )
+                        .toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        selectedDepartment = value;
+                      });
+                    },
+                    buttonStyleData: ButtonStyleData(
+                      height: 50,
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        color: Theme.of(context).colorScheme.surface,
                       ),
                     ),
+                    dropdownStyleData: DropdownStyleData(
+                      maxHeight: MediaQuery.of(context).size.height * 0.3,
+                      width: MediaQuery.of(context).size.width * 0.92,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        color: Theme.of(context).colorScheme.surface,
+                      ),
+                      offset: const Offset(0, 5),
+                      elevation: 4,
+                    ),
+                    menuItemStyleData: const MenuItemStyleData(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      height: 40,
+                    ),
+                    iconStyleData: IconStyleData(
+                      icon: Icon(Icons.arrow_drop_down, color: Theme.of(context).colorScheme.onSurface, ),
+                    ),
                   ),
-                ],
-              ),
-
+                ),
+              ],
+            ),
               const SizedBox(height: 20),
 
               // About Text Field

@@ -54,16 +54,15 @@ class StudentUser {
   // Factory method to create a User instance from Firestore document
   factory StudentUser.fromFirestore(Map<String, dynamic> data, String id) {
     return StudentUser(
-      userID: id, // Ensure ID is passed from Firestore document ID
-      email: data['email'] ?? '', // Provide default empty string if null
-      username: data['username'] ?? 'Unknown User', // Provide default value
-      profilePicture:
-          data['profilePicture'] ?? '', // Provide default empty string
-      userRole: data['userRole'] ?? 'student', // Default to 'student'
-      friendCount: data['friendCount'] ?? 0, // Default to 0 if null
-      department: data['department'] ?? 'not specified', // Default if null
-      about: data['about'] ?? 'hello there!', // Default if null
-      interests: data['interests'] ?? [], // Default to empty list
+      userID: id,
+      email: data['email'] ?? '',
+      username: data['username'] ?? 'Unknown User',
+      profilePicture: data['profilePicture'] ?? '',
+      userRole: data['userRole'] ?? 'student',
+      friendCount: data['friendCount'] ?? 0,
+      department: data['department'] ?? 'not specified',
+      about: data['about'] ?? 'hello there!',
+      interests: data['interests'] ?? [],
     );
   }
 
@@ -188,51 +187,68 @@ class StudentUsersCollection {
     return users;
   }
 
-  // Register user to the event
-  Future<void> registerUserToEvent(
-      String eventID, String userID, Map<String, dynamic> eventData) async {
+  /// Fetches the user document once and caches it for further operations.
+  Future<DocumentSnapshot?> fetchUserDocument(String userID) async {
     try {
-      // Fetch the user's document reference
       DocumentReference userDocRef = usersCollection.doc(userID);
+      DocumentSnapshot userDoc = await userDocRef.get();
 
-      // Extract necessary event details
-      final eventDateTime = eventData['eventDateTime'] ??
-          DateTime.now()
-              .toIso8601String(); // Assuming the eventDateTime is stored in event data
-      final happened =
-          eventData['happened'] ?? false; // Default 'false' if not found
-
-      // Store the event registration in the "registeredEvents" subcollection
-      await userDocRef.collection('registeredEvents').doc(eventID).set({
-        'registeredAt':
-            DateTime.now().toIso8601String(), // Store registration time
-        'eventDateTime': eventDateTime, // Store event's date and time
-        'happened': happened, // Store whether the event has happened
-      });
-
-      print("User successfully registered to event in subcollection!");
+      if (!userDoc.exists) {
+        print("User document does not exist.");
+        return null;
+      }
+      return userDoc;
     } catch (e) {
-      print("Error registering user to event in subcollection: $e");
+      print("Error fetching user document: $e");
       throw e;
     }
   }
 
-  // Method to get all document IDs from the registeredEvents subcollection
-  Future<List<String>> getRegisteredEventIds(String userId) async {
+  /// Registers a user to an event by adding the event ID to the `registeredEvents` array.
+  Future<void> registerUserToEvent(String eventID, String userID) async {
     try {
-      // Path to the registeredEvents subcollection for the given user
-      CollectionReference registeredEventsRef =
-          usersCollection.doc(userId).collection('registeredEvents');
+      DocumentReference userDocRef = usersCollection.doc(userID);
 
-      // Get all documents in the subcollection
-      QuerySnapshot querySnapshot = await registeredEventsRef.get();
+      // Add the event ID to the registeredEvents array
+      await userDocRef.update({
+        'registeredEvents': FieldValue.arrayUnion([eventID])
+      });
 
-      // Extract and return document IDs
-      List<String> eventIds = querySnapshot.docs.map((doc) => doc.id).toList();
-      return eventIds;
+      print("Event ID successfully registered to user in array!");
+    } on FirebaseException catch (e) {
+      if (e.code == 'not-found') {
+        print("User document does not exist. Cannot add event ID.");
+      } else {
+        print("Firebase error while registering event ID: $e");
+        throw e;
+      }
     } catch (e) {
-      print('Error getting registered event IDs: $e');
-      return [];
+      print("Unexpected error while registering event ID: $e");
+      throw e;
+    }
+  }
+
+  /// Fetches the registered event IDs for a specific user from a pre-fetched document.
+  Future<List<String>> getRegisteredEventIDs(DocumentSnapshot? userDoc) async {
+    try {
+      if (userDoc == null) {
+        print("User document is null. Cannot fetch registered events.");
+        return [];
+      }
+
+      // Retrieve the `registeredEvents` array if it exists
+      final data = userDoc.data() as Map<String, dynamic>?;
+      if (data != null && data.containsKey('registeredEvents')) {
+        List<dynamic> registeredEvents = data['registeredEvents'];
+        // Convert to List<String> and return
+        return List<String>.from(registeredEvents);
+      } else {
+        print("registeredEvents array does not exist for this user.");
+        return [];
+      }
+    } catch (e) {
+      print("Error fetching registered events: $e");
+      throw e;
     }
   }
 

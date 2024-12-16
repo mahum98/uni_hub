@@ -26,38 +26,21 @@ class ChatPageScaffold extends StatelessWidget {
       body: Stack(
         children: [
           // Background Images
-          Positioned(
-            top: 100,
-            right: 20,
-            child:  Opacity(
-              opacity:
-              0.4,
-              child: Image.asset(
-              topImage,
-              width: 120,
-            ),),
+          Positioned(top: 100, right: 20,
+            child:  Opacity(opacity: 0.4,
+              child: Image.asset(topImage, width: 120,),
+            ),
           ),
-          Positioned(
-            top: 450,
-            left: 10,
+          Positioned( top: 450, left: 10,
             child:  Opacity(
-              opacity:
-              0.4,
-              child: Image.asset(
-              midImage,
-              width: 150,
-            ),),
+              opacity: 0.4,
+              child: Image.asset(midImage, width: 150,),
+            ),
           ),
-          Positioned(
-            bottom: 0,
-            right: 0,
+          Positioned( bottom: 0, right: 0,
             child: Opacity(
-              opacity:
-              0.4,
-              child: Image.asset(
-                bottomImage,
-                width: 250,
-              ),
+              opacity: 0.4,
+              child: Image.asset(bottomImage, width: 250,),
             ),
           ),
           // Main content
