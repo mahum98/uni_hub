@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'dart:io';
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 
 class FCMService {
 /*
@@ -36,17 +37,20 @@ class FCMService {
   }
 */
 
+  Future<String> loadPrivateKey() async {
+    return await rootBundle.loadString('assets/private_key.json');
+  }
+
   // Add your server key here from Firebase Console -> Project Settings -> Cloud Messaging
   Future<void> sendNotificationViaFCM(String receiverToken, String title,
       String body, Map<String, dynamic>? data) async {
     const String fcmUrl =
-        'https://fcm.googleapis.com/v1/projects/YOUR_PROJECT_ID/messages:send';
+        'https://fcm.googleapis.com/v1/projects/unihub-7590d/messages:send';
 
     try {
       // Load the private key JSON file
-      final credentials = ServiceAccountCredentials.fromJson(
-        File('./assets/private_key.json').readAsStringSync(),
-      );
+      final credentials =
+          ServiceAccountCredentials.fromJson(await loadPrivateKey());
 
       // Authenticate and get access credentials
       final authClient = await clientViaServiceAccount(

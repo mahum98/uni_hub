@@ -1,5 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:uni_hub/components/user.dart';
+
+import '../main.dart';
+import '../pages/chats/chat_screen.dart';
+import '../pages/home/searched_profile.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -20,9 +28,18 @@ class NotificationService {
     await _requestPermission();
     await _setupMessageHandlers();
     final token = await _messaging.getToken();
-    print('FCM Token: $token');
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      final userId = user.uid;
+      await StudentUsersCollection()
+          .usersCollection
+          .doc(userId)
+          .update({'fcmToken': token});
+      print('FCM Token: $token');
+    }
   }
 
+  // Request notification permissions
   Future<void> _requestPermission() async {
     final settings = await _messaging.requestPermission(
       alert: true,
@@ -100,7 +117,7 @@ class NotificationService {
           notification.body,
           NotificationDetails(
               android: AndroidNotificationDetails(
-                  'high_importance_channel', 'high importance notifications',
+                  'high_imp_channel', 'high importance notifications',
                   channelDescription: '',
                   importance: Importance.high,
                   priority: Priority.high,
@@ -128,9 +145,32 @@ class NotificationService {
     }
   }
 
-  void _handleBackgroundMessage(RemoteMessage message) {
-    if (message.data['type'] == 'chat') {
-      // open chat screen
+  Future<void> _handleBackgroundMessage(RemoteMessage message) async {
+    final data = message.data;
+
+    if (data['type'] == 'friend_request') {
+      final String senderId = data['senderId'];
+      final userRef =
+          await StudentUsersCollection().usersCollection.doc(senderId);
+      final user = StudentUser.fromFirestore(
+          userRef as Map<String, dynamic>, userRef.id);
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (context) => SearchedProfile(user: user),
+        ),
+      );
+    } else if (data['type'] == 'text_message') {
+      final String chatId = data['chatId'];
+      final String otherUsername =
+          await StudentUsersCollection().getUsername(data['senderId']);
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (context) => ChatScreen(
+            chatId: chatId,
+            otherUsername: otherUsername,
+          ),
+        ),
+      );
     }
   }
 }

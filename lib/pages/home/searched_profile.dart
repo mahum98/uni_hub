@@ -34,22 +34,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
   }) async {
     try {
       // Fetch the receiver's FCM token from Firestore
-      final receiverSnapshot = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(receiverId)
-          .get();
-
-      if (!receiverSnapshot.exists) {
-        print('Receiver not found');
-        return;
-      }
-
-      final receiverToken = receiverSnapshot.data()?['fcmToken'];
-
-      if (receiverToken == null || receiverToken.isEmpty) {
-        print('Receiver FCM token not found');
-        return;
-      }
+      final receiverToken =
+          await StudentUsersCollection().getFcmToken(receiverId);
 
       // Send notification
       await FCMService().sendNotificationViaFCM(

@@ -12,37 +12,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-    FlutterLocalNotificationsPlugin();
-
-void setupNotificationChannels() async {
-  const AndroidNotificationChannel chatChannel = AndroidNotificationChannel(
-    'chat_notifications',
-    'Chat Notifications',
-    description: 'Notifications for new chat messages.',
-    importance: Importance.high,
-  );
-
-  const AndroidNotificationChannel generalChannel = AndroidNotificationChannel(
-    'general_notifications',
-    'General Notifications',
-    description: 'Notifications for general app updates.',
-    importance: Importance.defaultImportance,
-  );
-
-  await flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(chatChannel);
-
-  await flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(generalChannel);
-
-  print('Notification channels created!');
-}
-
 void checkConnectivity() {
   Connectivity().onConnectivityChanged.listen((result) {
     if (result == ConnectivityResult.none) {
@@ -53,10 +22,12 @@ void checkConnectivity() {
   });
 }
 
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  await NotificationService.instance.initialize();
+//  await NotificationService.instance.initialize();
   await dotenv.load(fileName: ".env");
   checkConnectivity();
 
@@ -69,6 +40,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'University Hub',
       theme: lightMode,

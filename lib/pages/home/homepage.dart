@@ -6,6 +6,7 @@ import 'package:uni_hub/pages/home/feedpage.dart';
 import 'package:uni_hub/pages/clubs/my_clubs_page.dart';
 import 'package:uni_hub/pages/events/my_events_page.dart';
 import 'package:uni_hub/pages/tasks/tasks_page.dart';
+import '../../services/notification_service.dart';
 import '../chats/chats_page.dart';
 
 class Homepage extends StatefulWidget {
@@ -23,8 +24,6 @@ class _HomePageState extends State<Homepage> {
   void initState() {
     super.initState();
     _getUserId();
-    requestPermission();
-    setupFCMListeners();
     getFCMToken();
   }
 
@@ -38,46 +37,8 @@ class _HomePageState extends State<Homepage> {
     }
   }
 
-  // Request notification permissions
-  Future<void> requestPermission() async {
-    FirebaseMessaging messaging = FirebaseMessaging.instance;
-    NotificationSettings settings = await messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      print("User granted permission");
-    } else {
-      print("User declined or has not granted permission");
-    }
-  }
-
-  // Setup FCM listeners
-  void setupFCMListeners() {
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print("Message received: ${message.notification?.title}");
-      // Show a local notification or update UI
-    });
-
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      print("Notification clicked: ${message.notification?.title}");
-      // Navigate to a specific screen based on notification data
-    });
-  }
-
-  // Get and log the FCM token
   void getFCMToken() async {
-    FirebaseMessaging messaging = FirebaseMessaging.instance;
-
-    String? token = await messaging.getToken();
-    print("FCM Token: $token");
-
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(userId)
-        .update({'fcmToken': token});
+    await NotificationService.instance.initialize();
   }
 
   List<Widget> get _pages => [

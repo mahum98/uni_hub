@@ -42,15 +42,14 @@ class _ChatScreenState extends State<ChatScreen> {
           .where('isRead', isEqualTo: false)
           .limit(1)
           .get();
-      if (existingNotificationQuery.docs.isNotEmpty) {
-        print('A text message notification already exists for the receiver.');
-        return;
-      }
       final currentUserName =
           await StudentUsersCollection().getUsername(currentUserId);
 
-      final notificationDocRef =
-          FirebaseFirestore.instance.collection('notifications').doc();
+      final notificationDocRef = existingNotificationQuery.docs.isNotEmpty
+          ? FirebaseFirestore.instance
+              .collection('notifications')
+              .doc(existingNotificationQuery.docs.first.id)
+          : FirebaseFirestore.instance.collection('notifications').doc();
 
       NotificationModel.addNotification(
         NotificationModel(
@@ -74,10 +73,11 @@ class _ChatScreenState extends State<ChatScreen> {
       }
 
       await FCMService().sendNotificationViaFCM(
-          receiverToken,
-          'Message from $currentUserName',
-          text,
-          {'type': 'text_message', 'senderId': currentUserId});
+          receiverToken, 'Message from $currentUserName', text, {
+        'type': 'text_message',
+        'chatId': widget.chatId,
+        'senderId': currentUserId
+      });
     } catch (e) {
       print('Failed to send notification: $e');
     }
