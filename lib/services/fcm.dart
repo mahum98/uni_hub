@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'dart:io';
 import 'package:googleapis_auth/auth_io.dart';
@@ -6,6 +7,38 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 
 class FCMService {
+  Future<void> sendNotification(String token) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      print('User not signed in.');
+      return;
+    }
+
+    final idToken = await user.getIdToken();
+
+    final url = Uri.parse('https://fcm.googleapis.com/fcm/send');
+    final headers = {
+      'Authorization': 'key=YOUR_SERVER_KEY',
+      'Content-Type': 'application/json',
+    };
+    final body = jsonEncode({
+      'to': token,
+      'notification': {
+        'title': 'Notification Title',
+        'body': 'Notification Body',
+      },
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      print('Notification sent successfully!');
+    } else {
+      print('Error sending notification: ${response.statusCode}');
+      print('Error message: ${response.body}');
+    }
+  }
+
 /*
   final FlutterLocalNotificationsPlugin localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();

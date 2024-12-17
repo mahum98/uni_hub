@@ -26,7 +26,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
   bool _sentRequest = false;
   bool _receivedRequest = false;
   bool _isFriend = false;
+  bool _isLoading = false;
+
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  final friendships = FriendshipsCollection().friendshipsCollection;
   Future<void> sendFriendRequestNotification({
     required String senderId,
     required String receiverId,
@@ -113,14 +116,17 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
   /// Send a friend request
   Future<void> _sendFriendRequest() async {
+    setState(() => _isLoading = true);
     if (currentUserId == null) {
       Fluttertoast.showToast(
         msg: 'You must be logged in to send a friend request.',
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
+      setState(() => _isLoading = false);
       return;
     }
+
     try {
       final currentUserDoc = await StudentUsersCollection()
           .usersCollection
@@ -132,22 +138,24 @@ class _SearchedProfileState extends State<SearchedProfile> {
           toastLength: Toast.LENGTH_SHORT,
           backgroundColor: Theme.of(context).colorScheme.errorContainer,
         );
+        setState(() => _isLoading = false);
         return;
       }
-      final currentUsername =
-          await StudentUsersCollection().getUsername(currentUserId!);
-
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        final friendshipDocRef =
-            FirebaseFirestore.instance.collection('friendships').doc();
+        // create friendship
+        final friendshipDocRef = await friendships.doc();
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId,
           'userId2': widget.user.userID,
           'status': 'pending',
           'timestamp': Timestamp.now(),
         });
+
+        // send notification
+        final currentUsername =
+            await StudentUsersCollection().getUsername(currentUserId!);
         final notificationDocRef =
-            FirebaseFirestore.instance.collection('notifications').doc();
+            await FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, {
           'notificationID': notificationDocRef.id,
           'senderId': currentUserId,
@@ -164,7 +172,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
           senderName: await currentUsername,
         );
       });
+
       setState(() {
+        _isLoading = false;
         _sentRequest = true;
       });
 
@@ -179,31 +189,109 @@ class _SearchedProfileState extends State<SearchedProfile> {
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
+      setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _acceptFriendRequest() async {
+  /// remove a friend
+  Future<void> _removeFriend() async {
     if (currentUserId == null) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
-      final snapshot = await FirebaseFirestore.instance
-          .collection('friendships')
-          .where('userId1', whereIn: [currentUserId, widget.user.userID]).where(
-              'userId2',
-              whereIn: [currentUserId, widget.user.userID]).get();
+      final snapshot = await friendships.where('userId1', whereIn: [
+        currentUserId,
+        widget.user.userID
+      ]).where('userId2', whereIn: [currentUserId, widget.user.userID]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
 
-        await FriendshipsCollection()
-            .friendshipsCollection
-            .doc(docId)
-            .update({'status': 'accepted'});
+        await friendships.doc(docId).delete();
 
         setState(() {
-          _isFriend = true; // Update state
+          _isFriend = false;
+          _sentRequest = false;
+        });
+
+        Fluttertoast.showToast(msg: "Friend removed successfully.");
+      }
+    } catch (e) {
+      print("Error removing friend: $e");
+      Fluttertoast.showToast(msg: "Failed to remove friend.");
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  // Undo a pending friend request
+  Future<void> _undoRequest() async {
+    if (currentUserId == null) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final snapshot = await friendships
+          .where('userId1', isEqualTo: currentUserId)
+          .where('userId2', isEqualTo: widget.user.userID)
+          .where('status', isEqualTo: 'pending')
+          .get();
+      final notification = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('type', isEqualTo: 'friend_request')
+          .where('senderId', isEqualTo: currentUserId)
+          .where('receiverId', isEqualTo: widget.user.userID)
+          .get();
+      if (notification.docs.isNotEmpty) {
+        final docId = notification.docs.first.id;
+        await FirebaseFirestore.instance
+            .collection('notifications')
+            .doc(docId)
+            .delete();
+      }
+      if (snapshot.docs.isNotEmpty) {
+        final docId = snapshot.docs.first.id;
+        await friendships.doc(docId).delete();
+
+        setState(() => _sentRequest = false);
+
+        Fluttertoast.showToast(msg: "Friend request undone.");
+      }
+    } catch (e) {
+      print("Error undoing friend request: $e");
+      Fluttertoast.showToast(msg: "Failed to undo friend request.");
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  /// Accept or Decline friend request
+  Future<void> _handleFriendRequest(String status) async {
+    if (currentUserId == null) return;
+    try {
+      final snapshot = await friendships.where('userId1', whereIn: [
+        currentUserId,
+        widget.user.userID
+      ]).where('userId2', whereIn: [currentUserId, widget.user.userID]).get();
+
+      if (snapshot.docs.isNotEmpty) {
+        final docId = snapshot.docs.first.id;
+
+        await friendships.doc(docId).update({'status': status});
+        setState(() {
+          _isFriend = status == 'accepted'; // Update state
         });
         Fluttertoast.showToast(
-          msg: 'Friend request accepted!',
+          msg: 'Friend request $status',
           toastLength: Toast.LENGTH_SHORT,
         );
         int fc1 =
@@ -225,43 +313,6 @@ class _SearchedProfileState extends State<SearchedProfile> {
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
-    }
-  }
-
-  /// Get friends count for the user
-  Future<int> _getFriendsCount() async {
-    try {
-      QuerySnapshot friendsSnapshot1 = await FirebaseFirestore.instance
-          .collection('friendships')
-          .where('userId1', isEqualTo: widget.user.userID)
-          .where('status', isEqualTo: 'accepted')
-          .get();
-
-      QuerySnapshot friendsSnapshot2 = await FirebaseFirestore.instance
-          .collection('friendships')
-          .where('userId2', isEqualTo: widget.user.userID)
-          .where('status', isEqualTo: 'accepted')
-          .get();
-
-      return friendsSnapshot1.docs.length + friendsSnapshot2.docs.length;
-    } catch (e) {
-      print("Error fetching friends count: $e");
-      return 0;
-    }
-  }
-
-  /// Get groups count for the user
-  Future<int> _getGroupsCount() async {
-    try {
-      QuerySnapshot groupsSnapshot = await FirebaseFirestore.instance
-          .collection('groups')
-          .where('members', arrayContains: widget.user.userID)
-          .get();
-
-      return groupsSnapshot.docs.length;
-    } catch (e) {
-      print("Error fetching groups count: $e");
-      return 0;
     }
   }
 
@@ -438,18 +489,14 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   ),
                   const SizedBox(height: 20),
                   FutureBuilder<int>(
-                    future: _getFriendsCount(),
+                    future: FriendshipsCollection()
+                        .getFriendCount(widget.user.userID),
                     builder: (context, snapshot) {
                       return Text('Friends: ${snapshot.data ?? 0}');
                     },
                   ),
                   const SizedBox(height: 10),
-                  FutureBuilder<int>(
-                    future: _getGroupsCount(),
-                    builder: (context, snapshot) {
-                      return Text('Groups: ${snapshot.data ?? 0}');
-                    },
-                  ),
+                  Text('Groups: ${userData['clubs']?.length ?? 0}'),
                   const SizedBox(height: 20),
                   if (userData['about'] != null &&
                       userData['about']!.isNotEmpty)
@@ -473,22 +520,50 @@ class _SearchedProfileState extends State<SearchedProfile> {
                       ),
                     ),
                   const SizedBox(height: 20),
-                  (!_isFriend && widget.user.userID != currentUserId)
-                      ? _receivedRequest
+                  (_isFriend && widget.user.userID != currentUserId)
+                      ? ElevatedButton(
+                          onPressed: _isLoading ? null : _removeFriend,
+                          child: _isLoading
+                              ? const CircularProgressIndicator()
+                              : const Text("Remove Friend"),
+                        )
+                      : (_sentRequest)
                           ? ElevatedButton(
-                              onPressed: _acceptFriendRequest,
-                              child: Text('Accept Friend Request'))
-                          : _sentRequest
-                              ? ElevatedButton(
-                                  onPressed: null, child: Text('Request Sent'))
+                              onPressed: _isLoading ? null : _undoRequest,
+                              child: _isLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text("Undo Request"),
+                            )
+                          : (_receivedRequest)
+                              ? Row(
+                                  children: [
+                                    ElevatedButton(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : () =>
+                                              _handleFriendRequest('accepted'),
+                                      child: _isLoading
+                                          ? const CircularProgressIndicator()
+                                          : const Text("Accept Request"),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : () =>
+                                              _handleFriendRequest('declined'),
+                                      child: _isLoading
+                                          ? const CircularProgressIndicator()
+                                          : const Text("Decline Request"),
+                                    ),
+                                  ],
+                                )
                               : ElevatedButton(
-                                  onPressed: _sendFriendRequest,
-                                  child: Text('Send Friend Request'))
-                      : ElevatedButton(
-                          onPressed: () async {
-                            await navigateToChat(context, widget.user.userID);
-                          },
-                          child: Text('Message'))
+                                  onPressed:
+                                      _isLoading ? null : _sendFriendRequest,
+                                  child: _isLoading
+                                      ? const CircularProgressIndicator()
+                                      : const Text("Send Friend Request"),
+                                ),
                 ],
               ),
             ),
