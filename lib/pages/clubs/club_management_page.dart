@@ -63,9 +63,16 @@ class ClubManagementPageState extends State<ClubManagementPage> {
     return Column(
       children: [
         const Divider(thickness: 1, height: 20),
-        Text(
-          "Club Announcements",
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              "Club Announcements",
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            IconButton(
+                onPressed: () => setState(() {}), icon: Icon(Icons.refresh))
+          ],
         ),
         Row(children: [
           /*IconButton(
@@ -78,7 +85,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
             future: _loadAnnouncements(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const CircularProgressIndicator();
+                return Center(child: const CircularProgressIndicator());
               } else if (snapshot.hasError) {
                 print(snapshot.error);
                 return const Text("Failed to load announcements.");
@@ -93,11 +100,10 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: announcements.length,
                   itemBuilder: (context, index) {
-                    /*final rawTimestamp = announcements[index]['timestamp'];
+                    final rawTimestamp = announcements[index]['timestamp'];
                     final DateTime dateTime = rawTimestamp.toDate();
                     final String formattedTime =
                         DateFormat('MMM d, h:mm a').format(dateTime);
-*/
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
@@ -112,18 +118,23 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                         ),
                         subtitle: Text(
                           announcements[index]['content'],
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                          //maxLines: 2,
+                          //overflow: TextOverflow.ellipsis,
+                        ), //onTap:),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            /*Text(
+                            Text(
                               formattedTime,
                               style: Theme.of(context).textTheme.bodySmall,
-                            ),*/
+                            ),
                             IconButton(
-                              icon: const Icon(Icons.edit, color: Colors.blue),
+                              icon: const Icon(
+                                Icons.edit,
+                                color: Colors.blue,
+                              ),
                               onPressed: () => _createAnnouncementDialog(
                                 context,
                                 widget.clubID,

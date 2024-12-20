@@ -290,10 +290,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                               itemBuilder: (context, index) {
                                 if (!isMember &&
                                     !isAdmin &&
-                                    !clubEvents[index].isPublic) {
+                                    !pastEvents[index].isPublic) {
+                                  return SizedBox.shrink();
                                 } else
                                   return _buildEventCard(pastEvents[index]);
-                                return null;
                               },
                             ),
                       // if (isAdmin) _buildJoinRequests(),
