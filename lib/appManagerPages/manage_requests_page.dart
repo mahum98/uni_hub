@@ -13,7 +13,7 @@ class ManageRequestsPageState extends State<ManageRequestsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Users Page'),
+        title: Text('Requests Page'),
       ),
     );
   }

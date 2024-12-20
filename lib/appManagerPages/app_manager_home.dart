@@ -131,7 +131,7 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
                   _buildDashboardItem(
                       context, Icons.emoji_events, "Achievements", AchievementsPage()),
                   _buildDashboardItem(
-                      context, Icons.groups, "Clubs", ClubsPage()),
+                      context, Icons.groups, "Clubs", ManageClubsPage()),
                   _buildDashboardItem(
                       context, Icons.group, "Users", ManageUsersPage()),
                   _buildDashboardItem(
