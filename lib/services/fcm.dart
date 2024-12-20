@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 
 class FCMService {
+/*
   Future<void> sendNotification(String token) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -38,6 +39,7 @@ class FCMService {
       print('Error message: ${response.body}');
     }
   }
+*/
 
 /*
   final FlutterLocalNotificationsPlugin localNotificationsPlugin =

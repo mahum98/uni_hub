@@ -16,8 +16,8 @@ class _SignUpPageState extends State<SignUpPage> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  bool isCuiEmail(String email) {
-    return email.endsWith('@cui.com');
+  bool isUniEmail(String email) {
+    return email.endsWith('@uni.com');
   }
 
   Future<void> signUp({required String selectedAvatar}) async {
@@ -31,10 +31,10 @@ class _SignUpPageState extends State<SignUpPage> {
       return;
     }
 
-    if (!isCuiEmail(email)) {
+    if (!isUniEmail(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Please use a "@cui.com" email to sign up.')),
+            content: Text('Please use a "@uni.com" email to sign up.')),
       );
       return;
     }
@@ -172,7 +172,7 @@ class _SignUpPageState extends State<SignUpPage> {
           top: 0,
           left: 0,
           child: Opacity(
-            opacity: 0.7,
+            opacity: 0.4,
             child: Image.asset(
               "assets/login_top.png",
               width: 300,

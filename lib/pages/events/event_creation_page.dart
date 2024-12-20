@@ -32,7 +32,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   bool _isAllDay = false;
-  String? _googleFormLink;
+  String? _link;
   String _clubName = 'Fetching...';
   int _availableAttendees = 0;
 
@@ -105,8 +105,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
       });
     });
   }
-
   void _deleteRegistrationQuestion(int index) {
+    print('Deleting question at index: $index'); // Debugging
     setState(() {
       if (index >= 0 && index < _registrationFormQuestions.length) {
         _registrationFormQuestions.removeAt(index);
@@ -154,22 +154,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
       description: _description,
       location: _location,
       eventDate: Timestamp.fromDate(_eventDate),
-      startTime: _isAllDay
-          ? null
-          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
-              _eventDate.day, _startTime!.hour, _startTime!.minute)),
-      endTime: _isAllDay
-          ? null
-          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
-              _eventDate.day, _endTime!.hour, _endTime!.minute)),
+      startTime: _isAllDay ? null : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _startTime!.hour, _startTime!.minute)),
+      endTime: _isAllDay ? null : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _endTime!.hour, _endTime!.minute)),
       isAllDay: _isAllDay,
       isPublic: _isPublic,
       postedBy: FirebaseAuth.instance.currentUser!.uid,
       postedAt: Timestamp.now(),
-      googleFormLink: _googleFormLink,
+      link: _link,
       happened: false,
       eventImgUrl: _eventImgUrl ?? "no image",
-      availableAttendees: _availableAttendees,
+      registrationForm: _registrationFormQuestions,
+      availableAttendees: _availableAttendees
     );
 
     try {
@@ -210,6 +205,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -323,9 +319,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   onTap: () => _pickTime(false),
                   child: _buildReadOnlyField(
                     label: 'End Time',
-                    value: _endTime != null
-                        ? _endTime!.format(context)
-                        : 'Select end time',
+                    value: _endTime != null ? _endTime!.format(context) : 'Select end time',
                   ),
                 ),
               ],
@@ -333,7 +327,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
               _buildTextField(
                 label: 'Add Link (optional)',
                 hint: 'Paste link',
-                onSaved: (value) => _googleFormLink = value,
+                onSaved: (value) => _link = value,
               ),
               const SizedBox(height: 20),
               SwitchListTile(
@@ -370,8 +364,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     );
   }
 
-  Widget _buildRegistrationFormQuestion(
-      int index, Map<String, dynamic> question) {
+  Widget _buildRegistrationFormQuestion(int index, Map<String, dynamic> question) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
@@ -382,8 +375,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
             _buildTextField(
               label: 'Question ${index + 1}',
               hint: 'Enter question text',
-              onSaved: (value) =>
-                  _updateRegistrationQuestion(index, 'question', value ?? ''),
+              onSaved: (value) => _updateRegistrationQuestion(index, 'question', value ?? ''),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -391,17 +383,14 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 const Text('Required?'),
                 Switch(
                   value: question['isRequired'],
-                  onChanged: (value) =>
-                      _updateRegistrationQuestion(index, 'isRequired', value),
+                  onChanged: (value) => _updateRegistrationQuestion(index, 'isRequired', value),
                 ),
                 const Text('Type:'),
                 DropdownButton<String>(
                   value: question['type'],
-                  onChanged: (value) =>
-                      _updateRegistrationQuestion(index, 'type', value),
+                  onChanged: (value) => _updateRegistrationQuestion(index, 'type', value),
                   items: const [
-                    DropdownMenuItem(
-                        value: 'checkbox', child: Text('Checkbox')),
+                    DropdownMenuItem(value: 'checkbox', child: Text('Checkbox')),
                     DropdownMenuItem(value: 'text', child: Text('Text')),
                   ],
                 ),
@@ -452,7 +441,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
           ),
         ),
       ],
-    );
+
+  );
   }
 
   Widget _buildTextField({

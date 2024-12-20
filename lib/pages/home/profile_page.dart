@@ -534,8 +534,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ConnectionState.waiting) {
                             return const Center(
                                 child: CircularProgressIndicator());
-                          }
-
+                              }
                           if (snapshot.hasError) {
                             return Center(
                               child: Text(

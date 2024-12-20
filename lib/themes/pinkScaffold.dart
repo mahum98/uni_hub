@@ -38,7 +38,7 @@ class Pinkscaffold extends StatelessWidget {
                 left: 20,
                 child: Opacity(
                   opacity:
-                  0.5, // Set the desired opacity value (e.g., 0.2 for 20% opacity)
+                  0.4, // Set the desired opacity value (e.g., 0.2 for 20% opacity)
                   child: Image.asset(
                     image,
                     width: 500,

@@ -341,4 +341,48 @@ class StudentUsersCollection {
       print("Error updating user role to 'clubMember': $e");
     }
   }
+
+  Future<List<StudentUser>> getAllUsers() async {
+    List<StudentUser> users = [];
+    try {
+      QuerySnapshot querySnapshot = await usersCollection.get();
+      users = querySnapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return StudentUser.fromFirestore(data, doc.id);
+      }).toList();
+
+      print("Successfully fetched all users as objects.");
+    } catch (e) {
+      print("Error fetching all users: $e");
+    }
+    return users;
+  }
+
+  Future<StudentUser?> getUserDetails(String userID) async {
+    try {
+      DocumentSnapshot userDoc = await usersCollection.doc(userID).get();
+
+      if (userDoc.exists) {
+        final data = userDoc.data() as Map<String, dynamic>;
+        return StudentUser.fromFirestore(data, userID);
+      } else {
+        print("User with ID $userID does not exist.");
+        return null;
+      }
+    } catch (e) {
+      print("Error fetching user details: $e");
+      throw e;
+    }
+  }
+
+  Future<void> deleteUser(String userID) async {
+    try {
+      await usersCollection.doc(userID).delete();
+      print("User with ID $userID deleted successfully.");
+    } catch (e) {
+      print("Error deleting user: $e");
+      throw e;
+    }
+  }
+
 }

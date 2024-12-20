@@ -235,12 +235,15 @@ class _FeedPageState extends State<FeedPage> {
         );
       },
       child: Card(
+        color: Theme.of(context).colorScheme.surface,
         elevation: 4,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
+
           padding: const EdgeInsets.all(16.0),
           child: Column(
+
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Event Name

@@ -146,7 +146,15 @@ class _EventPageState extends State<EventPage> {
                                   "Who can attend?",
                                   widget.event.isPublic ? "Everyone" : "Club members only",
                                 ),
+                                if (widget.event.link != null && widget.event.link!.isNotEmpty) ...[
+                                  Divider(
+                                    height: 32,
+                                    color: Theme.of(context).colorScheme.surface,
+                                  ),
+                                  _detailRow(Icons.attachment, "Link", widget.event.link!),
+                                ],
                               ],
+
                             ),
                           ),
                         ),
@@ -323,10 +331,10 @@ class _EventPageState extends State<EventPage> {
   Future<String> _fetchPosterUsername() async {
     return await StudentUsersCollection().getUsername(widget.event.postedBy);
   }
+
   Future<String> _fetchClubName() async {
     return await ClubsCollection().getClubName(widget.event.clubID);
   }
-
 
   Future<int> _getRegisteredUsersCount() async {
     try {
@@ -457,7 +465,6 @@ class _EventPageState extends State<EventPage> {
       ],
     );
   }
-
 }
 
 class RegistrationFormDialog extends StatefulWidget {

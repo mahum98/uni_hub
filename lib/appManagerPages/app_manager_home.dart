@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/appManagerPages/manage_requests_page.dart';
+import '../../themes/custom_scaffold.dart';
 import 'package:uni_hub/appManagerPages/app_manager_notifications.dart';
 import 'package:uni_hub/appManagerPages/manage_reports_page.dart';
 import 'package:uni_hub/appManagerPages/manage_clubs_page.dart';
@@ -33,14 +35,14 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
         .doc(userId)
         .get();
     userName = mgr['managerName'];
-    setState(() {}); // Update UI after getting user data
+    setState(() {});
   }
 
   void _adminLogOut() async {
     try {
       await _appManagerAuth.managerSignOut();
       if (!mounted)
-        return; // Ensure the widget is still mounted before navigating
+        return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => LoginPage()),
@@ -55,93 +57,88 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return CustomScaffold(
       appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.blue,
         title: const Text('App Manager Dashboard'),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.logout),
-            onPressed: _adminLogOut, // Log out action
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: Icon(Icons.menu),
+            onPressed: () {
+              Scaffold.of(context).openDrawer();
+            },
           ),
-        ],
+        ),
+      ),
+      drawer: Drawer(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(child: Text(''),),
+            ListTile(
+              leading: Icon(Icons.home),
+              title: Text('Home'),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.calendar_month_rounded),
+              title: Text('Calendar'),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.settings),
+              title: Text('Settings'),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+            SizedBox(height: 120,),
+            ListTile(
+              leading: Icon(Icons.logout),
+              title: Text('Logout'),
+              onTap: () {
+                _adminLogOut();
+              },
+            ),
+
+          ],
+        ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Welcome Text
+            SizedBox(height: 20),
             Text(
-              'Welcome, ${userName}!',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              "Hello Admin! Nice to see you again.",
+              style: TextStyle(fontSize: 18),
             ),
-            const SizedBox(height: 16),
-
-            // Grid View for Options
+            SizedBox(height: 40),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
-                crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
+                crossAxisSpacing: 16,
                 children: [
-                  _buildFeatureCard(
-                    icon: Icons.notifications,
-                    title: 'Notifications',
-                    color: Colors.blue,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AdminNotificationsPage(),
-                      ),
-                    ),
-                  ),
-                  _buildFeatureCard(
-                    icon: Icons.report,
-                    title: 'Manage Reports',
-                    color: Colors.red,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ManageReportsPage(),
-                      ),
-                    ),
-                  ),
-                  _buildFeatureCard(
-                    icon: Icons.groups,
-                    title: 'Manage Clubs',
-                    color: Colors.green,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ManageClubsPage(),
-                      ),
-                    ),
-                  ),
-                  _buildFeatureCard(
-                    icon: Icons.person,
-                    title: 'Manage Users',
-                    color: Colors.orange,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ManageUsersPage(),
-                      ),
-                    ),
-                  ),
-                  _buildFeatureCard(
-                    icon: Icons.calendar_today,
-                    title: 'Manage Calendar',
-                    color: Colors.purple,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ManageCalendarPage(),
-                      ),
-                    ),
-                  ),
-                ],
+
+                  _buildDashboardItem(
+                      context, Icons.show_chart, "Analytics", AnalyticsPage()),
+                  _buildDashboardItem(
+                      context, Icons.emoji_events, "Achievements", AchievementsPage()),
+                  _buildDashboardItem(
+                      context, Icons.groups, "Clubs", ClubsPage()),
+                  _buildDashboardItem(
+                      context, Icons.group, "Users", ManageUsersPage()),
+                  _buildDashboardItem(
+                      context, Icons.person_pin_sharp, "Requests", ManageRequestsPage()),
+                  _buildDashboardItem(
+                  context, Icons.report_gmailerrorred_sharp, "Reports", ManageReportsPage()),
+              ],
               ),
             ),
           ],
@@ -150,32 +147,29 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
     );
   }
 
-  // Helper method to create a card for each feature
-  Widget _buildFeatureCard({
-    required IconData icon,
-    required String title,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildDashboardItem(
+      BuildContext context, IconData icon, String label, Widget page) {
     return GestureDetector(
-      onTap: onTap,
-      child: Card(
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: color.withOpacity(0.9),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => page),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 48, color: Colors.white),
-            const SizedBox(height: 8),
+            Icon(icon,
+                color: Theme.of(context).colorScheme.onPrimary, size: 40),
+            SizedBox(height: 10),
             Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              label,
+              style: TextStyle(color: Colors.white, fontSize: 16),
             ),
           ],
         ),
@@ -183,3 +177,34 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
     );
   }
 }
+
+class AnalyticsPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Analytics")),
+      body: Center(child: Text("Analytics Page")),
+    );
+  }
+}
+
+class AchievementsPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Achievements")),
+      body: Center(child: Text("Achievements Page")),
+    );
+  }
+}
+
+class ClubsPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Clubs")),
+      body: Center(child: Text("Clubs Page")),
+    );
+  }
+}
+

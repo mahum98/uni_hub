@@ -17,12 +17,12 @@ class Event {
   final Timestamp? endTime;
   final bool isAllDay;
   final String eventName;
-  final String eventType; // Event type remains as is
+  final String eventType;
   final bool isPublic;
   final String location;
   final Timestamp postedAt;
   final String postedBy;
-  final String? googleFormLink;
+  final String? link;
   final bool happened;
   final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
@@ -42,7 +42,7 @@ class Event {
     required this.location,
     required this.postedAt,
     required this.postedBy,
-    this.googleFormLink,
+    this.link,
     required this.happened,
     required this.eventImgUrl,
     this.registrationForm,
@@ -70,7 +70,7 @@ class Event {
       location: data['location'] ?? '',
       postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
       postedBy: data['postedBy'] ?? '',
-      googleFormLink: data['googleFormLink'] as String?,
+      link: data['link'] as String?,
       happened: data['happened'] as bool? ?? false,
       eventImgUrl: data['eventImageUrl'] ?? "no image",
       registrationForm: (data['registrationForm'] as List<dynamic>?)
@@ -94,7 +94,7 @@ class Event {
       'location': location,
       'postedAt': postedAt,
       'postedBy': postedBy,
-      'googleFormLink': googleFormLink,
+      'link': link,
       'happened': happened,
       'eventImgUrl': eventImgUrl,
       'registrationForm': registrationForm,
