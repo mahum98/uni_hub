@@ -241,7 +241,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               String? fileUrl = await uploadClubImgToCloudinary(
                                   selectedFile!);
 
-                              await clubs.createNewClub(
+                              await clubs.createNewClubRequest(
                                 clubCreatorId: currentUserId!,
                                 clubName: clubName,
                                 clubDescription: clubDescription,

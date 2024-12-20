@@ -13,7 +13,7 @@ class ManageReportsPageState extends State<ManageReportsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Semester Calendar'),
+        title: Text('Reports'),
       ),
     );
   }
