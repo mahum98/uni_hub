@@ -14,88 +14,78 @@ class MembersListPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Club Members'),
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.blueAccent, Colors.lightBlue],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: FutureBuilder<List<ClubMember>>(
-          future: clubsCollection.fetchClubMembers(clubID),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
+      body: FutureBuilder<List<ClubMember>>(
+        future: clubsCollection.fetchClubMembers(clubID),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.error, color: Colors.red, size: 60),
-                    SizedBox(height: 10),
-                    Text(
-                      'Error fetching members.',
-                      style: TextStyle(fontSize: 16),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            if (!snapshot.hasData || snapshot.data!.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.group_off, color: Colors.grey, size: 60),
-                    SizedBox(height: 10),
-                    Text(
-                      'No members found.',
-                      style: TextStyle(fontSize: 16),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            List<ClubMember> members = snapshot.data!;
-
-            return ListView.builder(
-              itemCount: members.length,
-              itemBuilder: (context, index) {
-                ClubMember member = members[index];
-
-                return Card(
-                  margin:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Icon(Icons.error, color: Colors.red, size: 60),
+                  SizedBox(height: 10),
+                  Text(
+                    'Error fetching members.',
+                    style: TextStyle(fontSize: 16),
                   ),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: AssetImage('assets/av6.png'),
-                      radius: 25,
-                    ),
-                    title: Text(
-                      member.userName,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(member.role),
-                    trailing: Text(
-                      'Joined: ${member.joinedAt.toLocal().toString().split(' ')[0]}',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    onTap: () => navigateToProfile(context, member.userID),
-                  ),
-                );
-              },
+                ],
+              ),
             );
-          },
-        ),
+          }
+
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Icon(Icons.group_off, color: Colors.grey, size: 60),
+                  SizedBox(height: 10),
+                  Text(
+                    'No members found.',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          List<ClubMember> members = snapshot.data!;
+
+          return ListView.builder(
+            itemCount: members.length,
+            itemBuilder: (context, index) {
+              ClubMember member = members[index];
+
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage: AssetImage('assets/av6.png'),
+                    radius: 25,
+                  ),
+                  title: Text(
+                    member.userName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(member.role),
+                  trailing: Text(
+                    'Joined: ${member.joinedAt.toLocal().toString().split(' ')[0]}',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  onTap: () => navigateToProfile(context, member.userID),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }

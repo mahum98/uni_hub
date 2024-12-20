@@ -26,7 +26,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
     final descriptionController = TextEditingController();
     bool isCreating = false;
     File? selectedFile;
-
+    bool isPublic = false;
     if (currentUserId == null) {
       Fluttertoast.showToast(
         msg: 'You must be logged in to create a club!',
@@ -124,6 +124,17 @@ class _MyClubsPageState extends State<MyClubsPage> {
                             },
                           ),
                           const SizedBox(height: 20),
+                          //make club public?
+                          SwitchListTile(
+                            title: Text('make club public'),
+                            subtitle: isPublic
+                                ? Text('anyone can join')
+                                : Text(
+                                    'students can only join on admin\'s approval'),
+                            value: isPublic,
+                            onChanged: (value) =>
+                                setState(() => isPublic = value),
+                          ),
                           // File Upload Section
                           GestureDetector(
                             onTap: () async {
@@ -235,6 +246,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                                 clubName: clubName,
                                 clubDescription: clubDescription,
                                 clubImageUrl: fileUrl,
+                                isPublic: isPublic,
                               );
 
                               Fluttertoast.showToast(

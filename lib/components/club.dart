@@ -11,6 +11,7 @@ class Club {
   final DateTime createdAt;
   final int memberCount;
   final String clubImageUrl;
+  final bool? isPublic;
 
   Club(
       {required this.clubID,
@@ -19,7 +20,8 @@ class Club {
       required this.clubDescription,
       required this.createdAt,
       required this.memberCount,
-      required this.clubImageUrl});
+      required this.clubImageUrl,
+      required this.isPublic});
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     DateTime parsedDate;
@@ -53,6 +55,7 @@ class Club {
       memberCount: data['memberCount'] ?? 0,
       clubImageUrl: data['clubImageUrl'] ??
           "https://placeholder.com/default-club-image.png",
+      isPublic: data['isPublic'] ?? false,
     );
   }
 
@@ -64,7 +67,8 @@ class Club {
       'clubDescription': clubDescription,
       'createdAt': Timestamp.fromDate(createdAt),
       'memberCount': memberCount,
-      'clubImageUrl': clubImageUrl
+      'clubImageUrl': clubImageUrl,
+      'isPublic': false,
     };
   }
 }
@@ -112,6 +116,7 @@ class ClubsCollection {
     required String clubName,
     required String clubDescription,
     required String? clubImageUrl,
+    required bool isPublic,
   }) async {
     try {
       final clubRef = clubsCollection.doc();
@@ -125,6 +130,7 @@ class ClubsCollection {
         createdAt: DateTime.now(),
         memberCount: 0,
         clubImageUrl: clubImageUrl ?? "",
+        isPublic: isPublic,
       );
 
       await clubRef.set(newClub.toFirestore());
