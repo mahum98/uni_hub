@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
 
@@ -14,8 +15,8 @@ class MyEventsPage extends StatelessWidget {
   Future<Map<String, List<Event>>> getDividedEvents(String userID) async {
     try {
       // Fetch registered events for the user
-      QuerySnapshot snapshot = await FirebaseFirestore.instance
-          .collection('users')
+      QuerySnapshot snapshot = await StudentUsersCollection()
+          .usersCollection
           .doc(userID)
           .collection('registeredEvents')
           .get();

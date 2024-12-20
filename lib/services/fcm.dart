@@ -18,7 +18,7 @@ class FCMService {
 
     final url = Uri.parse('https://fcm.googleapis.com/fcm/send');
     final headers = {
-      'Authorization': 'key=YOUR_SERVER_KEY',
+      'Authorization': 'Bearer: $idToken',
       'Content-Type': 'application/json',
     };
     final body = jsonEncode({
@@ -71,7 +71,8 @@ class FCMService {
 */
 
   Future<String> loadPrivateKey() async {
-    return await rootBundle.loadString('assets/private_key.json');
+    return await rootBundle.loadString(
+        'assets/unihub-7590d-firebase-adminsdk-8zx9v-e58ece2960.json');
   }
 
   // Add your server key here from Firebase Console -> Project Settings -> Cloud Messaging
@@ -88,7 +89,10 @@ class FCMService {
       // Authenticate and get access credentials
       final authClient = await clientViaServiceAccount(
         credentials,
-        ['https://www.googleapis.com/auth/cloud-messaging'],
+        [
+          'https://www.googleapis.com/auth/cloud-messaging',
+          'https://www.googleapis.com/auth/firebase.messaging'
+        ],
       );
 
       // Construct the FCM message payload
@@ -107,6 +111,8 @@ class FCMService {
           'data': data ?? {},
         },
       };
+      final user = FirebaseAuth.instance.currentUser;
+      final idToken = await user?.getIdToken();
 
       // Send the FCM notification
       final response = await authClient.post(

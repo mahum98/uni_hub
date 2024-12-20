@@ -1,10 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:googleapis_auth/auth_io.dart';
 import 'package:uni_hub/components/user.dart';
-
+import 'package:http/http.dart' as http;
 import '../main.dart';
 import '../pages/chats/chat_screen.dart';
 import '../pages/home/searched_profile.dart';
@@ -27,7 +32,7 @@ class NotificationService {
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
     await _requestPermission();
     await _setupMessageHandlers();
-    final token = await _messaging.getToken();
+    final token = await getAccessToken();
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       final userId = user.uid;
@@ -36,6 +41,28 @@ class NotificationService {
           .doc(userId)
           .update({'fcmToken': token});
       print('FCM Token: $token');
+    }
+  }
+
+  Future<String> getAccessToken() async {
+    try {
+      // Load the service account JSON
+      final key = await rootBundle.loadString(
+          'assets/unihub-7590d-firebase-adminsdk-8zx9v-e58ece2960.json');
+
+      // Create the credentials from the service account JSON
+      final credentials = ServiceAccountCredentials.fromJson(key);
+
+      // Define the required scopes for the API
+      final scopes = ['https://www.googleapis.com/auth/firebase.messaging'];
+      // Get the authenticated client
+      final authClient = await clientViaServiceAccount(credentials, scopes);
+
+      // Extract and return the access token
+      final accessToken = authClient.credentials.accessToken;
+      return accessToken.data ?? '';
+    } catch (e) {
+      throw Exception('Failed to get access token: $e');
     }
   }
 

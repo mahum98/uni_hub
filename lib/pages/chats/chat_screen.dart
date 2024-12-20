@@ -92,7 +92,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _messageController.clear();
 
       await chatCollection.sendMessage(
-        chatRoomId: widget.chatId,
+        chatId: widget.chatId,
         senderId: currentUserId,
         text: text,
       );
@@ -328,7 +328,7 @@ class _ChatScreenState extends State<ChatScreen> {
               onPressed: () async {
                 Navigator.of(context).pop(true); // Close the dialog
                 await chatCollection.deleteMessage(
-                    chatRoomId: widget.chatId, messageId: msgId);
+                    chatId: widget.chatId, messageId: msgId);
                 print('msg deleted');
               },
               child: const Text("Delete"),

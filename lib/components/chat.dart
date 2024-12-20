@@ -45,7 +45,7 @@ class ChatCollection {
       FirebaseFirestore.instance.collection('chats');
 
   /// Creates a new chat room
-  Future<String> createChatRoom(List<String> participants) async {
+  Future<String> createChat(List<String> participants) async {
     try {
       final docRef = await chatCollection.add({
         'createdAt': Timestamp.now(),
@@ -58,7 +58,7 @@ class ChatCollection {
   }
 
   /// Fetches chat rooms for a specific participant
-  Future<List<DocumentSnapshot>> getChatRooms(String userId) async {
+  Future<List<DocumentSnapshot>> getChats(String userId) async {
     try {
       final snapshot = await chatCollection
           .where('participants', arrayContains: userId)
@@ -73,15 +73,15 @@ class ChatCollection {
   }
 
   /// Deletes a specific chat room and its messages
-  Future<void> deleteChatRoom(String chatRoomId) async {
+  Future<void> deleteChat(String chatId) async {
     try {
       /*final messagesSnapshot =
-          await chatCollection.doc(chatRoomId).collection('messages').get();
+          await chatCollection.doc(chatId).collection('messages').get();
 
       for (var doc in messagesSnapshot.docs) {
         await doc.reference.delete();
       }*/
-      await chatCollection.doc(chatRoomId).delete();
+      await chatCollection.doc(chatId).delete();
     } catch (e) {
       throw Exception("Failed to delete chat room: $e");
     }
@@ -89,13 +89,13 @@ class ChatCollection {
 
   /// Sends a new message to a specific chat room
   Future<void> sendMessage({
-    required String chatRoomId,
+    required String chatId,
     required String senderId,
     required String text,
   }) async {
     try {
       DocumentReference msgRef =
-          await chatCollection.doc(chatRoomId).collection('messages').doc();
+          await chatCollection.doc(chatId).collection('messages').doc();
       final chat = Chat(
         msgId: msgRef.id,
         senderId: senderId,
@@ -159,9 +159,9 @@ class ChatCollection {
   }
 
   /// Fetches messages from a specific chat room
-  Stream<List<Chat>> getMessages(String chatRoomId) {
+  Stream<List<Chat>> getMessages(String chatId) {
     return chatCollection
-        .doc(chatRoomId)
+        .doc(chatId)
         .collection('messages')
         .orderBy('timestamp', descending: true)
         .snapshots()
@@ -172,13 +172,13 @@ class ChatCollection {
 
   /// Updates a specific message
   Future<void> updateMessage({
-    required String chatRoomId,
+    required String chatId,
     required String messageId,
     required String newText,
   }) async {
     try {
       await chatCollection
-          .doc(chatRoomId)
+          .doc(chatId)
           .collection('messages')
           .doc(messageId)
           .update({'text': newText});
@@ -189,12 +189,12 @@ class ChatCollection {
 
   /// Deletes a specific message
   Future<void> deleteMessage({
-    required String chatRoomId,
+    required String chatId,
     required String messageId,
   }) async {
     try {
       await chatCollection
-          .doc(chatRoomId)
+          .doc(chatId)
           .collection('messages')
           .doc(messageId)
           .delete();

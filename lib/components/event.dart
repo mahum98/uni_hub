@@ -26,6 +26,7 @@ class Event {
   final bool happened;
   final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
+  final int? availableAttendees;
 
   Event({
     required this.eventID,
@@ -45,6 +46,7 @@ class Event {
     required this.happened,
     required this.eventImgUrl,
     this.registrationForm,
+    required this.availableAttendees,
   }) : assert(
           allowedEventTypes.contains(eventType),
           'Invalid event type. Allowed types: $allowedEventTypes',
@@ -61,17 +63,20 @@ class Event {
       endTime: data['endTime'] as Timestamp?,
       isAllDay: data['isAllDay'] as bool? ?? false,
       eventName: data['eventName'] ?? '',
-      eventType: allowedEventTypes.contains(data['eventType']) ? data['eventType'] : 'Other',
+      eventType: allowedEventTypes.contains(data['eventType'])
+          ? data['eventType']
+          : 'Other',
       isPublic: data['isPublic'] as bool? ?? false,
       location: data['location'] ?? '',
       postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
       postedBy: data['postedBy'] ?? '',
       googleFormLink: data['googleFormLink'] as String?,
       happened: data['happened'] as bool? ?? false,
-      eventImgUrl: data['eventImageUrl']?? "no image",
+      eventImgUrl: data['eventImageUrl'] ?? "no image",
       registrationForm: (data['registrationForm'] as List<dynamic>?)
           ?.map((e) => Map<String, dynamic>.from(e))
           .toList(),
+      availableAttendees: data['availableAttendees'] ?? -1,
     );
   }
 
@@ -93,6 +98,7 @@ class Event {
       'happened': happened,
       'eventImgUrl': eventImgUrl,
       'registrationForm': registrationForm,
+      'availableAttendees': availableAttendees,
     };
   }
 }
@@ -170,7 +176,8 @@ class EventCollection {
     }
   }
 
-  Future<void> submitRegistrationRequest(String eventID, String userID, String userName, Map<String, dynamic> answers) async {
+  Future<void> submitRegistrationRequest(String eventID, String userID,
+      String userName, Map<String, dynamic> answers) async {
     try {
       await eventsRef
           .doc(eventID)
@@ -180,7 +187,8 @@ class EventCollection {
         'userName': userName,
         'answers': answers,
         'requestedAt': FieldValue.serverTimestamp(),
-        'status': 'pending', // Possible values: 'pending', 'approved', 'rejected'
+        'status':
+            'pending', // Possible values: 'pending', 'approved', 'rejected'
       });
       print("Registration request submitted successfully!");
     } catch (e) {
@@ -189,23 +197,43 @@ class EventCollection {
   }
 
   //Register a user for an event
-  Future<void> registerUserToEvent(String eventID, String userID, String userName) async {
+  Future<void> registerUserToEvent(
+      String eventID, String userID, String userName) async {
     try {
-      await eventsRef
-          .doc(eventID)
-          .collection('registeredUsers')
-          .doc(userID)
-          .set({
-        'userName': userName,
-        'registeredAt': FieldValue.serverTimestamp(),
-      });
-      print("User registered successfully!");
+      // Get a reference to the event document
+      final eventDoc = eventsRef.doc(eventID);
+
+      // Fetch the event document to get the current availableAttendees value
+      final eventSnapshot = await eventDoc.get();
+
+      if (eventSnapshot.exists) {
+        final data = eventSnapshot.data() as Map<String, dynamic>;
+        int availableAttendees = data['availableAttendees'] ?? -1;
+
+        // Check if availableAttendees is not -1 and decrement it
+        if (availableAttendees != -1 && availableAttendees > 0) {
+          await eventDoc.update({
+            'availableAttendees': availableAttendees - 1,
+          });
+        }
+
+        // Register the user to the event
+        await eventDoc.collection('registeredUsers').doc(userID).set({
+          'userName': userName,
+          'registeredAt': FieldValue.serverTimestamp(),
+        });
+
+        print("User registered successfully!");
+      } else {
+        print("Event not found!");
+      }
     } catch (e) {
       print("Failed to register user: $e");
     }
   }
 
-  Future<void> approveRequest(String eventID, String userID, String userName) async {
+  Future<void> approveRequest(
+      String eventID, String userID, String userName) async {
     try {
       // Register the user for the event
       await registerUserToEvent(eventID, userID, userName);
@@ -240,35 +268,36 @@ class EventCollection {
   }
 
   // Method to check if the user is already registered or has requested registration
-  Future<bool> isUserAlreadyRegisteredOrRequested(String userID, Event event) async {
-  try {
-  // Check if the user is already registered
-  final registeredSnapshot = await eventsRef
-      .doc(event.eventID)
-      .collection('registeredUsers')
-      .doc(userID)
-      .get();
+  Future<bool> isUserAlreadyRegisteredOrRequested(
+      String userID, Event event) async {
+    try {
+      // Check if the user is already registered
+      final registeredSnapshot = await eventsRef
+          .doc(event.eventID)
+          .collection('registeredUsers')
+          .doc(userID)
+          .get();
 
-  if (registeredSnapshot.exists) {
-  return true;
-  }
+      if (registeredSnapshot.exists) {
+        return true;
+      }
 
-  // Check if the user has already submitted a registration request
-  final requestSnapshot = await eventsRef
-      .doc(event.eventID)
-      .collection('registrationRequests')
-      .doc(userID)
-      .get();
+      // Check if the user has already submitted a registration request
+      final requestSnapshot = await eventsRef
+          .doc(event.eventID)
+          .collection('registrationRequests')
+          .doc(userID)
+          .get();
 
-  if (requestSnapshot.exists) {
-  return true; // User has already submitted a request
-  }
+      if (requestSnapshot.exists) {
+        return true; // User has already submitted a request
+      }
 
-  return false; // User has neither registered nor submitted a request
-  } catch (e) {
-  print("Error checking registration status: $e");
-  return false;
-  }
+      return false; // User has neither registered nor submitted a request
+    } catch (e) {
+      print("Error checking registration status: $e");
+      return false;
+    }
   }
 
   // Method to update 'happened' field for all the events that have passed

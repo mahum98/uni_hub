@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/announcement.dart';
@@ -10,6 +11,8 @@ import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/themes/searched_scaffold.dart';
 import 'package:uni_hub/components/join_request.dart';
+import '../events/event_management_page.dart';
+import 'club_management_page.dart';
 import 'members_list_page.dart';
 import 'package:intl/intl.dart'; // For date formatting
 
@@ -71,20 +74,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       final userRole = await ClubsCollection()
           .getUserRoleInClub(widget.club.clubID, currentUserID);
       final clubData = await ClubsCollection().getClubData(widget.club.clubID);
-      final events =
-          await EventCollection().getEventsByClub(widget.club.clubID);
-
-      final now = DateTime.now();
-
+      _loadClubEvents();
       setState(() {
         currentUserName = username;
         isMember = userRole == 'member';
         isAdmin = userRole == 'admin';
         memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
-        clubEvents =
-            events.where((e) => e.eventDate.toDate().isAfter(now)).toList();
-        pastEvents =
-            events.where((e) => e.eventDate.toDate().isBefore(now)).toList();
         isLoadingEvents = false;
       });
     } catch (e) {
@@ -94,10 +89,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   List<Event> _filterEvents(List<Event> events) {
     return events.where((event) {
-      // Show all public events
       if (event.isPublic) return true;
-
-      // Show private events only to members and admins
       return isMember || isAdmin;
     }).toList();
   }
@@ -217,10 +209,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      ElevatedButton.icon(
+                      OutlinedButton.icon(
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                              vertical: 12, horizontal: 16),
+                              vertical: 10, horizontal: 14),
                         ),
                         onPressed: () {
                           Navigator.push(
@@ -232,7 +224,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                           );
                         },
                         icon: const Icon(Icons.groups),
-                        label: Text("Members: $memberCount"),
+                        label: Text("$memberCount members"),
                       ),
                       const SizedBox(height: 10),
                       (isAdmin)
@@ -264,6 +256,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                               ? const Text("No upcoming events available.")
                               : ListView.builder(
                                   shrinkWrap: true,
+                                  scrollDirection: Axis.horizontal,
                                   physics: const NeverScrollableScrollPhysics(),
                                   itemCount: clubEvents.length,
                                   itemBuilder: (context, index) {
@@ -275,7 +268,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                                     return null;
                                   },
                                 ),
-                      /*const Divider(thickness: 1, height: 40),
+                      const Divider(thickness: 1, height: 40),
                       Row(
                         children: [
                           Expanded(
@@ -302,8 +295,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                                   return _buildEventCard(pastEvents[index]);
                                 return null;
                               },
-                            ),*/
-                      if (isAdmin) _buildJoinRequests(),
+                            ),
+                      // if (isAdmin) _buildJoinRequests(),
                       if (isAdmin || isMember) _buildAnnouncements(),
                     ],
                   ),
@@ -446,22 +439,68 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Widget _buildAdminView() {
     return Center(
-      child: ElevatedButton.icon(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  EventCreationPage(clubID: widget.club.clubID),
+      child: Row(
+        children: [
+          IconButton(
+            style: ButtonStyle(
+              shadowColor: WidgetStatePropertyAll(Colors.black26),
+              backgroundColor: WidgetStatePropertyAll(
+                  Theme.of(context).colorScheme.onPrimary),
+              elevation: WidgetStatePropertyAll(2),
+              iconColor:
+                  WidgetStatePropertyAll(Theme.of(context).colorScheme.primary),
             ),
-          ).then((value) {
-            if (value == true) {
-              _loadClubEvents();
-            }
-          });
-        },
-        icon: const Icon(Icons.event),
-        label: const Text("Add an Event"),
+            onPressed: () => {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      ClubManagementPage(clubID: widget.club.clubID),
+                ),
+              )
+            },
+            tooltip: "Manage Club",
+            icon: Icon(Icons.manage_accounts),
+          ),
+          IconButton(
+            style: ButtonStyle(
+              shadowColor: WidgetStatePropertyAll(Colors.black26),
+              backgroundColor: WidgetStatePropertyAll(
+                  Theme.of(context).colorScheme.onPrimary),
+              elevation: WidgetStatePropertyAll(2),
+              iconColor:
+                  WidgetStatePropertyAll(Theme.of(context).colorScheme.primary),
+            ),
+            onPressed: () => {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      EventManagementPage(clubID: widget.club.clubID),
+                ),
+              )
+            },
+            tooltip: "Manage Events",
+            icon: Icon(Icons.event_available),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      EventCreationPage(clubID: widget.club.clubID),
+                ),
+              ).then((value) {
+                if (value == true) {
+                  _loadClubEvents();
+                }
+              });
+            },
+            icon: const Icon(Icons.event),
+            label: const Text("Add an Event"),
+          ),
+        ],
       ),
     );
   }
@@ -513,66 +552,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     );
   }
 
-  Widget _buildJoinRequests() {
-    return Column(
-      children: [
-        const Divider(thickness: 1, height: 40),
-        Text(
-          "Join Requests",
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        Row(children: [
-          FutureBuilder<List<StudentUser>>(
-            future: JoinRequest().getPendingRequests(widget.club.clubID),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const CircularProgressIndicator();
-              } else if (snapshot.hasError) {
-                return const Text("Failed to load join requests.");
-              } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const Text("No pending join requests.");
-              }
-
-              final requests = snapshot.data!;
-              return ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: requests.length,
-                itemBuilder: (context, index) {
-                  final user = requests[index];
-                  return ListTile(
-                    title: Text(user.username),
-                    subtitle: Text(user.email),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.check, color: Colors.green),
-                          onPressed: () {
-                            JoinRequest().approveRequest(
-                                widget.club.clubID, user.userID);
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, color: Colors.red),
-                          onPressed: () {
-                            JoinRequest()
-                                .denyRequest(widget.club.clubID, user.userID);
-                          },
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          )
-        ]),
-      ],
-    );
-  }
-
   Widget _buildAnnouncements() {
     return Column(
       children: [
@@ -582,11 +561,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         Row(children: [
-          if (isAdmin)
+          /*if (isAdmin)
             IconButton(
                 onPressed: () =>
                     _createAnnouncementDialog(context, widget.club.clubID),
-                icon: Icon(Icons.add)),
+                icon: Icon(Icons.add)),*/
           const SizedBox(height: 16),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _loadAnnouncements(),
@@ -607,31 +586,33 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: announcements.length,
                   itemBuilder: (context, index) {
-                    final rawTimestamp = announcements[index]['timestamp']; // Firebase Timestamp
-                    final DateTime dateTime = rawTimestamp.toDate(); // Convert to DateTime
-                    final String formattedTime = DateFormat('MMM d, h:mm a').format(dateTime);
+                    final rawTimestamp =
+                        announcements[index]['timestamp']; // Firebase Timestamp
+                    final DateTime dateTime =
+                        rawTimestamp.toDate(); // Convert to DateTime
+                    final String formattedTime =
+                        DateFormat('MMM d, h:mm a').format(dateTime);
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      elevation: 2,child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      title: Text(
-                        announcements[index]['title'],
-                        style: Theme.of(context).textTheme.bodyLarge,
+                      elevation: 2,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(16),
+                        title: Text(
+                          announcements[index]['title'],
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        subtitle: Text(
+                          announcements[index]['content'],
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Text(
+                            formattedTime, // Assuming createdAt is already formatted
+                            style: Theme.of(context).textTheme.bodySmall),
                       ),
-                      subtitle: Text(
-                        announcements[index]['content'],
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Text(
-                        formattedTime, // Assuming createdAt is already formatted
-                        style: Theme.of(context).textTheme.bodySmall
-                      ),
-                    ),
-
                     );
                   },
                 ),

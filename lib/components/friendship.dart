@@ -93,8 +93,7 @@ class FriendshipsCollection {
 
     final List<DocumentSnapshot> friends = await getFriends(userId);
     final List<DocumentSnapshot> chats =
-        await ChatCollection().getChatRooms(userId);
-    // Extract participant ids from chat rooms
+        await ChatCollection().getChats(userId);
 
     final chatParticipantIds = chats.expand((chat) {
       final data = chat.data() as Map<String, dynamic>;

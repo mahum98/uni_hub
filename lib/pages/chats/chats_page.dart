@@ -111,7 +111,7 @@ class _ChatsPageState extends State<ChatsPage> {
                             .contains(searchQuery.toLowerCase())) {
                       return const SizedBox.shrink();
                     }
-                    return Dismissible(
+                    /*return Dismissible(
                       key: Key(chat.id),
                       direction: DismissDirection.endToStart,
                       background: Container(
@@ -125,60 +125,61 @@ class _ChatsPageState extends State<ChatsPage> {
                       onDismissed: (_) {
                         // Handle deletion here if necessary
                       },
-                      child: FutureBuilder<QuerySnapshot>(
-                        future: ChatCollection()
-                            .chatCollection
-                            .doc(chat.id)
-                            .collection('messages')
-                            .orderBy('timestamp', descending: true)
-                            .limit(1)
-                            .get(),
-                        builder: (context, messageSnapshot) {
-                          String lastMessageText = "No messages yet";
-                          DateTime? lastMessageTime;
+                      child:*/
+                    FutureBuilder<QuerySnapshot>(
+                      future: ChatCollection()
+                          .chatCollection
+                          .doc(chat.id)
+                          .collection('messages')
+                          .orderBy('timestamp', descending: true)
+                          .limit(1)
+                          .get(),
+                      builder: (context, messageSnapshot) {
+                        String lastMessageText = "No messages yet";
+                        DateTime? lastMessageTime;
 
-                          if (messageSnapshot.hasData &&
-                              messageSnapshot.data!.docs.isNotEmpty) {
-                            final lastMessage = messageSnapshot.data!.docs.first
-                                .data() as Map<String, dynamic>;
-                            lastMessageText = lastMessage['text'] ?? "No text";
-                            lastMessageTime =
-                                (lastMessage['timestamp'] as Timestamp?)
-                                    ?.toDate();
-                          }
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundImage: otherUserProfile.isNotEmpty
-                                  ? AssetImage(otherUserProfile)
-                                  : null,
-                              child: otherUserProfile.isEmpty
-                                  ? const Icon(Icons.person)
-                                  : null,
-                            ),
-                            title: Text(otherUserName),
-                            subtitle: Text(
-                              lastMessageText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: lastMessageTime != null
-                                ? Text(
-                                    TimeOfDay.fromDateTime(lastMessageTime)
-                                        .format(context),
-                                    style: const TextStyle(fontSize: 12),
-                                  )
+                        if (messageSnapshot.hasData &&
+                            messageSnapshot.data!.docs.isNotEmpty) {
+                          final lastMessage = messageSnapshot.data!.docs.first
+                              .data() as Map<String, dynamic>;
+                          lastMessageText = lastMessage['text'] ?? "No text";
+                          lastMessageTime =
+                              (lastMessage['timestamp'] as Timestamp?)
+                                  ?.toDate();
+                        }
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundImage: otherUserProfile.isNotEmpty
+                                ? AssetImage(otherUserProfile)
                                 : null,
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ChatScreen(
-                                  chatId: chat.id,
-                                  otherUsername: otherUserName,
-                                ),
+                            child: otherUserProfile.isEmpty
+                                ? const Icon(Icons.person)
+                                : null,
+                          ),
+                          title: Text(otherUserName),
+                          subtitle: Text(
+                            lastMessageText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: lastMessageTime != null
+                              ? Text(
+                                  TimeOfDay.fromDateTime(lastMessageTime)
+                                      .format(context),
+                                  style: const TextStyle(fontSize: 12),
+                                )
+                              : null,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatScreen(
+                                chatId: chat.id,
+                                otherUsername: otherUserName,
                               ),
-                            ).then((_) => setState(() {})),
+                            ),
+                          ).then((_) => setState(() {})),
 
-                            /*trailing: PopupMenuButton<String>(
+                          /*trailing: PopupMenuButton<String>(
                       onSelected: (value) async {
                         if (value == 'Delete') {
                           _confirmDeleteChat(context, chat.id);
@@ -191,9 +192,9 @@ class _ChatsPageState extends State<ChatsPage> {
                         ),
                       ],
                     ),*/
-                          );
-                        },
-                      ),
+                        );
+                      },
+                      //    ),
                     );
                   });
             },
@@ -217,7 +218,7 @@ class _ChatsPageState extends State<ChatsPage> {
           TextButton(
             onPressed: () async {
               Navigator.pop(context, true);
-              await ChatCollection().deleteChatRoom(chatId);
+              await ChatCollection().deleteChat(chatId);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Chat deleted successfully.')),
               );
@@ -308,8 +309,7 @@ class StartNewChatScreen extends StatelessWidget {
       }
     }
 
-    final newChatRef =
-        ChatCollection().createChatRoom([currentUserId, friendId]);
+    final newChatRef = ChatCollection().createChat([currentUserId, friendId]);
     return newChatRef;
   }
 }
