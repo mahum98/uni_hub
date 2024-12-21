@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:dropdown_button2/dropdown_button2.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import '../components/user.dart';
 
 class AboutSetupPage extends StatefulWidget {
@@ -63,10 +64,9 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
         isDataSaved = true;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Data saved successfully")),
-      );
-    } catch (e) {
+      Fluttertoast.showToast(
+          msg: 'Data saved successfully', toastLength: Toast.LENGTH_LONG);
+         } catch (e) {
       debugPrint("Error saving data: $e");
     }
   }

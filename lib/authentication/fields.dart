@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 
 class UsernameField extends StatelessWidget {
   final TextEditingController usernameController;
+  final String? Function(String?)? validator;
 
-  const UsernameField({Key? key, required this.usernameController}) : super(key: key);
+  const UsernameField({
+    Key? key,
+    required this.usernameController,
+    this.validator,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start, // Aligns content to the left
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Username',
@@ -19,7 +24,7 @@ class UsernameField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        TextField(
+        TextFormField(
           controller: usernameController,
           decoration: InputDecoration(
             filled: true,
@@ -38,21 +43,28 @@ class UsernameField extends StatelessWidget {
               fontSize: 14,
             ),
           ),
+          validator: validator,
         ),
       ],
     );
   }
 }
 
+
 class EmailField extends StatelessWidget {
   final TextEditingController emailController;
+  final String? Function(String?)? validator;
 
-  const EmailField({Key? key, required this.emailController}) : super(key: key);
+  const EmailField({
+    Key? key,
+    required this.emailController,
+    this.validator,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start, // Aligns content to the left
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Email',
@@ -63,7 +75,7 @@ class EmailField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        TextField(
+        TextFormField(
           controller: emailController,
           decoration: InputDecoration(
             filled: true,
@@ -83,17 +95,23 @@ class EmailField extends StatelessWidget {
             ),
           ),
           keyboardType: TextInputType.emailAddress,
+          validator: validator,
         ),
       ],
     );
   }
 }
 
+
 class PasswordField extends StatefulWidget {
   final TextEditingController passwordController;
+  final String? Function(String?)? validator;
 
-  const PasswordField({Key? key, required this.passwordController})
-      : super(key: key);
+  const PasswordField({
+    Key? key,
+    required this.passwordController,
+    this.validator,
+  }) : super(key: key);
 
   @override
   _PasswordFieldState createState() => _PasswordFieldState();
@@ -116,7 +134,7 @@ class _PasswordFieldState extends State<PasswordField> {
           ),
         ),
         const SizedBox(height: 10),
-        TextField(
+        TextFormField(
           obscureText: !_isPasswordVisible,
           controller: widget.passwordController,
           decoration: InputDecoration(
@@ -145,6 +163,7 @@ class _PasswordFieldState extends State<PasswordField> {
               },
             ),
           ),
+          validator: widget.validator,
         ),
       ],
     );

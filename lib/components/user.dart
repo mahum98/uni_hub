@@ -11,7 +11,7 @@ class Data {
     'Gaming',
     'Travel',
     'Food',
-    'Reading',
+    'Literature',
   ];
 
   static const List<String> availableDepartments = [

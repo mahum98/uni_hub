@@ -97,6 +97,8 @@ class _SignUpPageState extends State<SignUpPage> {
 
   @override
   Widget build(BuildContext context) {
+    final _formKey = GlobalKey<FormState>();
+
     return Scaffold(
       body: Stack(
         children: [
@@ -120,21 +122,57 @@ class _SignUpPageState extends State<SignUpPage> {
                           ),
                         ),
                         const SizedBox(height: 60),
-                        UsernameField(usernameController: usernameController),
-                        const SizedBox(height: 20),
-                        EmailField(emailController: emailController),
-                        const SizedBox(height: 20),
-                        PasswordField(passwordController: passwordController),
+                        Form(
+                          key: _formKey,
+                          child: Column(
+                            children: [
+                              UsernameField(
+                                usernameController: usernameController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter a username';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 20),
+                              EmailField(
+                                emailController: emailController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter an email';
+                                  }
+                                  if (!isUniEmail(value)) {
+                                    return 'Please enter a valid email address';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 20),
+                              PasswordField(
+                                passwordController: passwordController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter a password';
+                                  }
+                                  if (value.length < 6) {
+                                    return 'Password must be at least 6 characters';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: 40),
                         ElevatedButton(
                           onPressed: () {
-                            signUp(
-                                selectedAvatar:
-                                    "assets/profile_avatars/av1.png");
+                            if (_formKey.currentState!.validate()) {
+                              signUp(selectedAvatar: "assets/profile_avatars/av1.png");
+                            }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.primary,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             padding: const EdgeInsets.symmetric(
                                 vertical: 16.0, horizontal: 24.0),
                             minimumSize: Size(
@@ -164,6 +202,7 @@ class _SignUpPageState extends State<SignUpPage> {
       ),
     );
   }
+
 
   Widget _buildBackgroundImages() {
     return Stack(

@@ -26,7 +26,7 @@ class Event {
   final bool happened;
   final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
-  final int? availableAttendees;
+  final int? registrationLimit;
 
   Event({
     required this.eventID,
@@ -46,7 +46,7 @@ class Event {
     required this.happened,
     required this.eventImgUrl,
     this.registrationForm,
-    required this.availableAttendees,
+  this.registrationLimit,
   }) : assert(
           allowedEventTypes.contains(eventType),
           'Invalid event type. Allowed types: $allowedEventTypes',
@@ -76,7 +76,7 @@ class Event {
       registrationForm: (data['registrationForm'] as List<dynamic>?)
           ?.map((e) => Map<String, dynamic>.from(e))
           .toList(),
-      availableAttendees: data['availableAttendees'] ?? -1,
+        registrationLimit: data['registrationLimit'],
     );
   }
 
@@ -98,7 +98,7 @@ class Event {
       'happened': happened,
       'eventImgUrl': eventImgUrl,
       'registrationForm': registrationForm,
-      'availableAttendees': availableAttendees,
+      'registrationLimit': registrationLimit,
     };
   }
 }
@@ -176,9 +176,14 @@ class EventCollection {
     }
   }
 
-  Future<void> submitRegistrationRequest(String eventID, String userID,
-      String userName, Map<String, dynamic> answers) async {
+  Future<void> submitRegistrationRequest(
+      String eventID, String userID, String userName, Map<String, dynamic> answers) async {
     try {
+      if (!await hasSpaceForRegistration(eventID)) {
+        print("Registration limit reached. Cannot submit a new registration request.");
+        return;
+      }
+
       await eventsRef
           .doc(eventID)
           .collection('registrationRequests')
@@ -187,53 +192,70 @@ class EventCollection {
         'userName': userName,
         'answers': answers,
         'requestedAt': FieldValue.serverTimestamp(),
-        'status':
-            'pending', // Possible values: 'pending', 'approved', 'rejected'
+        'status': 'pending',
       });
+
       print("Registration request submitted successfully!");
     } catch (e) {
       print("Failed to submit registration request: $e");
     }
   }
 
-  //Register a user for an event
-  Future<void> registerUserToEvent(
-      String eventID, String userID, String userName) async {
+  Future<bool> hasSpaceForRegistration(String eventID) async {
     try {
-      // Get a reference to the event document
       final eventDoc = eventsRef.doc(eventID);
-
-      // Fetch the event document to get the current availableAttendees value
       final eventSnapshot = await eventDoc.get();
 
-      if (eventSnapshot.exists) {
-        final data = eventSnapshot.data() as Map<String, dynamic>;
-        int availableAttendees = data['availableAttendees'] ?? -1;
-
-        // Check if availableAttendees is not -1 and decrement it
-        if (availableAttendees != -1 && availableAttendees > 0) {
-          await eventDoc.update({
-            'availableAttendees': availableAttendees - 1,
-          });
-        }
-
-        // Register the user to the event
-        await eventDoc.collection('registeredUsers').doc(userID).set({
-          'userName': userName,
-          'registeredAt': FieldValue.serverTimestamp(),
-        });
-
-        print("User registered successfully!");
-      } else {
+      if (!eventSnapshot.exists) {
         print("Event not found!");
+        return false;
       }
+
+      final data = eventSnapshot.data() as Map<String, dynamic>;
+      int? registrationLimit = data['registrationLimit'];
+      final registeredCount = await eventDoc.collection('registeredUsers').get().then((snapshot) => snapshot.size);
+
+      return registrationLimit == null || registeredCount < registrationLimit;
+    } catch (e) {
+      print("Error checking space for registration: $e");
+      return false;
+    }
+  }
+
+// Register a user for an event
+  Future<void> registerUserToEvent(String eventID, String userID, String userName) async {
+    try {
+      if (!await hasSpaceForRegistration(eventID)) {
+        print("Registration limit reached!");
+        return;
+      }
+
+      await eventsRef
+          .doc(eventID)
+          .collection('registeredUsers')
+          .doc(userID)
+          .set({
+        'userName': userName,
+        'registeredAt': FieldValue.serverTimestamp(),
+      });
+
+      print("User registered successfully!");
     } catch (e) {
       print("Failed to register user: $e");
     }
   }
 
-  Future<void> approveRequest(
-      String eventID, String userID, String userName) async {
+  // Update registration limit for an event
+  Future<void> updateRegistrationLimit(String eventID, int? newLimit) async {
+    try {
+      await eventsRef.doc(eventID).update({'registrationLimit': newLimit});
+      print("Registration limit updated successfully!");
+    } catch (e) {
+      print("Failed to update registration limit: $e");
+    }
+  }
+
+  Future<void> approveRequest(String eventID, String userID, String userName) async {
     try {
       // Register the user for the event
       await registerUserToEvent(eventID, userID, userName);
@@ -268,8 +290,7 @@ class EventCollection {
   }
 
   // Method to check if the user is already registered or has requested registration
-  Future<bool> isUserAlreadyRegisteredOrRequested(
-      String userID, Event event) async {
+  Future<bool> isUserAlreadyRegisteredOrRequested(String userID, Event event) async {
     try {
       // Check if the user is already registered
       final registeredSnapshot = await eventsRef

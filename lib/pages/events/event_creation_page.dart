@@ -34,8 +34,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   bool _isAllDay = false;
   String? _link;
   String _clubName = 'Fetching...';
-  int _availableAttendees = 0;
-
+  int? _registrationLimit;
   List<Map<String, dynamic>> _registrationFormQuestions = [];
 
   @override
@@ -154,8 +153,16 @@ class _EventCreationPageState extends State<EventCreationPage> {
       description: _description,
       location: _location,
       eventDate: Timestamp.fromDate(_eventDate),
-      startTime: _isAllDay ? null : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _startTime!.hour, _startTime!.minute)),
-      endTime: _isAllDay ? null : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _endTime!.hour, _endTime!.minute)),
+      startTime: _isAllDay
+          ? null
+          : Timestamp.fromDate(
+          DateTime(_eventDate.year, _eventDate.month, _eventDate.day,
+              _startTime!.hour, _startTime!.minute)),
+      endTime: _isAllDay
+          ? null
+          : Timestamp.fromDate(
+          DateTime(_eventDate.year, _eventDate.month, _eventDate.day,
+              _endTime!.hour, _endTime!.minute)),
       isAllDay: _isAllDay,
       isPublic: _isPublic,
       postedBy: FirebaseAuth.instance.currentUser!.uid,
@@ -164,7 +171,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       happened: false,
       eventImgUrl: _eventImgUrl ?? "no image",
       registrationForm: _registrationFormQuestions,
-      availableAttendees: _availableAttendees
+      registrationLimit: _registrationLimit,
     );
 
     try {
@@ -233,20 +240,20 @@ class _EventCreationPageState extends State<EventCreationPage> {
               ),
               const SizedBox(height: 16),
               _buildTextField(
-                label: 'Maximum Attendees',
-                hint: 'Enter maximum attendees',
-                /*validator: (value) {
+                label: 'Registration Limit',
+                hint: 'Enter registration limit',
+                validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Maximum attendees is required';
+                    return null; // Optional field
                   }
-                  final attendees = int.tryParse(value);
-                  if (attendees == null || attendees <= 0) {
-                    return 'Enter a valid positive number';
+                  final limit = int.tryParse(value);
+                  if (limit == null || limit <= 0) {
+                    return 'Enter a valid positive number.';
                   }
                   return null;
-                },*/
+                },
                 onSaved: (value) =>
-                    _availableAttendees = int.tryParse(value ?? '-1') ?? -1,
+                _registrationLimit = int.tryParse(value ?? ''),
                 maxLines: 1,
               ),
               const SizedBox(height: 16),
