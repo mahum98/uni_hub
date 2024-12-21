@@ -265,15 +265,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 !isMe
-                    ? Text(senderName!)
-                    : Text(
-                        text,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: isMe
-                                  ? Theme.of(context).colorScheme.onPrimary
-                                  : Theme.of(context).colorScheme.onSurface,
-                            ),
+                    ? Text(
+                        senderName!,
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).disabledColor),
+                      )
+                    : SizedBox.shrink(),
+                Text(
+                  text,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: isMe
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
+                ),
                 const SizedBox(height: 4),
                 if (timestamp != null)
                   Text(
