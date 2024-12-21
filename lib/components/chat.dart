@@ -4,7 +4,8 @@ import 'package:uni_hub/components/user.dart';
 /// Represents a single chat message
 class Chat {
   final String msgId;
-  final String senderId; // For one-to-one chats; can be null for group chats
+  final String senderId;
+  final String? senderName; // For one-to-one chats; can be null for group chats
   final String text;
   final DateTime timestamp;
   //final bool isRead;
@@ -12,6 +13,7 @@ class Chat {
   Chat({
     required this.msgId,
     required this.senderId,
+    required this.senderName,
     required this.text,
     required this.timestamp,
     //  this.isRead = false,
@@ -21,6 +23,7 @@ class Chat {
   Map<String, dynamic> toFirestore() {
     return {
       'senderId': senderId,
+      'senderName': senderName,
       'text': text,
       'timestamp': Timestamp.fromDate(timestamp),
       //    'isRead': isRead,
@@ -32,6 +35,7 @@ class Chat {
     return Chat(
       msgId: msgId,
       senderId: data['senderId'] ?? '',
+      senderName: data['senderName'] ?? '',
       text: data['text'] ?? '',
       timestamp: (data['timestamp'] as Timestamp).toDate(),
       //    isRead: data['isRead'] ?? false,
@@ -54,6 +58,35 @@ class ChatCollection {
       return docRef.id;
     } catch (e) {
       throw Exception("Failed to create chat room: $e");
+    }
+  }
+
+  /// Create club chat room
+  Future<bool> createClubChat(String clubId, List<String> participants) async {
+    try {
+      final docRef = await chatCollection.doc(clubId);
+      docRef.set({
+        'participants': participants,
+      });
+      return true;
+    } catch (e) {
+      throw Exception("Failed to create chat room: $e");
+    }
+  }
+
+  Future<bool> addMemberToChat(String userId, String clubId) async {
+    try {
+      return true;
+    } catch (e) {
+      throw e;
+    }
+  }
+
+  Future<bool> removeMemberFromChat(String userId, String clubId) async {
+    try {
+      return true;
+    } catch (e) {
+      throw e;
     }
   }
 
@@ -91,6 +124,7 @@ class ChatCollection {
   Future<void> sendMessage({
     required String chatId,
     required String senderId,
+    String? senderName,
     required String text,
   }) async {
     try {
@@ -99,6 +133,7 @@ class ChatCollection {
       final chat = Chat(
         msgId: msgRef.id,
         senderId: senderId,
+        senderName: senderName,
         text: text,
         timestamp: DateTime.now(),
       );

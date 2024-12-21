@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/clubs/club_profile_page.dart';
 import 'dart:io';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -106,7 +108,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
                           TextFormField(
                             controller: nameController,
                             decoration: InputDecoration(
-                              labelText: "Describe purpose of creating a new club",
+                              labelText:
+                                  "Describe purpose of creating a new club",
                               labelStyle: TextStyle(
                                 color: Theme.of(context).primaryColor,
                                 fontSize: 16,
@@ -330,12 +333,16 @@ class _MyClubsPageState extends State<MyClubsPage> {
     );
   }
 
-  void _openGroupDiscussions(BuildContext context, Club club) {
-    Fluttertoast.showToast(
-      msg: 'Navigate to discussions for "${club.clubName}"',
-      toastLength: Toast.LENGTH_SHORT,
+  void _openGroupDiscussions(BuildContext context, Club club) async {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatScreen(
+          chatId: club.clubID,
+          otherUsername: club.clubName,
+        ),
+      ),
     );
-    // Implement navigation to group discussions
   }
 
   @override

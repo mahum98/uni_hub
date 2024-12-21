@@ -91,10 +91,12 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       final text = _messageController.text.trim();
       _messageController.clear();
-
+      final senderName =
+          await StudentUsersCollection().getUsername(currentUserId);
       await chatCollection.sendMessage(
         chatId: widget.chatId,
         senderId: currentUserId,
+        senderName: senderName,
         text: text,
       );
       _sendNotification(text);
@@ -153,13 +155,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     itemBuilder: (context, index) {
                       final message = messages[index];
                       final isMe = message.senderId == currentUserId;
-
                       return _buildMessageBubble(
                         context,
                         message.text,
                         message.timestamp,
                         isMe,
                         message.msgId,
+                        message.senderName,
                       );
                     },
                   );
@@ -218,7 +220,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildMessageBubble(BuildContext context, String text,
-      DateTime? timestamp, bool isMe, String msgId) {
+      DateTime? timestamp, bool isMe, String msgId, String? senderName) {
     Widget msgBubble = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: Align(
@@ -262,14 +264,16 @@ class _ChatScreenState extends State<ChatScreen> {
               crossAxisAlignment:
                   isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                Text(
-                  text,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isMe
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : Theme.of(context).colorScheme.onSurface,
+                !isMe
+                    ? Text(senderName!)
+                    : Text(
+                        text,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: isMe
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : Theme.of(context).colorScheme.onSurface,
+                            ),
                       ),
-                ),
                 const SizedBox(height: 4),
                 if (timestamp != null)
                   Text(

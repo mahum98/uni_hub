@@ -148,6 +148,17 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             });
           }
         });
+      } else if (widget.club.isPublic ?? false) {
+        await ClubsCollection().addUserToClub(
+          userID: currentUserID,
+          clubID: widget.club.clubID,
+          userName: currentUserName,
+          role: 'member',
+        );
+        setState(() {
+          isMember = true;
+          memberCount++;
+        });
       } else {
         await JoinRequest()
             .createJoinRequest(widget.club.clubID, currentUserID)
@@ -159,15 +170,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         setState(() {
           requested = true;
         });
-        /*await ClubsCollection().addUserToClub(
-          userID: currentUserID,
-          clubID: widget.club.clubID,
-          userName: currentUserName,
-          role: 'member',
-        );
-        setState(() {
-          memberCount++;
-        });*/
       }
     } catch (e) {
       _showErrorDialog("Failed to update membership. Please try again.");

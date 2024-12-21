@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/announcement.dart';
+import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -182,13 +183,13 @@ class ClubsCollection {
             .getUsername(requestData['clubCreatorId']),
         role: 'admin',
       );
-
+      ChatCollection().createClubChat(clubID, [requestData['clubCreatorId']]);
       // Update the status of the request to 'approved'
       await FirebaseFirestore.instance
           .collection('clubCreationRequests')
           .doc(requestID)
           .update({'status': 'approved'});
-
+      // delete the request
       print('Club creation request for "${requestData['clubName']}" approved!');
     } catch (e) {
       print('Error approving club creation request: $e');
@@ -239,7 +240,7 @@ class ClubsCollection {
         userName: await StudentUsersCollection().getUsername(clubCreatorId),
         role: 'admin',
       );
-
+      await ChatCollection().createClubChat(clubID, [clubCreatorId]);
       print('Club "$clubName" created successfully!');
     } catch (e) {
       print('Error creating club: $e');
@@ -340,6 +341,9 @@ class ClubsCollection {
         'clubs':
             FieldValue.arrayUnion([clubID]) // Adds clubID to the 'clubs' array
       });
+      // add member to group chat
+      await ChatCollection().addMemberToChat(userID, clubID);
+
       print("User $userID added to club $clubID with role $role.");
     } catch (e) {
       print("Error adding user to club: $e");
@@ -363,15 +367,35 @@ class ClubsCollection {
       await clubRef.update({
         'memberCount': FieldValue.increment(-1),
       });
+      //remove the club from user's joined clubs list
       DocumentReference userRef =
           StudentUsersCollection().usersCollection.doc(userID);
       await userRef.update({
         'clubs': FieldValue.arrayRemove([clubID])
       });
+      // remove the user from club group chat
+      await ChatCollection().removeMemberFromChat(userID, clubID);
+
       print("User $userID removed from club $clubID.");
       return true;
     } catch (e) {
       throw ("Error removing user from club: $e");
+    }
+  }
+
+  /// Fetch all club members' ids
+  Future<List<String>> fetchClubMembersIds(String clubID) async {
+    try {
+      QuerySnapshot membersSnapshot =
+          await clubsCollection.doc(clubID).collection('clubMembers').get();
+      List<String> members = membersSnapshot.docs.map((doc) {
+        return doc.id;
+      }).toList();
+      print("Fetched ${members.length} members from club $clubID.");
+      return members;
+    } catch (e) {
+      print("Error fetching members for club $clubID: $e");
+      return [];
     }
   }
 
@@ -398,16 +422,17 @@ class ClubsCollection {
   Future<void> deleteClub(String clubID) async {
     try {
       // Delete all members of the club
-      CollectionReference membersRef =
+      /*CollectionReference membersRef =
           clubsCollection.doc(clubID).collection('clubMembers');
       QuerySnapshot membersSnapshot = await membersRef.get();
       for (var member in membersSnapshot.docs) {
         await member.reference.delete();
       }
-
+*/
       // Delete the club document
       await clubsCollection.doc(clubID).delete();
-
+      //delete club group chat
+      await ChatCollection().deleteChat(clubID);
       print('Club with ID $clubID deleted successfully.');
     } catch (e) {
       print('Error deleting club: $e');

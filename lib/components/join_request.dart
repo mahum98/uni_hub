@@ -52,9 +52,8 @@ class JoinRequest {
           .get();
 
       for (final doc in querySnapshot.docs) {
-        await doc.reference
-            //   .delete();
-            .update({'status': 'approved'});
+        await doc.reference.delete();
+        // await doc.reference.update({'status': 'approved'});
       }
       String userName = await StudentUsersCollection().getUsername(userID);
       await ClubsCollection().addUserToClub(
@@ -73,10 +72,10 @@ class JoinRequest {
           .where('userId', isEqualTo: userID)
           .get();
       for (final doc in querySnapshot.docs) {
-        await doc.reference.update({
-          'status': 'denied',
-        });
+        //  await doc.reference.update({'status': 'denied'});
+        await doc.reference.delete();
       }
+
       return true;
     } catch (e) {
       throw Exception('Failed to deny request: $e');
