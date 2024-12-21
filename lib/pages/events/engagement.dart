@@ -31,50 +31,104 @@ class Engagement {
   }
 }
 
+
 class EngagementsCollection {
   final CollectionReference eventsCollection = FirebaseFirestore.instance.collection('events');
 
-  /// Add an Engagement to an Event
   Future<void> addEngagement({
     required String eventID,
     required String userID,
-    required String engagementType, // e.g., "like", "comment", etc.
-    required String engagementContent, // For comments or any other content
+    required String engagementType, // e.g., "like", "comment"
   }) async {
     try {
-      // Add a new engagement document with an auto-generated ID
-      DocumentReference engagementRef =
-      eventsCollection.doc(eventID).collection('engagements').doc();
+      Engagement engagement = Engagement(
+        time: Timestamp.now(),
+        type: engagementType,
+        userID: userID,
+      );
 
-      await engagementRef.set({
-        'userID': userID,
-        'engagementType': engagementType,
-        'engagementContent': engagementContent,
-        'engagedAt': FieldValue.serverTimestamp(),
-      });
+      // Add engagement to the 'engagements' subcollection within the event
+      await eventsCollection
+          .doc(eventID)
+          .collection('engagements')
+          .add(engagement.toMap());
 
       print('Engagement added successfully for event $eventID by user $userID.');
     } catch (e) {
       print('Error adding engagement: $e');
     }
   }
+  Future<void> toggleLike({
+  required String eventID,
+  required String userID,
+  }) async {
+  try {
+  // Check if the user has already liked the event
+  QuerySnapshot snapshot = await eventsCollection
+      .doc(eventID)
+      .collection('engagements')
+      .where('type', isEqualTo: 'like')
+      .where('userID', isEqualTo: userID)
+      .get();
 
-  /// Remove an Engagement by its ID
+  if (snapshot.docs.isNotEmpty) {
+  // Unlike: Remove the engagement
+  await snapshot.docs.first.reference.delete();
+  } else {
+  // Like: Add a new engagement
+  Engagement engagement = Engagement(
+  time: Timestamp.now(),
+  type: 'like',
+  userID: userID,
+  );
+
+  await eventsCollection
+      .doc(eventID)
+      .collection('engagements')
+      .add(engagement.toMap());
+  }
+  } catch (e) {
+  print('Error toggling like: $e');
+  }
+  }
+
+  Future<bool> isLikedByUser({
+  required String eventID,
+  required String userID,
+  }) async {
+  try {
+  QuerySnapshot snapshot = await eventsCollection
+      .doc(eventID)
+      .collection('engagements')
+      .where('type', isEqualTo: 'like')
+      .where('userID', isEqualTo: userID)
+      .get();
+
+  return snapshot.docs.isNotEmpty;
+  } catch (e) {
+  print('Error checking like status: $e');
+  return false;
+  }
+  }
+
+
   Future<void> removeEngagement({
     required String eventID,
     required String engagementID,
   }) async {
     try {
-      DocumentReference engagementRef =
-      eventsCollection.doc(eventID).collection('engagements').doc(engagementID);
+      await eventsCollection
+          .doc(eventID)
+          .collection('engagements')
+          .doc(engagementID)
+          .delete();
 
-      await engagementRef.delete();
-
-      print('Engagement $engagementID removed successfully from event $eventID.');
+      print('Engagement $engagementID removed successfully.');
     } catch (e) {
       print('Error removing engagement: $e');
     }
   }
+
 
   /// Search Engagements by User ID
   Future<List<Map<String, dynamic>>> searchEngagementsByUser({
@@ -100,24 +154,20 @@ class EngagementsCollection {
     return engagements;
   }
 
-  /// Fetch All Engagements for an Event
-  Future<List<Map<String, dynamic>>> getAllEngagements(String eventID) async {
-    List<Map<String, dynamic>> engagements = [];
+  Future<List<Engagement>> getEngagements(String eventID) async {
     try {
       QuerySnapshot snapshot = await eventsCollection
           .doc(eventID)
           .collection('engagements')
           .get();
 
-      for (var doc in snapshot.docs) {
-        engagements.add(doc.data() as Map<String, dynamic>);
-      }
-
-      print('Fetched ${engagements.length} engagements for event $eventID.');
+      return snapshot.docs
+          .map((doc) => Engagement.fromFirestore(doc))
+          .toList();
     } catch (e) {
       print('Error fetching engagements: $e');
+      return [];
     }
-    return engagements;
   }
 
   /// Count Engagements by Type
@@ -129,59 +179,14 @@ class EngagementsCollection {
       QuerySnapshot snapshot = await eventsCollection
           .doc(eventID)
           .collection('engagements')
-          .where('engagementType', isEqualTo: engagementType)
+          .where('type', isEqualTo: engagementType)
           .get();
 
-      int count = snapshot.size;
-      print('Counted $count engagements of type $engagementType for event $eventID.');
-      return count;
+      return snapshot.size;
     } catch (e) {
       print('Error counting engagements: $e');
       return 0;
     }
   }
-}
-void main() async {
-  EngagementsCollection engagements = EngagementsCollection();
 
-  // Add an engagement to an event
-  await engagements.addEngagement(
-    eventID: 'event123',
-    userID: 'user456',
-    engagementType: 'like',
-    engagementContent: '', // Empty for likes
-  );
-
-  // Add a comment to an event
-  await engagements.addEngagement(
-    eventID: 'event123',
-    userID: 'user456',
-    engagementType: 'comment',
-    engagementContent: 'Great event!',
-  );
-
-  // Remove an engagement
-  await engagements.removeEngagement(
-    eventID: 'event123',
-    engagementID: 'engagement789',
-  );
-
-  // Search engagements by user
-  List<Map<String, dynamic>> userEngagements = await engagements.searchEngagementsByUser(
-    eventID: 'event123',
-    userID: 'user456',
-  );
-
-  print('User Engagements: $userEngagements');
-
-  // Get all engagements for an event
-  List<Map<String, dynamic>> allEngagements = await engagements.getAllEngagements('event123');
-  print('All Engagements: $allEngagements');
-
-  // Count likes for an event
-  int likeCount = await engagements.countEngagementsByType(
-    eventID: 'event123',
-    engagementType: 'like',
-  );
-  print('Total Likes: $likeCount');
 }

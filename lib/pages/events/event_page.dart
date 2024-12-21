@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
 class EventPage extends StatefulWidget {
   final Event event;
@@ -126,7 +127,11 @@ class _EventPageState extends State<EventPage> {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 26),
+
+                      // Registered Users Section
                       _buildRegisteredUsersSection(),
+
+                      // Event Details Card
                       Card(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -137,31 +142,48 @@ class _EventPageState extends State<EventPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _detailRow(Icons.calendar_today, "Date", formattedDate),
+                              _detailRow(
+                                  Icons.calendar_today, "Date", formattedDate),
                               Divider(
                                 height: 32,
-                                color: Theme.of(context).colorScheme.surface,
+                                color: Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .surface,
                               ),
-                              _detailRow(Icons.access_time, "Time", formattedTime),
+                              _detailRow(
+                                  Icons.access_time, "Time", formattedTime),
                               Divider(
                                 height: 32,
-                                color: Theme.of(context).colorScheme.surface,
+                                color: Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .surface,
                               ),
-                              _detailRow(Icons.category, "Type", widget.event.eventType),
+                              _detailRow(Icons.category, "Type",
+                                  widget.event.eventType),
                               Divider(
                                 height: 32,
-                                color: Theme.of(context).colorScheme.surface,
+                                color: Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .surface,
                               ),
-                              _detailRow(Icons.location_on, "Location", widget.event.location),
+                              _detailRow(Icons.location_on, "Location",
+                                  widget.event.location),
                               Divider(
                                 height: 32,
-                                color: Theme.of(context).colorScheme.surface,
+                                color: Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .surface,
                               ),
                               _detailRow(
                                 Icons.groups,
                                 "Registrations",
                                 widget.event.registrationLimit != null
-                                    ? "$registeredUsersCount / ${widget.event.registrationLimit}"
+                                    ? "$registeredUsersCount / ${widget.event
+                                    .registrationLimit}"
                                     : "$registeredUsersCount (No Limit)",
                               ),
                             ],
@@ -169,6 +191,83 @@ class _EventPageState extends State<EventPage> {
                         ),
                       ),
                       const SizedBox(height: 10),
+
+                      // Like and Share Options
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          // Like Button with Engagement Handling
+                          FutureBuilder<bool>(
+                            future: EngagementsCollection().isLikedByUser(
+                              eventID: widget.event.eventID,
+                              userID: userId,
+                            ),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return Icon(
+                                    Icons.favorite_border, color: Colors.grey);
+                              }
+
+                              bool isLiked = snapshot.data ?? false;
+
+                              return Row(
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      isLiked ? Icons.favorite : Icons
+                                          .favorite_border,
+                                      color: isLiked ? Colors.pink : Colors
+                                          .grey,
+                                    ),
+                                    onPressed: () async {
+                                      await EngagementsCollection().toggleLike(
+                                        eventID: widget.event.eventID,
+                                        userID: userId,
+                                      );
+                                      setState(() {}); // Rebuild UI to reflect changes
+                                    },
+                                  ),
+                                  FutureBuilder<int>(
+                                    future: EngagementsCollection()
+                                        .countEngagementsByType(
+                                      eventID: widget.event.eventID,
+                                      engagementType: 'like',
+                                    ),
+                                    builder: (context, snapshot) {
+                                      if (snapshot.connectionState ==
+                                          ConnectionState.waiting) {
+                                        return Text("...");
+                                      }
+                                      int likesCount = snapshot.data ?? 0;
+                                      return Text("$likesCount");
+                                    },
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+
+                          // Share Button
+                          IconButton(
+                            icon: Icon(Icons.share,
+                                color: Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .primary),
+                            onPressed: () {
+                              // // Implement share functionality here
+                              // final String shareMessage =
+                              //     "Check out this event: ${widget.event
+                              //     .eventName} happening at ${widget.event
+                              //     .location} on $formattedDate. Join now!";
+                              // Share.share(shareMessage);
+                            },
+                          ),
+                        ],
+                      ),
+
+                      // Registration Button
                       ElevatedButton(
                         onPressed: isButtonDisabled
                             ? null

@@ -3,6 +3,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/home/calendar_page.dart';
 import 'package:uni_hub/pages/home/profile_page.dart';
@@ -18,7 +19,7 @@ class FeedPage extends StatefulWidget {
 }
 
 class _FeedPageState extends State<FeedPage> {
-  String? userId;
+  late String userId;
   List<Event> events = [];
   bool isLoading = true;
   String sortOrder = "Latest First"; // Default sorting order
@@ -219,7 +220,7 @@ class _FeedPageState extends State<FeedPage> {
       eventTimeDisplay = "All Day";
     } else if (event.startTime != null && event.endTime != null) {
       eventTimeDisplay =
-          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+      "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
           "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
     } else {
       eventTimeDisplay = "No Time Provided";
@@ -240,17 +241,14 @@ class _FeedPageState extends State<FeedPage> {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-
           padding: const EdgeInsets.all(16.0),
           child: Column(
-
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Event Name
               Text(
                 event.eventName,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
@@ -322,12 +320,56 @@ class _FeedPageState extends State<FeedPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.favorite_border, color: Colors.pink),
-                    onPressed: () {
-                      _showErrorToast("Liked event: ${event.eventName}");
+                  // Like Button with Engagement Handling
+                  // Like Button with Engagement Handling
+                  FutureBuilder<bool>(
+                    future: EngagementsCollection().isLikedByUser(
+                      eventID: event.eventID,
+                      userID: userId,
+                    ),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Icon(Icons.favorite_border, color: Colors.grey);
+                      }
+
+                      bool isLiked = snapshot.data ?? false;
+
+                      return Row(
+                        children: [
+                          IconButton(
+                            icon: Icon(
+                              isLiked ? Icons.favorite : Icons.favorite_border,
+                              color: isLiked ? Colors.pink : Colors.grey,
+                            ),
+                            onPressed: () async {
+                              await EngagementsCollection().toggleLike(
+                                eventID: event.eventID,
+                                userID: userId,
+                              );
+
+                              setState(() {}); // Rebuild to update UI
+                            },
+                          ),
+                          FutureBuilder<int>(
+                            future: EngagementsCollection().countEngagementsByType(
+                              eventID: event.eventID,
+                              engagementType: 'like',
+                            ),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState == ConnectionState.waiting) {
+                                return Text(".");
+                              }
+
+                              int likesCount = snapshot.data ?? 0;
+                              return Text("$likesCount");
+                            },
+                          ),
+                        ],
+                      );
                     },
                   ),
+
+                  // Share Button
                   IconButton(
                     icon: Icon(Icons.share,
                         color: Theme.of(context).colorScheme.primary),
@@ -343,8 +385,7 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
-
-  // Route builder for smooth slide-up transition
+// Route builder for smooth slide-up transition
   Route _createSearchRoute() {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) =>
