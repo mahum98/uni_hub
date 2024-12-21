@@ -112,6 +112,7 @@ class ClubsCollection {
   Future<void> createNewClubRequest({
     required String clubCreatorId,
     required String clubName,
+    required String purpose,
     required String clubDescription,
     required String? clubImageUrl,
     required bool isPublic,
@@ -123,6 +124,7 @@ class ClubsCollection {
       final requestData = {
         'clubCreatorId': clubCreatorId,
         'clubName': clubName,
+        'clubPurpose': purpose,
         'clubDescription': clubDescription,
         'clubImageUrl': clubImageUrl ?? "",
         'isPublic': isPublic,

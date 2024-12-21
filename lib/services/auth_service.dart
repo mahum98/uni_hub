@@ -91,6 +91,7 @@ class AuthService {
         fontSize: 14.0,
       );
       return;
+
     }
     try {
       // Firebase Authentication login

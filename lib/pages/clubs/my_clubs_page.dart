@@ -23,6 +23,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
   void _showCreateClubDialog(BuildContext context) {
     final _formKey = GlobalKey<FormState>();
     final nameController = TextEditingController();
+    final purposeController = TextEditingController();
     final descriptionController = TextEditingController();
     bool isCreating = false;
     File? selectedFile;
@@ -96,6 +97,29 @@ class _MyClubsPageState extends State<MyClubsPage> {
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
                                 return "Club Name is required";
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          //club purpose
+                          TextFormField(
+                            controller: nameController,
+                            decoration: InputDecoration(
+                              labelText: "Describe purpose of creating a new club",
+                              labelStyle: TextStyle(
+                                color: Theme.of(context).primaryColor,
+                                fontSize: 16,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            maxLines: 2,
+                            maxLength: 100,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return "Club Purpose is required";
                               }
                               return null;
                             },
@@ -229,6 +253,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                             }
 
                             final clubName = nameController.text.trim();
+                            final purpose = purposeController.text.trim();
                             final clubDescription =
                                 descriptionController.text.trim();
 
@@ -244,6 +269,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               await clubs.createNewClubRequest(
                                 clubCreatorId: currentUserId!,
                                 clubName: clubName,
+                                purpose: purpose,
                                 clubDescription: clubDescription,
                                 clubImageUrl: fileUrl,
                                 isPublic: isPublic,

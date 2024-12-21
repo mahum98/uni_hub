@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/authentication/admin_login.dart';
 import 'package:uni_hub/authentication/fields.dart';
 import 'package:uni_hub/authentication/signup_page.dart';
@@ -17,13 +18,31 @@ class _LoginPageState extends State<LoginPage> {
   final String circle = "assets/circle.png";
   final String bottomImage = "assets/cloud.png";
 
-  void _login() async {
-    await _authService.login(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-      context: context,
-    );
+  bool isUniEmail(String email) {
+    return email.endsWith('@uni.com');
   }
+  void _login() async {
+    if (!isUniEmail(_emailController.text.trim())) {
+      Fluttertoast.showToast(
+          msg: 'Please use a "@uni.com" email to log in.', toastLength: Toast.LENGTH_LONG);
+
+      return;
+    }
+    try {
+      await _authService.login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+        context: context,
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Login failed: $e'),
+        ),
+      );
+    }
+  }
+
 
 @override
   Widget build(BuildContext context) {
