@@ -77,10 +77,15 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       final userRole = await ClubsCollection()
           .getUserRoleInClub(widget.club.clubID, currentUserID);
       final clubData = await ClubsCollection().getClubData(widget.club.clubID);
+      final requests = await FirebaseFirestore.instance
+          .collection('joinRequests')
+          .where('userId', isEqualTo: currentUserID)
+          .where('clubId', isEqualTo: widget.club.clubID)
+          .get();
       _loadClubEvents();
       setState(() {
         currentUserName = username;
-        requested = userRole == 'pending';
+        requested = requests.docs.isNotEmpty;
         isMember = userRole == 'member';
         isAdmin = userRole == 'admin';
         memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
@@ -676,136 +681,5 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Future<List<Map<String, dynamic>>>? _loadAnnouncements() {
     return ClubsCollection().getAnnouncements(widget.club.clubID);
-  }
-
-  void _createAnnouncementDialog(BuildContext context, String clubID) {
-    final TextEditingController _titleController = TextEditingController();
-    final TextEditingController _contentController = TextEditingController();
-    String _selectedDuration = "1 day"; // Default selected duration
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Create Announcement"),
-          content: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setState) {
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: _titleController,
-                      decoration: const InputDecoration(
-                        labelText: "Title",
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _contentController,
-                      decoration: const InputDecoration(
-                        labelText: "Content",
-                        border: OutlineInputBorder(),
-                      ),
-                      maxLines: 5,
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      "Choose Duration:",
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    Column(
-                      children: [
-                        RadioListTile<String>(
-                          title: const Text("1 day"),
-                          value: "1",
-                          groupValue: _selectedDuration,
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedDuration = value!;
-                            });
-                          },
-                        ),
-                        RadioListTile<String>(
-                          title: const Text("7 Days"),
-                          value: "7",
-                          groupValue: _selectedDuration,
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedDuration = value!;
-                            });
-                          },
-                        ),
-                        RadioListTile<String>(
-                          title: const Text("30 Days"),
-                          value: "30",
-                          groupValue: _selectedDuration,
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedDuration = value!;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context); // Close the dialog
-              },
-              child: const Text("Cancel"),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final String title = _titleController.text.trim();
-                final String content = _contentController.text.trim();
-                final Timestamp timestamp = Timestamp.now();
-                final int duration = int.parse(_selectedDuration);
-                if (title.isEmpty || content.isEmpty) {
-                  Fluttertoast.showToast(msg: "Please fill in all fields");
-                  return;
-                }
-
-                try {
-                  final annRef = ClubsCollection()
-                      .clubsCollection
-                      .doc(clubID)
-                      .collection('announcements')
-                      .doc(title);
-                  await annRef.set({
-                    'content': content,
-                    'timestamp': timestamp,
-                    'duration': duration,
-                  });
-
-                  print(
-                      "Announcement Created: Title: $title, Content: $content");
-
-                  // Clear the text fields
-                  _titleController.clear();
-                  _contentController.clear();
-
-                  // Close the dialog
-                  Navigator.pop(context);
-
-                  // Show a success message
-                  Fluttertoast.showToast(
-                      msg: "Announcement created successfully");
-                } catch (error) {
-                  Fluttertoast.showToast(msg: "Error: $error");
-                }
-              },
-              child: const Text("Create"),
-            ),
-          ],
-        );
-      },
-    );
   }
 }

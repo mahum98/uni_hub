@@ -310,6 +310,7 @@ class StudentUsersCollection {
         "profilePicture": profilePicture,
         "userRole": userRole,
         "friendCount": friendCount,
+        "clubs": [],
         "department": department,
         "about": about,
         "interests": interests,

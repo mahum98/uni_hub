@@ -30,6 +30,33 @@ class _MyClubsPageState extends State<MyClubsPage> {
     bool isCreating = false;
     File? selectedFile;
     bool isPublic = false;
+    bool _isNameValid = true;
+    String? _errorMessage;
+
+    Future<void> _validateClubName(String value) async {
+      if (value.trim().isEmpty) {
+        setState(() {
+          _isNameValid = false;
+          _errorMessage = "Club Name is required";
+        });
+        return;
+      }
+      final doc = await ClubsCollection()
+          .clubsCollection
+          .where('clubName', isEqualTo: value.trim())
+          .get();
+
+      setState(() {
+        if (doc.docs.isNotEmpty) {
+          _isNameValid = false;
+          _errorMessage = "Club name already exists";
+        } else {
+          _isNameValid = true;
+          _errorMessage = null;
+        }
+      });
+    }
+
     if (currentUserId == null) {
       Fluttertoast.showToast(
         msg: 'You must be logged in to create a club!',
@@ -44,7 +71,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
         allowedExtensions: ['jpg', 'jpeg', 'png', 'mp4'],
         type: FileType.custom,
       );
-
       if (result != null && result.files.single.path != null) {
         selectedFile = File(result.files.single.path!);
       }
@@ -57,7 +83,6 @@ class _MyClubsPageState extends State<MyClubsPage> {
         return StatefulBuilder(
           builder: (context, setState) {
             final screenWidth = MediaQuery.of(context).size.width;
-
             return AbsorbPointer(
               absorbing: isCreating,
               child: AlertDialog(
@@ -96,6 +121,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
+                            onChanged: (value) async =>
+                                await _validateClubName(value),
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
                                 return "Club Name is required";
@@ -106,9 +133,10 @@ class _MyClubsPageState extends State<MyClubsPage> {
                           const SizedBox(height: 20),
                           //club purpose
                           TextFormField(
-                            controller: nameController,
+                            controller: purposeController,
                             decoration: InputDecoration(
-                              labelText:
+                              labelText: "Purpose",
+                              hintText:
                                   "Describe purpose of creating a new club",
                               labelStyle: TextStyle(
                                 color: Theme.of(context).primaryColor,
@@ -255,6 +283,13 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               return;
                             }
 
+                            if (!_isNameValid) {
+                              Fluttertoast.showToast(
+                                msg: 'Club name already exists!',
+                                toastLength: Toast.LENGTH_SHORT,
+                              );
+                              return;
+                            }
                             final clubName = nameController.text.trim();
                             final purpose = purposeController.text.trim();
                             final clubDescription =
@@ -279,7 +314,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               );
 
                               Fluttertoast.showToast(
-                                msg: 'Club "$clubName" created successfully!',
+                                msg:
+                                    'Club "$clubName" creation request sent for approval!',
                                 toastLength: Toast.LENGTH_SHORT,
                               );
                               Navigator.of(context).pop();
