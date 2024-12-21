@@ -109,6 +109,7 @@ class ClubsCollection {
       return "Unknown Club";
     }
   }
+
   Future<void> createNewClubRequest({
     required String clubCreatorId,
     required String clubName,
@@ -118,7 +119,8 @@ class ClubsCollection {
     required bool isPublic,
   }) async {
     try {
-      final requestRef = FirebaseFirestore.instance.collection('clubCreationRequests').doc();
+      final requestRef =
+          FirebaseFirestore.instance.collection('clubCreationRequests').doc();
       final requestID = requestRef.id;
 
       final requestData = {
@@ -138,6 +140,7 @@ class ClubsCollection {
       print('Error submitting club creation request: $e');
     }
   }
+
   Future<void> approveClubCreationRequest(String requestID) async {
     try {
       // Fetch the request data
@@ -151,7 +154,8 @@ class ClubsCollection {
         return;
       }
 
-      Map<String, dynamic> requestData = requestDoc.data() as Map<String, dynamic>;
+      Map<String, dynamic> requestData =
+          requestDoc.data() as Map<String, dynamic>;
 
       // Create the new club from the request data
       final clubRef = FirebaseFirestore.instance.collection('clubs').doc();
@@ -174,7 +178,8 @@ class ClubsCollection {
       await addUserToClub(
         userID: requestData['clubCreatorId'],
         clubID: clubID,
-        userName: await StudentUsersCollection().getUsername(requestData['clubCreatorId']),
+        userName: await StudentUsersCollection()
+            .getUsername(requestData['clubCreatorId']),
         role: 'admin',
       );
 
@@ -342,7 +347,7 @@ class ClubsCollection {
   }
 
   /// Remove a user from a club
-  Future<void> removeUserFromClub({
+  Future<bool> removeUserFromClub({
     required String userID,
     required String clubID,
   }) async {
@@ -364,8 +369,9 @@ class ClubsCollection {
         'clubs': FieldValue.arrayRemove([clubID])
       });
       print("User $userID removed from club $clubID.");
+      return true;
     } catch (e) {
-      print("Error removing user from club: $e");
+      throw ("Error removing user from club: $e");
     }
   }
 

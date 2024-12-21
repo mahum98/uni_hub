@@ -240,10 +240,8 @@ class _FeedPageState extends State<FeedPage> {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-
           padding: const EdgeInsets.all(16.0),
           child: Column(
-
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Event Name

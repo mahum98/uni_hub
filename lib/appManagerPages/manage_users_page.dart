@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/appManagerPages/user_view_page.dart';
 import 'package:uni_hub/components/user.dart';
 
@@ -44,14 +45,10 @@ class ManageUsersPageState extends State<ManageUsersPage> {
       setState(() {
         _users.removeWhere((user) => user.userID == userID);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("User deleted successfully!")),
-      );
+      Fluttertoast.showToast(msg: "User deleted successfully!");
     } catch (e) {
       print("Error deleting user: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to delete user.")),
-      );
+      Fluttertoast.showToast(msg: "Failed to delete user.");
     }
   }
 
@@ -89,44 +86,44 @@ class ManageUsersPageState extends State<ManageUsersPage> {
       body: _isLoading
           ? Center(child: CircularProgressIndicator())
           : ListView.builder(
-        itemCount: _users.length,
-        itemBuilder: (context, index) {
-          final user = _users[index];
-          return ListTile(
-            leading: CircleAvatar(
-              backgroundImage: NetworkImage(user.profilePicture),
-              onBackgroundImageError: (_, __) => const Icon(Icons.person),
-            ),
-            title: Text(user.username),
-            subtitle: Text(user.email),
-            trailing: PopupMenuButton<String>(
-              onSelected: (value) async {
-                if (value == 'view') {
-                  await _viewUser(user.userID);
-                } else if (value == 'delete') {
-                  await _deleteUser(user.userID);
-                } else if (value == 'suspend') {
-                  await _suspendUser(user.userID);
-                }
+              itemCount: _users.length,
+              itemBuilder: (context, index) {
+                final user = _users[index];
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage: NetworkImage(user.profilePicture),
+                    onBackgroundImageError: (_, __) => const Icon(Icons.person),
+                  ),
+                  title: Text(user.username),
+                  subtitle: Text(user.email),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (value) async {
+                      if (value == 'view') {
+                        await _viewUser(user.userID);
+                      } else if (value == 'delete') {
+                        await _deleteUser(user.userID);
+                      } else if (value == 'suspend') {
+                        await _suspendUser(user.userID);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'view',
+                        child: Text('View Details'),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete'),
+                      ),
+                      PopupMenuItem(
+                        value: 'suspend',
+                        child: Text('Suspend'),
+                      ),
+                    ],
+                  ),
+                );
               },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'view',
-                  child: Text('View Details'),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text('Delete'),
-                ),
-                PopupMenuItem(
-                  value: 'suspend',
-                  child: Text('Suspend'),
-                ),
-              ],
             ),
-          );
-        },
-      ),
     );
   }
 }
