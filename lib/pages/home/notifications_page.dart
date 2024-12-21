@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
@@ -17,9 +18,7 @@ class NotificationsPage extends StatelessWidget {
           notificationId, {'isRead': true});
     } catch (e) {
       debugPrint('Error marking notification as read: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to mark notification as read.')),
-      );
+      Fluttertoast.showToast(msg: 'Failed to mark notification as read.');
     }
   }
 
@@ -28,14 +27,10 @@ class NotificationsPage extends StatelessWidget {
       BuildContext context, String notificationId) async {
     try {
       await NotificationModel.deleteNotification(notificationId);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notification deleted.')),
-      );
+      Fluttertoast.showToast(msg: 'Notification deleted.');
     } catch (e) {
       debugPrint('Error deleting notification: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to delete notification.')),
-      );
+      Fluttertoast.showToast(msg: 'Failed to delete notification.');
     }
   }
 
@@ -96,9 +91,7 @@ class NotificationsPage extends StatelessWidget {
                         if (!userDoc.exists) {
                           debugPrint(
                               'User not found for ID: ${notification.senderId}');
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('User not found.')),
-                          );
+                          Fluttertoast.showToast(msg: 'User not found.');
                           return;
                         }
 
@@ -113,10 +106,8 @@ class NotificationsPage extends StatelessWidget {
                         );
                       } catch (e) {
                         debugPrint('Error navigating to profile: $e');
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Failed to load user profile.')),
-                        );
+                        Fluttertoast.showToast(
+                            msg: 'Failed to load user profile.');
                       }
                       break;
                     case 'text_message':
@@ -130,9 +121,7 @@ class NotificationsPage extends StatelessWidget {
                         if (chat.docs.isEmpty) {
                           debugPrint(
                               'Chat not found for userID: ${notification.senderId}');
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('User not found.')),
-                          );
+                          Fluttertoast.showToast(msg: 'User not found.');
                           return;
                         }
                         final otherUserName = await StudentUsersCollection()
@@ -150,9 +139,7 @@ class NotificationsPage extends StatelessWidget {
                             notification.notificationID);
                       } catch (e) {
                         debugPrint('Error navigating to chat: $e');
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Failed to load chat.')),
-                        );
+                        Fluttertoast.showToast(msg: 'Failed to load chat.');
                       }
                     default:
                       debugPrint(

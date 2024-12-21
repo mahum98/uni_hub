@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/home/profile_page.dart';
@@ -98,7 +99,7 @@ class MembersListPage extends StatelessWidget {
   void navigateToProfile(BuildContext context, String userID) async {
     final s = await StudentUsersCollection().fetchUser(userID);
     s == null
-        ? SnackBar(content: Text('user not found'))
+        ? Fluttertoast.showToast(msg: 'user not found')
         : Navigator.push(
             context,
             MaterialPageRoute(

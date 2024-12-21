@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
 
 class ManageRequestsPage extends StatefulWidget {
@@ -29,13 +30,9 @@ class ManageRequestsPageState extends State<ManageRequestsPage> {
     try {
       final clubsCollection = ClubsCollection();
       await clubsCollection.approveClubCreationRequest(requestID);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Request approved successfully.")),
-      );
+      Fluttertoast.showToast(msg: "Request approved successfully.");
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error approving request: $e")),
-      );
+      Fluttertoast.showToast(msg: "Error approving request: $e");
     }
   }
 
@@ -43,13 +40,9 @@ class ManageRequestsPageState extends State<ManageRequestsPage> {
     try {
       final clubsCollection = ClubsCollection();
       await clubsCollection.rejectClubCreationRequest(requestID);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Request rejected successfully.")),
-      );
+      Fluttertoast.showToast(msg: "Request rejected successfully.");
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error rejecting request: $e")),
-      );
+      Fluttertoast.showToast(msg: "Error rejecting request: $e");
     }
   }
 

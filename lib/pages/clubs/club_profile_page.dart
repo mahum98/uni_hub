@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -29,6 +31,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   late String currentUserName;
   late int memberCount = widget.club.memberCount;
   String currentUserID = FirebaseAuth.instance.currentUser!.uid;
+  bool requested = false;
   bool isMember = false;
   bool isAdmin = false;
   bool isMembershipLoading = false;
@@ -77,6 +80,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       _loadClubEvents();
       setState(() {
         currentUserName = username;
+        requested = userRole == 'pending';
         isMember = userRole == 'member';
         isAdmin = userRole == 'admin';
         memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
@@ -101,15 +105,61 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
     try {
       if (isMember) {
-        await ClubsCollection().removeUserFromClub(
-          userID: currentUserID,
-          clubID: widget.club.clubID,
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('Confirm'),
+            content: Text('Are you sure you want to leave the club?'),
+            actions: [
+              ElevatedButton(
+                  onPressed: () => Navigator.pop(context), child: Text('No')),
+              OutlinedButton(
+                  onPressed: () async {
+                    await ClubsCollection()
+                        .removeUserFromClub(
+                          userID: currentUserID,
+                          clubID: widget.club.clubID,
+                        )
+                        .then((value) => {
+                              if (value == true)
+                                (Fluttertoast.showToast(
+                                    msg: 'you have left the club'))
+                            });
+                    setState(() {
+                      memberCount--;
+                      isMember = false;
+                    });
+                  },
+                  child: Text('Yes'))
+            ],
+          ),
         );
-        setState(() {
-          memberCount--;
+      } else if (requested) {
+        await JoinRequest()
+            .undoRequest(
+          widget.club.clubID,
+          currentUserID,
+        )
+            .then((value) {
+          if (value == true) {
+            Fluttertoast.showToast(msg: 'join request cancelled');
+            setState(() {
+              requested = false;
+            });
+          }
         });
       } else {
-        await ClubsCollection().addUserToClub(
+        await JoinRequest()
+            .createJoinRequest(widget.club.clubID, currentUserID)
+            .then((value) => {
+                  if (value == true)
+                    (Fluttertoast.showToast(
+                        msg: 'join request sent! awaiting approval'))
+                });
+        setState(() {
+          requested = true;
+        });
+        /*await ClubsCollection().addUserToClub(
           userID: currentUserID,
           clubID: widget.club.clubID,
           userName: currentUserName,
@@ -117,13 +167,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         );
         setState(() {
           memberCount++;
-        });
+        });*/
       }
-      setState(() {
-        isMember = !isMember;
-      });
     } catch (e) {
       _showErrorDialog("Failed to update membership. Please try again.");
+      print(e);
     } finally {
       setState(() {
         isMembershipLoading = false;
@@ -521,9 +569,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   strokeWidth: 2,
                 ),
               )
-            : Icon(isMember ? Icons.person_remove : Icons.person_add),
+            : Icon(Icons.person_remove),
         label: Text(
-          isMember ? "Leave Club" : "Join Club",
+          "Leave Club",
           style: const TextStyle(fontSize: 18),
         ),
       ),
@@ -543,9 +591,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   strokeWidth: 2,
                 ),
               )
-            : const Icon(Icons.person_add),
-        label: const Text(
-          "Join Club",
+            : Icon(!requested ? Icons.person_add : Icons.person_remove),
+        label: Text(
+          !requested ? "Join Club" : "Undo Request",
           style: const TextStyle(fontSize: 18),
         ),
       ),
@@ -718,9 +766,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 final Timestamp timestamp = Timestamp.now();
                 final int duration = int.parse(_selectedDuration);
                 if (title.isEmpty || content.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Please fill in all fields")),
-                  );
+                  Fluttertoast.showToast(msg: "Please fill in all fields");
                   return;
                 }
 
@@ -747,14 +793,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                   Navigator.pop(context);
 
                   // Show a success message
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text("Announcement created successfully")),
-                  );
+                  Fluttertoast.showToast(
+                      msg: "Announcement created successfully");
                 } catch (error) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Error: $error")),
-                  );
+                  Fluttertoast.showToast(msg: "Error: $error");
                 }
               },
               child: const Text("Create"),

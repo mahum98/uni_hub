@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/user.dart';
 
 class JoinRequest {
@@ -42,7 +43,7 @@ class JoinRequest {
     }
   }
 
-  Future<void> approveRequest(String clubID, String userID) async {
+  Future<bool> approveRequest(String clubID, String userID) async {
     try {
       final querySnapshot = await _firestore
           .collection(collectionName)
@@ -51,34 +52,52 @@ class JoinRequest {
           .get();
 
       for (final doc in querySnapshot.docs) {
-        await doc.reference.update({
-          'status': 'approved',
-        });
+        await doc.reference
+            //   .delete();
+            .update({'status': 'approved'});
       }
+      String userName = await StudentUsersCollection().getUsername(userID);
+      await ClubsCollection().addUserToClub(
+          userID: userID, clubID: clubID, userName: userName, role: 'member');
+      return true;
     } catch (e) {
       throw Exception('Failed to approve request: $e');
     }
   }
 
-  Future<void> denyRequest(String clubID, String userID) async {
+  Future<bool> denyRequest(String clubID, String userID) async {
     try {
       final querySnapshot = await _firestore
           .collection(collectionName)
           .where('clubId', isEqualTo: clubID)
           .where('userId', isEqualTo: userID)
           .get();
-
       for (final doc in querySnapshot.docs) {
         await doc.reference.update({
           'status': 'denied',
         });
       }
+      return true;
     } catch (e) {
       throw Exception('Failed to deny request: $e');
     }
   }
 
-  Future<void> createJoinRequest(String clubID, String userID) async {
+  Future<bool> undoRequest(String clubID, String userID) async {
+    try {
+      final docRef = await _firestore
+          .collection(collectionName)
+          .where('clubId', isEqualTo: clubID)
+          .where('userId', isEqualTo: userID)
+          .get();
+      _firestore.collection(collectionName).doc(docRef.docs.first.id).delete();
+      return true;
+    } catch (e) {
+      throw Exception('Failed to undo request $e');
+    }
+  }
+
+  Future<bool> createJoinRequest(String clubID, String userID) async {
     try {
       await _firestore.collection(collectionName).add({
         'clubId': clubID,
@@ -86,6 +105,7 @@ class JoinRequest {
         'status': 'pending',
         'timestamp': FieldValue.serverTimestamp(),
       });
+      return true;
     } catch (e) {
       throw Exception('Failed to create join request: $e');
     }

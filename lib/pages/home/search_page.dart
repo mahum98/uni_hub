@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/home/profile_page.dart';
 import 'package:uni_hub/pages/clubs/club_profile_page.dart';
@@ -308,11 +309,8 @@ class _SearchPageState extends State<SearchPage> {
                               }
                             } else {
                               // Show error if no userId is available
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('User ID is not available'),
-                                ),
-                              );
+                              Fluttertoast.showToast(
+                                  msg: 'User ID is not available');
                             }
                           },
                         );
@@ -355,11 +353,8 @@ class _SearchPageState extends State<SearchPage> {
                                   );
                                 } else {
                                   // Show error if no clubID is available
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Club ID is not available'),
-                                    ),
-                                  );
+                                  Fluttertoast.showToast(
+                                      msg: 'Club ID is not available');
                                 }
                               }
                             });

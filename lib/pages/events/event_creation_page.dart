@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
@@ -93,7 +94,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
   void _addRegistrationQuestion() {
     if (_registrationFormQuestions.length >= 4) {
-      _showSnackbar('You can add a maximum of 4 questions.');
+      Fluttertoast.showToast(msg: 'You can add a maximum of 4 questions.');
       return;
     }
     setState(() {
@@ -112,7 +113,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
         _registrationFormQuestions.removeAt(index);
       }
     });
-    _showSnackbar('question deleted.');
+    Fluttertoast.showToast(msg: 'question deleted.');
   }
 
   void _updateRegistrationQuestion(int index, String field, dynamic value) {
@@ -131,13 +132,13 @@ class _EventCreationPageState extends State<EventCreationPage> {
     // Time validation
     if (!_isAllDay) {
       if (_startTime == null || _endTime == null) {
-        _showSnackbar('Please select both start and end times.');
+        Fluttertoast.showToast(msg: 'Please select both start and end times.');
         return;
       }
       if (_endTime!.hour < _startTime!.hour ||
           (_endTime!.hour == _startTime!.hour &&
               _endTime!.minute <= _startTime!.minute)) {
-        _showSnackbar('End time must be after start time.');
+        Fluttertoast.showToast(msg: 'End time must be after start time.');
         return;
       }
     }
@@ -179,16 +180,12 @@ class _EventCreationPageState extends State<EventCreationPage> {
           .collection('events')
           .doc(eventID)
           .set(event.toMap());
-      _showSnackbar('Event "${event.eventName}" created successfully!');
+      Fluttertoast.showToast(
+          msg: 'Event "${event.eventName}" created successfully!');
       Navigator.pop(context, true); // Navigate back with success status
     } catch (e) {
-      _showSnackbar('Failed to create event: ${e.toString()}');
+      Fluttertoast.showToast(msg: 'Failed to create event: ${e.toString()}');
     }
-  }
-
-  void _showSnackbar(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _pickAndUploadImage() async {
@@ -205,9 +202,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
           _selectedImage = file;
           _eventImgUrl = uploadedUrl; // Set the Cloudinary image URL
         });
-        _showSnackbar("Image uploaded successfully!");
+        Fluttertoast.showToast(msg: "Image uploaded successfully!");
       } else {
-        _showSnackbar("Failed to upload image.");
+        Fluttertoast.showToast(msg: "Failed to upload image.");
       }
     }
   }

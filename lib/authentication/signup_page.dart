@@ -32,10 +32,7 @@ class _SignUpPageState extends State<SignUpPage> {
     }
 
     if (!isUniEmail(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Please use a "@uni.com" email to sign up.')),
-      );
+      Fluttertoast.showToast(msg: 'Please use a "@uni.com" email to sign up.');
       return;
     }
 
@@ -168,11 +165,14 @@ class _SignUpPageState extends State<SignUpPage> {
                         ElevatedButton(
                           onPressed: () {
                             if (_formKey.currentState!.validate()) {
-                              signUp(selectedAvatar: "assets/profile_avatars/av1.png");
+                              signUp(
+                                  selectedAvatar:
+                                      "assets/profile_avatars/av1.png");
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
                             padding: const EdgeInsets.symmetric(
                                 vertical: 16.0, horizontal: 24.0),
                             minimumSize: Size(
@@ -202,7 +202,6 @@ class _SignUpPageState extends State<SignUpPage> {
       ),
     );
   }
-
 
   Widget _buildBackgroundImages() {
     return Stack(

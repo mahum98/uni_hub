@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
@@ -105,17 +106,16 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } catch (e) {
-      _showErrorSnackbar('Failed to send message');
+      _showErrorMessage('Failed to send message');
     } finally {
       _isLoading.value = false;
     }
   }
 
-  void _showErrorSnackbar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: Theme.of(context).colorScheme.errorContainer,
-    ));
+  void _showErrorMessage(String message) {
+    Fluttertoast.showToast(
+        msg: message,
+        backgroundColor: Theme.of(context).colorScheme.errorContainer);
   }
 
   @override

@@ -91,9 +91,7 @@ class _ProfilePageState extends State<ProfilePage> {
         about = newAbout;
         ;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Profile updated")),
-      );
+      Fluttertoast.showToast(msg: "Profile updated");
     } catch (e) {
       print("Error updating about and department: $e");
     }
@@ -108,9 +106,7 @@ class _ProfilePageState extends State<ProfilePage> {
       setState(() {
         interests = newInterests;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Interests updated successfully")),
-      );
+      Fluttertoast.showToast(msg: "Interests updated successfully");
     } catch (e) {
       print("Error updating interests: $e");
     }
@@ -123,9 +119,7 @@ class _ProfilePageState extends State<ProfilePage> {
         profilePicture = newPfp;
         ;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Avatar updated")),
-      );
+      Fluttertoast.showToast(msg: "Avatar updated");
     } catch (e) {
       print("Error updating profile: $e");
     }
@@ -534,7 +528,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ConnectionState.waiting) {
                             return const Center(
                                 child: CircularProgressIndicator());
-                              }
+                          }
                           if (snapshot.hasError) {
                             return Center(
                               child: Text(
