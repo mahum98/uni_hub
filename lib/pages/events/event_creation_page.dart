@@ -104,6 +104,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       });
     });
   }
+
   void _deleteRegistrationQuestion(int index) {
     print('Deleting question at index: $index'); // Debugging
     setState(() {
@@ -111,7 +112,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
         _registrationFormQuestions.removeAt(index);
       }
     });
-    _showSnackbar('Last question deleted.');
+    _showSnackbar('question deleted.');
   }
 
   void _updateRegistrationQuestion(int index, String field, dynamic value) {
@@ -155,14 +156,12 @@ class _EventCreationPageState extends State<EventCreationPage> {
       eventDate: Timestamp.fromDate(_eventDate),
       startTime: _isAllDay
           ? null
-          : Timestamp.fromDate(
-          DateTime(_eventDate.year, _eventDate.month, _eventDate.day,
-              _startTime!.hour, _startTime!.minute)),
+          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
+              _eventDate.day, _startTime!.hour, _startTime!.minute)),
       endTime: _isAllDay
           ? null
-          : Timestamp.fromDate(
-          DateTime(_eventDate.year, _eventDate.month, _eventDate.day,
-              _endTime!.hour, _endTime!.minute)),
+          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
+              _eventDate.day, _endTime!.hour, _endTime!.minute)),
       isAllDay: _isAllDay,
       isPublic: _isPublic,
       postedBy: FirebaseAuth.instance.currentUser!.uid,
@@ -213,7 +212,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -253,7 +251,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   return null;
                 },
                 onSaved: (value) =>
-                _registrationLimit = int.tryParse(value ?? ''),
+                    _registrationLimit = int.tryParse(value ?? ''),
                 maxLines: 1,
               ),
               const SizedBox(height: 16),
@@ -319,6 +317,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                     value: _startTime != null
                         ? _startTime!.format(context)
                         : 'Select start time',
+                    hintText: 'Tap to choose start time',
+                    isError: _startTime == null,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -326,7 +326,15 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   onTap: () => _pickTime(false),
                   child: _buildReadOnlyField(
                     label: 'End Time',
-                    value: _endTime != null ? _endTime!.format(context) : 'Select end time',
+                    value: _endTime != null
+                        ? _endTime!.format(context)
+                        : 'Select end time',
+                    hintText: 'Tap to choose end time',
+                    isError: _endTime == null ||
+                        (_endTime != null &&
+                            _startTime != null &&
+                            _endTime!.hour <= _startTime!.hour &&
+                            _endTime!.minute <= _startTime!.minute),
                   ),
                 ),
               ],
@@ -371,7 +379,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
     );
   }
 
-  Widget _buildRegistrationFormQuestion(int index, Map<String, dynamic> question) {
+  Widget _buildRegistrationFormQuestion(
+      int index, Map<String, dynamic> question) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
@@ -382,7 +391,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
             _buildTextField(
               label: 'Question ${index + 1}',
               hint: 'Enter question text',
-              onSaved: (value) => _updateRegistrationQuestion(index, 'question', value ?? ''),
+              onSaved: (value) =>
+                  _updateRegistrationQuestion(index, 'question', value ?? ''),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -390,14 +400,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 const Text('Required?'),
                 Switch(
                   value: question['isRequired'],
-                  onChanged: (value) => _updateRegistrationQuestion(index, 'isRequired', value),
+                  onChanged: (value) =>
+                      _updateRegistrationQuestion(index, 'isRequired', value),
                 ),
                 const Text('Type:'),
                 DropdownButton<String>(
                   value: question['type'],
-                  onChanged: (value) => _updateRegistrationQuestion(index, 'type', value),
+                  onChanged: (value) =>
+                      _updateRegistrationQuestion(index, 'type', value),
                   items: const [
-                    DropdownMenuItem(value: 'checkbox', child: Text('Checkbox')),
+                    DropdownMenuItem(
+                        value: 'checkbox', child: Text('Checkbox')),
                     DropdownMenuItem(value: 'text', child: Text('Text')),
                   ],
                 ),
@@ -420,36 +433,62 @@ class _EventCreationPageState extends State<EventCreationPage> {
     );
   }
 
-  Widget _buildReadOnlyField({required String label, required String value}) {
+  Widget _buildReadOnlyField({
+    required String label,
+    required String value,
+    String? hintText,
+    bool isError = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label),
+        Text(
+          label,
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
         Container(
-          margin: const EdgeInsets.symmetric(vertical: 10.0),
-          padding: const EdgeInsets.all(12.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(30.0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 0.5,
-                offset: const Offset(0, 2),
+            border: Border.all(
+              color:
+                  isError ? Theme.of(context).colorScheme.error : Colors.grey,
+              width: 1,
+            ),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                value.isNotEmpty ? value : hintText ?? '',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: value.isNotEmpty
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).scaffoldBackgroundColor,
+                ),
+              ),
+              Icon(
+                Icons.access_time,
+                color: isError
+                    ? Theme.of(context).colorScheme.error
+                    : Theme.of(context).scaffoldBackgroundColor,
               ),
             ],
           ),
-          child: Text(
-            value,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 16.0,
+        ),
+        if (isError)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'This field is required',
+              style: TextStyle(
+                  fontSize: 12, color: Theme.of(context).colorScheme.error),
             ),
           ),
-        ),
       ],
-
-  );
+    );
   }
 
   Widget _buildTextField({

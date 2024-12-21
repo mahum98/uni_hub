@@ -188,19 +188,18 @@ class StudentUsersCollection {
   }
 
   /// Fetches the user document once and caches it for further operations.
-  Future<DocumentSnapshot?> fetchUserDocument(String userID) async {
+  Future<StudentUser?> fetchUser(String userID) async {
     try {
-      DocumentReference userDocRef = usersCollection.doc(userID);
-      DocumentSnapshot userDoc = await userDocRef.get();
-
-      if (!userDoc.exists) {
-        print("User document does not exist.");
-        return null;
+      final userDocRef = await usersCollection.doc(userID).get();
+      if (userDocRef.exists) {
+        final userDoc = userDocRef.data() as Map<String, dynamic>;
+        return StudentUser.fromFirestore(userDoc, userID);
       }
-      return userDoc;
+      return null;
     } catch (e) {
       print("Error fetching user document: $e");
-      throw e;
+      //throw e;
+      return null;
     }
   }
 
@@ -384,5 +383,4 @@ class StudentUsersCollection {
       throw e;
     }
   }
-
 }

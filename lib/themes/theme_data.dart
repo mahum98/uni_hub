@@ -55,9 +55,10 @@ final ThemeData lightMode = ThemeData(
     surface: Colors.deepPurple.shade50,
     onPrimary: Colors.white,
     onSurface: Color(0xFF3A3A3C),
-    errorContainer: Color(0xffECA8B3),
+    errorContainer: Color(0xffED9AA8),
+    error: Colors.red,
   ),
-  cardColor: Color(0xffECA8B3),
+  cardColor: Color(0xffED9AA8),
   scaffoldBackgroundColor: Colors.white,
   appBarTheme: AppBarTheme(
     backgroundColor: Colors.deepPurple.shade200,
@@ -84,7 +85,8 @@ final ThemeData lightMode = ThemeData(
     headlineLarge: TextStyle(color: Color(0xFF3A3A3C)),
     headlineMedium: TextStyle(color: Colors.grey.shade800),
     headlineSmall: TextStyle(color: Colors.grey.shade700),
-    bodyLarge: TextStyle(color: Colors.grey.shade800, fontSize: 16, fontWeight: FontWeight.bold),
+    bodyLarge: TextStyle(
+        color: Colors.grey.shade800, fontSize: 16, fontWeight: FontWeight.bold),
     // General text
     bodyMedium: TextStyle(color: Colors.grey.shade800, fontSize: 14),
     // Secondary text

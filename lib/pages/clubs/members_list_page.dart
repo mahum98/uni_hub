@@ -1,5 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/home/profile_page.dart';
+
+import '../home/searched_profile.dart';
 
 class MembersListPage extends StatelessWidget {
   final String clubID;
@@ -90,14 +95,19 @@ class MembersListPage extends StatelessWidget {
     );
   }
 
-  void navigateToProfile(BuildContext context, String userID) {
-    // Navigate to the member's profile page
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MemberProfilePage(userID: userID),
-      ),
-    );
+  void navigateToProfile(BuildContext context, String userID) async {
+    final s = await StudentUsersCollection().fetchUser(userID);
+    s == null
+        ? SnackBar(content: Text('user not found'))
+        : Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  FirebaseAuth.instance.currentUser?.uid != userID
+                      ? SearchedProfile(user: s!)
+                      : ProfilePage(userId: userID),
+            ),
+          );
   }
 }
 

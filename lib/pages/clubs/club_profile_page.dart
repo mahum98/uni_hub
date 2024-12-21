@@ -59,7 +59,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             events.where((e) => e.eventDate.toDate().isBefore(now)).toList();
       });
     } catch (e) {
-      Fluttertoast.showToast(msg: "Error loading events.");
+      Fluttertoast.showToast(msg: "Error loading events. $e");
     } finally {
       setState(() {
         isLoadingEvents = false;
@@ -256,7 +256,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                               ? const Text("No upcoming events available.")
                               : ListView.builder(
                                   shrinkWrap: true,
-                                  scrollDirection: Axis.horizontal,
+                                  //scrollDirection: Axis.horizontal,
                                   physics: const NeverScrollableScrollPhysics(),
                                   itemCount: clubEvents.length,
                                   itemBuilder: (context, index) {
