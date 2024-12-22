@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/components/event.dart';
-import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
 
@@ -10,34 +9,39 @@ class MyEventsPage extends StatelessWidget {
 
   MyEventsPage({required this.userID});
 
-  // Fetch and categorize events into upcoming and past
-// Fetch and categorize events into upcoming and past
   Future<Map<String, List<Event>>> getDividedEvents(String userID) async {
     try {
-      // Fetch registered events for the user
-      QuerySnapshot snapshot = await StudentUsersCollection()
-          .usersCollection
-          .doc(userID)
-          .collection('registeredEvents')
-          .get();
+      // Fetch all events
+      QuerySnapshot snapshot =
+      await FirebaseFirestore.instance.collection('events').get();
 
       // Initialize lists for categorized events
       List<Event> upcomingEvents = [];
       List<Event> pastEvents = [];
 
-      // Process each document in the snapshot
+      // Process each event to check if the user is registered
       for (var doc in snapshot.docs) {
         String eventID = doc.id;
 
-        // Fetch the event details using its ID
-        Event? event = await EventCollection().getEventById(eventID);
+        // Check if the user exists in the 'registeredUsers' subcollection of this event
+        DocumentSnapshot registeredUserDoc = await FirebaseFirestore.instance
+            .collection('events')
+            .doc(eventID)
+            .collection('registeredUsers')
+            .doc(userID)
+            .get();
 
-        if (event != null) {
-          // Categorize the event based on the 'happened' attribute
-          if (event.happened) {
-            pastEvents.add(event);
-          } else {
-            upcomingEvents.add(event);
+        if (registeredUserDoc.exists) {
+          // User is registered for this event; fetch event details
+          Event? event = await EventCollection().getEventById(eventID);
+
+          if (event != null) {
+            // Categorize the event based on the 'happened' attribute
+            if (event.happened) {
+              pastEvents.add(event);
+            } else {
+              upcomingEvents.add(event);
+            }
           }
         }
       }
@@ -115,7 +119,7 @@ class MyEventsPage extends StatelessWidget {
           eventTimeDisplay = "All Day";
         } else if (event.startTime != null && event.endTime != null) {
           eventTimeDisplay =
-              "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
               "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
         } else {
           eventTimeDisplay = "No Specific Time";
