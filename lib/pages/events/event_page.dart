@@ -1,13 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_dynamic_links/firebase_dynamic_links.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
+import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
 class EventPage extends StatefulWidget {
   final Event event;
 
@@ -22,6 +27,7 @@ class _EventPageState extends State<EventPage> {
   int registeredUsersCount = 0;
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   bool isButtonDisabled = false;
+  final TextEditingController _recipientController = TextEditingController();
 
   @override
   void initState() {
@@ -250,21 +256,12 @@ class _EventPageState extends State<EventPage> {
 
                           // Share Button
                           IconButton(
-                            icon: Icon(Icons.share,
-                                color: Theme
-                                    .of(context)
-                                    .colorScheme
-                                    .primary),
+                            icon: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
                             onPressed: () {
-                              // // Implement share functionality here
-                              // final String shareMessage =
-                              //     "Check out this event: ${widget.event
-                              //     .eventName} happening at ${widget.event
-                              //     .location} on $formattedDate. Join now!";
-                              // Share.share(shareMessage);
-                            },
-                          ),
-                        ],
+                              _showShareDialog(context);
+                                },
+                              ),
+                          ],
                       ),
 
                       // Registration Button
@@ -286,6 +283,74 @@ class _EventPageState extends State<EventPage> {
           ),
         ],
       ),
+    );
+  }
+  Future<void> _sendEventMessage(String recipientId, String eventUrl) async {
+    try {
+      final String message =
+          "Check out this event: ${widget.event.eventName} happening at ${widget.event.location}. Join now! $eventUrl";
+
+      // Send the event message to the chat collection
+      await FirebaseFirestore.instance.collection('chats').add({
+        'receiverId': recipientId,
+        'senderId': userId, // Ensure userId is correctly defined and accessible
+        'message': message,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+
+      // Optional: Trigger a notification to the recipient
+     // _sendEventNotification(recipientId, message);
+
+      // Show a toast indicating success
+      Fluttertoast.showToast(
+        msg: 'Event shared successfully!',
+        toastLength: Toast.LENGTH_LONG,
+      );
+    } catch (e) {
+      Fluttertoast.showToast(
+        msg: 'Error sharing event: $e',
+        toastLength: Toast.LENGTH_LONG,
+      );
+    }
+  }
+
+  String generateEventUrl(String eventId) {
+    return 'https://yourapp.com/events/$eventId';
+  }
+
+  void _showShareDialog(BuildContext context) {
+    final TextEditingController recipientController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: recipientController,
+                decoration: const InputDecoration(
+                  labelText: 'Enter Recipient User ID',
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () async {
+                  final recipientId = recipientController.text.trim();
+                  if (recipientId.isNotEmpty) {
+                    final eventUrl = generateEventUrl(widget.event.eventID);
+                    await _sendEventMessage(recipientId, eventUrl);
+                  }
+                  Navigator.pop(context);  // Close the bottom sheet
+                },
+                child: const Text('Send Event'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -345,7 +410,6 @@ class _EventPageState extends State<EventPage> {
     }
   }
 
-
   Future<bool> _checkIfUserIsClubAdmin() async {
     try {
       final event = widget.event;
@@ -399,6 +463,7 @@ class _EventPageState extends State<EventPage> {
       return 0;
     }
   }
+
   Widget _buildRegisteredUsersSection() {
     return FutureBuilder<bool>(
       future: isClubAdminFuture,
@@ -448,7 +513,6 @@ class _EventPageState extends State<EventPage> {
       },
     );
   }
-
   Widget _detailRow(IconData icon, String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
