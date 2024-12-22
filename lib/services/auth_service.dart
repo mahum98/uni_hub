@@ -91,7 +91,6 @@ class AuthService {
         fontSize: 14.0,
       );
       return;
-
     }
     try {
       // Firebase Authentication login
@@ -103,10 +102,10 @@ class AuthService {
           context, MaterialPageRoute(builder: (_) => Homepage()));
     } on FirebaseAuthException catch (e) {
       String message = '';
-      if (e.code == 'user-not-found') {
-        message = 'No user found with this email.';
-      } else if (e.code == 'wrong-password') {
-        message = 'Incorrect password.';
+      if (e.code == 'invalid-email') {
+        message = 'invalid email.';
+      } else if (e.code == 'invalid-credential') {
+        message = 'Incorrect credentials';
       } else {
         message = 'An error occurred during login.';
       }
