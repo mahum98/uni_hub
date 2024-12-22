@@ -112,10 +112,10 @@ class _FeedPageState extends State<FeedPage> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => CalendarPage(),
-                ),
-              );
+                  MaterialPageRoute(
+                    builder: (context) => CalendarPage(userID: userId), // Pass the userID
+                  ),
+                );
             },
           ),
         ],
@@ -366,15 +366,6 @@ class _FeedPageState extends State<FeedPage> {
                           ),
                         ],
                       );
-                    },
-                  ),
-
-                  // Share Button
-                  IconButton(
-                    icon: Icon(Icons.share,
-                        color: Theme.of(context).colorScheme.primary),
-                    onPressed: () {
-                      // Handle share button action
                     },
                   ),
                 ],

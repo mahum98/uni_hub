@@ -1,34 +1,130 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class CalendarPage extends StatefulWidget {
+  final String userID; // User ID passed to this page
+
+  CalendarPage({required this.userID});
+
   @override
   _CalendarPageState createState() => _CalendarPageState();
 }
 
 class _CalendarPageState extends State<CalendarPage> {
   DateTime _selectedDate = DateTime.now();
-  List<Map<String, dynamic>> _events = [
-    {'title': 'Event 1', 'time': '12:00pm - 1:00pm'},
-    {'title': 'Event 2', 'time': '7:30pm - 10:30pm'},
-  ];
+  List<Map<String, dynamic>> _events = [];
+
+  Future<void> _fetchEventsForDate(DateTime date) async {
+    try {
+      DateTime startOfDay = DateTime(date.year, date.month, date.day, 0, 0, 0);
+      DateTime endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59);
+
+      QuerySnapshot snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userID)
+          .collection('calendar')
+          .where('eventDate', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('eventDate', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+          .get();
+
+      setState(() {
+        _events = snapshot.docs.map((doc) {
+          final eventTime = doc['eventTime'];
+          if (eventTime == "All Day") {
+            return {
+              'title': doc['eventName'],
+              'time': "All Day",
+            };
+          }
+          return {
+            'title': doc['eventName'],
+            'time': eventTime,
+          };
+        }).whereType<Map<String, dynamic>>().toList();
+      });
+    } catch (e) {
+      print("Error fetching events: $e");
+      setState(() {
+        _events = [];
+      });
+    }
+  }
 
   void _onDaySelected(DateTime selectedDay, DateTime focusedDay) {
     setState(() {
       _selectedDate = selectedDay;
     });
+    _fetchEventsForDate(selectedDay);
   }
-  void _addEvent() {
+
+  Future<void> _addEvent() async {
+    final TextEditingController nameController = TextEditingController();
+    final TextEditingController timeController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text("Add Event"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(labelText: "Event Name"),
+              ),
+              TextField(
+                controller: timeController,
+                decoration: InputDecoration(labelText: "Event Time (e.g., 02:00 PM - 04:00 PM)"),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final String eventName = nameController.text.trim();
+                final String eventTime = timeController.text.trim();
+
+                if (eventName.isNotEmpty) {
+                  await FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(widget.userID)
+                      .collection('calendar')
+                      .add({
+                    'eventName': eventName,
+                    'eventTime': eventTime.isEmpty ? "All Day" : eventTime,
+                    'eventDate': Timestamp.fromDate(_selectedDate),
+                  });
+                  Navigator.pop(context);
+                  _fetchEventsForDate(_selectedDate); // Refresh the events
+                }
+              },
+              child: Text("Add"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchEventsForDate(_selectedDate); // Fetch events for the initial date
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("My Calendar",
-        style: TextStyle(
-          fontWeight: FontWeight.bold
-        ),
+        title: Text(
+          "My Calendar",
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: Column(
@@ -56,7 +152,7 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
           SizedBox(height: 16),
           Text(
-            "Today's events",
+            "Events for ${_selectedDate.toLocal().toString().split(' ')[0]}",
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           Expanded(
@@ -65,16 +161,16 @@ class _CalendarPageState extends State<CalendarPage> {
               itemBuilder: (context, index) {
                 final event = _events[index];
                 return Card(
-                  color: Theme.of(context).colorScheme.secondary,
+                  color: Theme.of(context).colorScheme.surface,
                   margin: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: Theme.of(context).colorScheme.primary,
-                      child: Text("A"), // Icon or initials for event category
+                      child: Icon(Icons.event),
                     ),
                     title: Text(event['title']),
                     subtitle: Text(event['time']),
-                    trailing: Icon(Icons.more_vert),
+                    //trailing: Icon(Icons.more_vert),
                   ),
                 );
               },
@@ -85,6 +181,7 @@ class _CalendarPageState extends State<CalendarPage> {
       floatingActionButton: FloatingActionButton(
         onPressed: _addEvent,
         child: Icon(Icons.add),
+        backgroundColor: Theme.of(context).colorScheme.primary,
       ),
     );
   }

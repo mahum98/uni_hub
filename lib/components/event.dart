@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/user.dart';
 
 class Event {
   static const List<String> allowedEventTypes = [
@@ -223,13 +224,15 @@ class EventCollection {
   }
 
 // Register a user for an event
-  Future<void> registerUserToEvent(String eventID, String userID, String userName) async {
+  Future<void> registerUserToEvent(
+      String eventID, String userID, String userName) async {
     try {
       if (!await hasSpaceForRegistration(eventID)) {
         print("Registration limit reached!");
         return;
       }
 
+      // Add the user to the registeredUsers subcollection of the event
       await eventsRef
           .doc(eventID)
           .collection('registeredUsers')
@@ -239,7 +242,18 @@ class EventCollection {
         'registeredAt': FieldValue.serverTimestamp(),
       });
 
-      print("User registered successfully!");
+      // Fetch the event details
+      DocumentSnapshot eventDoc = await eventsRef.doc(eventID).get();
+      if (eventDoc.exists) {
+        final event = Event.fromFirestore(eventDoc);
+
+        // Add the event to the user's calendar
+        await StudentUsersCollection().addEventToUserCalendar(userID, event);
+
+        print("User registered and event added to calendar successfully!");
+      } else {
+        print("Event not found!");
+      }
     } catch (e) {
       print("Failed to register user: $e");
     }

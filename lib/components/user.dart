@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uni_hub/components/event.dart';
 
 class Data {
   static const List<String> availableInterests = [
@@ -384,4 +385,24 @@ class StudentUsersCollection {
       throw e;
     }
   }
+  Future<void> addEventToUserCalendar(String userID, Event event) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userID)
+          .collection('calendar')
+          .doc(event.eventID) // Use the eventID as the document ID
+          .set({
+        'eventName': event.eventName,
+        'eventDate': event.eventDate,
+        'eventTime': event.isAllDay
+            ? "All Day"
+            : "${event.startTime} - ${event.endTime}",
+      });
+      print("Event added to calendar.");
+    } catch (e) {
+      print("Error adding event to calendar: $e");
+    }
+  }
+
 }
