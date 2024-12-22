@@ -215,6 +215,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         setState(() {
           _isFriend = false;
           _sentRequest = false;
+          _isLoading = false;
         });
 
         Fluttertoast.showToast(msg: "Friend removed successfully.");
@@ -260,7 +261,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
         final docId = snapshot.docs.first.id;
         await friendships.doc(docId).delete();
 
-        setState(() => _sentRequest = false);
+        setState(() {
+          _sentRequest = false;
+          _isLoading = false;
+        });
 
         Fluttertoast.showToast(msg: "Friend request undone.");
       }
@@ -277,6 +281,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
   /// Accept or Decline friend request
   Future<void> _handleFriendRequest(String status) async {
     if (currentUserId == null) return;
+    setState(() {
+      _isLoading = true;
+    });
     try {
       final snapshot = await friendships.where('userId1', whereIn: [
         currentUserId,
@@ -306,6 +313,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
             .usersCollection
             .doc(currentUserId)
             .update({'friendCount': fc2});
+        setState(() {
+          _isLoading = false;
+        });
       }
     } catch (e) {
       print("Error accepting friend request: $e");
@@ -314,6 +324,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -327,6 +341,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
   }
 
   Future<void> navigateToChat(BuildContext context, String userId) async {
+    setState(() {
+      _isLoading = true;
+    });
     final querySnapshot = await FirebaseFirestore.instance
         .collection('chats')
         .where('participants', arrayContains: currentUserId)
@@ -361,6 +378,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
         ),
       ),
     );
+    setState(() {
+      _isLoading = false;
+    });
   }
 
   @override
@@ -522,11 +542,28 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     ),
                   const SizedBox(height: 20),
                   (_isFriend && widget.user.userID != currentUserId)
-                      ? ElevatedButton(
-                          onPressed: _isLoading ? null : _removeFriend,
-                          child: _isLoading
-                              ? const CircularProgressIndicator()
-                              : const Text("Remove Friend"),
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                                icon: Icon(Icons.message),
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => navigateToChat(
+                                        context, widget.user.userID),
+                                label: _isLoading
+                                    ? const CircularProgressIndicator()
+                                    : const Text("Message")),
+                            OutlinedButton(
+                              onPressed: _isLoading ? null : _removeFriend,
+                              child: _isLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text(
+                                      "Remove Friend",
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                            ),
+                          ],
                         )
                       : (_sentRequest)
                           ? ElevatedButton(

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class CalendarPage extends StatefulWidget {
-  final String userID; // User ID passed to this page
+  final String userID;
 
   CalendarPage({required this.userID});
 
@@ -20,31 +21,26 @@ class _CalendarPageState extends State<CalendarPage> {
       DateTime startOfDay = DateTime(date.year, date.month, date.day, 0, 0, 0);
       DateTime endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59);
 
-      QuerySnapshot snapshot = await FirebaseFirestore.instance
+      final snapshot = await FirebaseFirestore.instance
           .collection('users')
           .doc(widget.userID)
           .collection('calendar')
-          .where('eventDate', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('eventDate',
+              isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
           .where('eventDate', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
           .get();
 
       setState(() {
         _events = snapshot.docs.map((doc) {
-          final eventTime = doc['eventTime'];
-          if (eventTime == "All Day") {
-            return {
-              'title': doc['eventName'],
-              'time': "All Day",
-            };
-          }
           return {
-            'title': doc['eventName'],
-            'time': eventTime,
+            'title': doc['eventName'] ?? 'Unnamed Event',
+            'time': doc['eventTime'] ?? 'All Day',
           };
-        }).whereType<Map<String, dynamic>>().toList();
+        }).toList();
       });
     } catch (e) {
       print("Error fetching events: $e");
+      Fluttertoast.showToast(msg: "Failed to fetch events.");
       setState(() {
         _events = [];
       });
@@ -59,26 +55,30 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Future<void> _addEvent() async {
-    final TextEditingController nameController = TextEditingController();
-    final TextEditingController timeController = TextEditingController();
+    final nameController = TextEditingController();
+    final timeController = TextEditingController();
 
     await showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: Text("Add Event"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(labelText: "Event Name"),
-              ),
-              TextField(
-                controller: timeController,
-                decoration: InputDecoration(labelText: "Event Time (e.g., 02:00 PM - 04:00 PM)"),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: InputDecoration(labelText: "Event Name"),
+                ),
+                TextField(
+                  controller: timeController,
+                  decoration: InputDecoration(
+                    labelText: "Event Time (e.g., 02:00 PM - 04:00 PM)",
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -87,10 +87,15 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
             ElevatedButton(
               onPressed: () async {
-                final String eventName = nameController.text.trim();
-                final String eventTime = timeController.text.trim();
+                final eventName = nameController.text.trim();
+                final eventTime = timeController.text.trim();
 
-                if (eventName.isNotEmpty) {
+                if (eventName.isEmpty) {
+                  Fluttertoast.showToast(msg: "Event name cannot be empty.");
+                  return;
+                }
+
+                try {
                   await FirebaseFirestore.instance
                       .collection('users')
                       .doc(widget.userID)
@@ -100,8 +105,13 @@ class _CalendarPageState extends State<CalendarPage> {
                     'eventTime': eventTime.isEmpty ? "All Day" : eventTime,
                     'eventDate': Timestamp.fromDate(_selectedDate),
                   });
+
                   Navigator.pop(context);
                   _fetchEventsForDate(_selectedDate); // Refresh the events
+                  Fluttertoast.showToast(msg: "Event added successfully.");
+                } catch (e) {
+                  print("Error adding event: $e");
+                  Fluttertoast.showToast(msg: "Failed to add event.");
                 }
               },
               child: Text("Add"),
@@ -156,25 +166,28 @@ class _CalendarPageState extends State<CalendarPage> {
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           Expanded(
-            child: ListView.builder(
-              itemCount: _events.length,
-              itemBuilder: (context, index) {
-                final event = _events[index];
-                return Card(
-                  color: Theme.of(context).colorScheme.surface,
-                  margin: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      child: Icon(Icons.event),
-                    ),
-                    title: Text(event['title']),
-                    subtitle: Text(event['time']),
-                    //trailing: Icon(Icons.more_vert),
+            child: _events.isEmpty
+                ? Center(child: Text("No events for this date."))
+                : ListView.builder(
+                    itemCount: _events.length,
+                    itemBuilder: (context, index) {
+                      final event = _events[index];
+                      return Card(
+                        color: Theme.of(context).colorScheme.surface,
+                        margin:
+                            EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
+                            child: Icon(Icons.event),
+                          ),
+                          title: Text(event['title']),
+                          subtitle: Text(event['time']),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),

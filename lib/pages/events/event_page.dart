@@ -56,7 +56,7 @@ class _EventPageState extends State<EventPage> {
   Future<void> _checkUserRegistrationStatus() async {
     try {
       bool alreadyRegisteredOrRequested =
-      await EventCollection().isUserAlreadyRegisteredOrRequested(
+          await EventCollection().isUserAlreadyRegisteredOrRequested(
         userId,
         widget.event,
       );
@@ -96,22 +96,22 @@ class _EventPageState extends State<EventPage> {
             flexibleSpace: FlexibleSpaceBar(
               background: widget.event.eventImgUrl.isNotEmpty
                   ? Image.network(
-                widget.event.eventImgUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Center(
-                    child: Icon(
-                      Icons.broken_image,
-                      size: 50,
-                      color: Colors.grey,
-                    ),
-                  );
-                },
-              )
+                      widget.event.eventImgUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Center(
+                          child: Icon(
+                            Icons.broken_image,
+                            size: 50,
+                            color: Colors.grey,
+                          ),
+                        );
+                      },
+                    )
                   : Image.asset(
-                'assets/pink_circle.png',
-                fit: BoxFit.cover,
-              ),
+                      'assets/pink_circle.png',
+                      fit: BoxFit.cover,
+                    ),
             ),
             pinned: true,
           ),
@@ -152,44 +152,31 @@ class _EventPageState extends State<EventPage> {
                                   Icons.calendar_today, "Date", formattedDate),
                               Divider(
                                 height: 32,
-                                color: Theme
-                                    .of(context)
-                                    .colorScheme
-                                    .surface,
+                                color: Theme.of(context).colorScheme.surface,
                               ),
                               _detailRow(
                                   Icons.access_time, "Time", formattedTime),
                               Divider(
                                 height: 32,
-                                color: Theme
-                                    .of(context)
-                                    .colorScheme
-                                    .surface,
+                                color: Theme.of(context).colorScheme.surface,
                               ),
                               _detailRow(Icons.category, "Type",
                                   widget.event.eventType),
                               Divider(
                                 height: 32,
-                                color: Theme
-                                    .of(context)
-                                    .colorScheme
-                                    .surface,
+                                color: Theme.of(context).colorScheme.surface,
                               ),
                               _detailRow(Icons.location_on, "Location",
                                   widget.event.location),
                               Divider(
                                 height: 32,
-                                color: Theme
-                                    .of(context)
-                                    .colorScheme
-                                    .surface,
+                                color: Theme.of(context).colorScheme.surface,
                               ),
                               _detailRow(
                                 Icons.groups,
                                 "Registrations",
                                 widget.event.registrationLimit != null
-                                    ? "$registeredUsersCount / ${widget.event
-                                    .registrationLimit}"
+                                    ? "$registeredUsersCount / ${widget.event.registrationLimit}"
                                     : "$registeredUsersCount (No Limit)",
                               ),
                             ],
@@ -211,8 +198,8 @@ class _EventPageState extends State<EventPage> {
                             builder: (context, snapshot) {
                               if (snapshot.connectionState ==
                                   ConnectionState.waiting) {
-                                return Icon(
-                                    Icons.favorite_border, color: Colors.grey);
+                                return Icon(Icons.favorite_border,
+                                    color: Colors.grey);
                               }
 
                               bool isLiked = snapshot.data ?? false;
@@ -221,17 +208,19 @@ class _EventPageState extends State<EventPage> {
                                 children: [
                                   IconButton(
                                     icon: Icon(
-                                      isLiked ? Icons.favorite : Icons
-                                          .favorite_border,
-                                      color: isLiked ? Colors.pink : Colors
-                                          .grey,
+                                      isLiked
+                                          ? Icons.favorite
+                                          : Icons.favorite_border,
+                                      color:
+                                          isLiked ? Colors.pink : Colors.grey,
                                     ),
                                     onPressed: () async {
                                       await EngagementsCollection().toggleLike(
                                         eventID: widget.event.eventID,
                                         userID: userId,
                                       );
-                                      setState(() {}); // Rebuild UI to reflect changes
+                                      setState(
+                                          () {}); // Rebuild UI to reflect changes
                                     },
                                   ),
                                   FutureBuilder<int>(
@@ -256,12 +245,13 @@ class _EventPageState extends State<EventPage> {
 
                           // Share Button
                           IconButton(
-                            icon: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
+                            icon: Icon(Icons.share,
+                                color: Theme.of(context).colorScheme.primary),
                             onPressed: () {
                               _showShareDialog(context);
-                                },
-                              ),
-                          ],
+                            },
+                          ),
+                        ],
                       ),
 
                       // Registration Button
@@ -269,8 +259,8 @@ class _EventPageState extends State<EventPage> {
                         onPressed: isButtonDisabled
                             ? null
                             : () async {
-                          await _handleRegistration();
-                        },
+                                await _handleRegistration();
+                              },
                         child: Text(isButtonDisabled
                             ? "Registration Closed or Already Registered"
                             : "Register Now"),
@@ -285,21 +275,27 @@ class _EventPageState extends State<EventPage> {
       ),
     );
   }
+
   Future<void> _sendEventMessage(String recipientId, String eventUrl) async {
     try {
       final String message =
           "Check out this event: ${widget.event.eventName} happening at ${widget.event.location}. Join now! $eventUrl";
 
       // Send the event message to the chat collection
-      await FirebaseFirestore.instance.collection('chats').add({
-        'receiverId': recipientId,
-        'senderId': userId, // Ensure userId is correctly defined and accessible
-        'message': message,
+      final snapshots =
+          await ChatCollection().chatCollection.where('participants', whereIn: {
+        [userId, recipientId],
+        [recipientId, userId]
+      }).get();
+
+      snapshots.docs.first.reference.collection('messages').add({
+        //  'receiverId': recipientId,
+        'senderId': userId,
+        'text': message,
         'timestamp': FieldValue.serverTimestamp(),
       });
-
       // Optional: Trigger a notification to the recipient
-     // _sendEventNotification(recipientId, message);
+      // _sendEventNotification(recipientId, message);
 
       // Show a toast indicating success
       Fluttertoast.showToast(
@@ -332,18 +328,24 @@ class _EventPageState extends State<EventPage> {
               TextField(
                 controller: recipientController,
                 decoration: const InputDecoration(
-                  labelText: 'Enter Recipient User ID',
+                  labelText: 'Enter Recipient name',
                 ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () async {
-                  final recipientId = recipientController.text.trim();
-                  if (recipientId.isNotEmpty) {
+                  final recipientName = recipientController.text.trim();
+                  final recipientId = await StudentUsersCollection()
+                      .usersCollection
+                      .where('username', isEqualTo: recipientName)
+                      .get();
+
+                  if (recipientId.docs.isNotEmpty) {
                     final eventUrl = generateEventUrl(widget.event.eventID);
-                    await _sendEventMessage(recipientId, eventUrl);
+                    await _sendEventMessage(
+                        recipientId.docs.first.id, eventUrl);
                   }
-                  Navigator.pop(context);  // Close the bottom sheet
+                  Navigator.pop(context); // Close the bottom sheet
                 },
                 child: const Text('Send Event'),
               ),
@@ -489,12 +491,12 @@ class _EventPageState extends State<EventPage> {
               return TextButton(
                 onPressed: count > 0
                     ? () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        RegisteredUsersPage(event: widget.event),
-                  ),
-                )
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                RegisteredUsersPage(event: widget.event),
+                          ),
+                        )
                     : null,
                 child: Text(
                   "Registered Users: $count",
@@ -513,6 +515,7 @@ class _EventPageState extends State<EventPage> {
       },
     );
   }
+
   Widget _detailRow(IconData icon, String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -601,7 +604,8 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
                 _answers,
               );
               Fluttertoast.showToast(
-              msg: 'Request sent for approval!', toastLength: Toast.LENGTH_LONG);
+                  msg: 'Request sent for approval!',
+                  toastLength: Toast.LENGTH_LONG);
 
               Navigator.pop(context);
             }
@@ -625,7 +629,7 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
             ),
             SizedBox(
                 height:
-                8), // Add some space between the question and the text field
+                    8), // Add some space between the question and the text field
             TextFormField(
               decoration: InputDecoration(
                 border: OutlineInputBorder(),
@@ -643,28 +647,28 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
           ],
         );
 
-    // case 'dropdown':
-    //   return DropdownButtonFormField<String>(
-    //     decoration: InputDecoration(
-    //       labelText: field['question'],
-    //       border: OutlineInputBorder(),
-    //     ),
-    //     items: (field['options'] as List<String>).map((option) {
-    //       return DropdownMenuItem<String>(
-    //         value: option,
-    //         child: Text(option),
-    //       );
-    //     }).toList(),
-    //     validator: (value) {
-    //       if (value == null || value.isEmpty) {
-    //         return 'Please select an option';
-    //       }
-    //       return null;
-    //     },
-    //     onSaved: (value) {
-    //       _answers[field['question']] = value;
-    //     },
-    //   );
+      // case 'dropdown':
+      //   return DropdownButtonFormField<String>(
+      //     decoration: InputDecoration(
+      //       labelText: field['question'],
+      //       border: OutlineInputBorder(),
+      //     ),
+      //     items: (field['options'] as List<String>).map((option) {
+      //       return DropdownMenuItem<String>(
+      //         value: option,
+      //         child: Text(option),
+      //       );
+      //     }).toList(),
+      //     validator: (value) {
+      //       if (value == null || value.isEmpty) {
+      //         return 'Please select an option';
+      //       }
+      //       return null;
+      //     },
+      //     onSaved: (value) {
+      //       _answers[field['question']] = value;
+      //     },
+      //   );
       case 'checkbox':
         return CheckboxListTile(
           title: Text(field['question']),

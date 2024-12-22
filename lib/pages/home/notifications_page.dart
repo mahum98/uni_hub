@@ -8,7 +8,14 @@ import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
+  @override
+  State<NotificationsPage> createState() {
+    return NotificationsPageState();
+  }
+}
+
+class NotificationsPageState extends State<NotificationsPage> {
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
   // Mark a notification as read
@@ -34,6 +41,30 @@ class NotificationsPage extends StatelessWidget {
     }
   }
 
+// delete all notifications
+  Future<void> deleteAllNotifications(context) async {
+    showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: Text('Confirm'),
+            content: Text('delete all notifications?'),
+            actions: [
+              ElevatedButton(
+                  onPressed: () async => {
+                        await NotificationModel.deleteAllNotifications(
+                                currentUserId!)
+                            .whenComplete(() => Fluttertoast.showToast(
+                                msg: 'Notifications deleted.')),
+                        setState(() {}),
+                        Navigator.pop(context)
+                      },
+                  child: Text('Yes'))
+            ],
+          );
+        });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -45,7 +76,16 @@ class NotificationsPage extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(
+          title:
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text('Notifications'),
+        IconButton(
+          onPressed: () async => await deleteAllNotifications(context),
+          icon: Icon(Icons.delete),
+          color: Colors.black,
+        )
+      ])),
       body: StreamBuilder<List<NotificationModel>>(
         stream: NotificationModel.fetchNotifications(currentUserId!),
         builder: (context, snapshot) {

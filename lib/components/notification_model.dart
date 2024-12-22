@@ -74,7 +74,8 @@ class NotificationModel {
     try {
       await FirebaseFirestore.instance
           .collection('notifications')
-          .add(notification.toMap());
+          .doc(notification.notificationID)
+          .set(notification.toMap());
     } catch (e) {
       throw Exception('Failed to add notification: $e');
     }
@@ -102,6 +103,27 @@ class NotificationModel {
           .delete();
     } catch (e) {
       throw Exception('Failed to delete notification: $e');
+    }
+  }
+
+  static Future<void> deleteAllNotifications(String receiverId) async {
+    try {
+      // Fetch notifications for the user
+      final ref = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('receiverId', isEqualTo: receiverId)
+          .get();
+
+      // Delete each notification document
+      for (var doc in ref.docs) {
+        await FirebaseFirestore.instance
+            .collection('notifications')
+            .doc(doc.id)
+            .delete();
+      }
+      print("All notifications deleted for user: $receiverId");
+    } catch (e) {
+      print("Error deleting notifications: $e");
     }
   }
 
