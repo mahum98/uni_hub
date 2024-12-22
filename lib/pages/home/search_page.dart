@@ -46,26 +46,16 @@ class _SearchPageState extends State<SearchPage> {
       // Combine and distinguish results
       List<Map<String, dynamic>> combinedResults = [
         // Map user results to include type
-        ...userResults.map((StudentUser) => {
-              'userID': StudentUser.userID,
-              'username': StudentUser.username,
-              'profilePicture': StudentUser.profilePicture,
-              'type': 'user',
-            }),
+        ...userResults.map((StudentUser) => StudentUser.toFirestore()),
         // Map club results to include type and necessary fields
-        ...clubResults.map((club) => {
-              'clubID': club.clubID,
-              'clubName': club.clubName,
-              'clubDescription': club.clubDescription,
-              'createdAt': club.createdAt.toIso8601String(),
-              'type': 'club',
-            }),
+        ...clubResults
+            .map((club) => {'clubID': club.clubID, ...club.toFirestore()}),
       ];
 
       // Sort results by name (case-insensitive)
       combinedResults.sort((a, b) {
-        String aName = a['type'] == 'user' ? a['username'] : a['clubName'];
-        String bName = b['type'] == 'user' ? b['username'] : b['clubName'];
+        String aName = a['userID'] != null ? a['username'] : a['clubName'];
+        String bName = b['userID'] != null ? b['username'] : b['clubName'];
         return aName.toLowerCase().compareTo(bName.toLowerCase());
       });
 
@@ -258,10 +248,7 @@ class _SearchPageState extends State<SearchPage> {
                     itemCount: _searchResults.length,
                     itemBuilder: (context, index) {
                       final result = _searchResults[index];
-                      final resultType =
-                          result['type']; // Either 'user' or 'club'
-
-                      if (resultType == 'user') {
+                      if (result['userID'] != null) {
                         final profilePicture = result['profilePicture'] ?? '';
 
                         return ListTile(
@@ -280,41 +267,35 @@ class _SearchPageState extends State<SearchPage> {
                               color: theme.iconTheme.color),
                           onTap: () {
                             final String userId = result['userID'];
-                            if (userId != '') {
-                              if (userId ==
-                                  FirebaseAuth.instance.currentUser?.uid) {
-                                // Navigate to the current user's profile
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => ProfilePage(
-                                      userId: FirebaseAuth
-                                          .instance.currentUser!.uid,
-                                    ),
+                            if (userId ==
+                                FirebaseAuth.instance.currentUser?.uid) {
+                              // Navigate to the current user's profile
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ProfilePage(
+                                    userId:
+                                        FirebaseAuth.instance.currentUser!.uid,
                                   ),
-                                );
-                              } else {
-                                // Create the user object using the factory method
-                                final user =
-                                    StudentUser.fromFirestore(result, userId);
-
-                                // Navigate to another user's profile
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        SearchedProfile(user: user),
-                                  ),
-                                );
-                              }
+                                ),
+                              );
                             } else {
-                              // Show error if no userId is available
-                              Fluttertoast.showToast(
-                                  msg: 'User ID is not available');
+                              // Create the user object using the factory method
+                              final user =
+                                  StudentUser.fromFirestore(result, userId);
+
+                              // Navigate to another user's profile
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      SearchedProfile(user: user),
+                                ),
+                              );
                             }
                           },
                         );
-                      } else if (resultType == 'club') {
+                      } else if (result['clubID'] != null) {
                         return ListTile(
                             leading:
                                 Icon(Icons.group, color: theme.iconTheme.color),
@@ -337,26 +318,16 @@ class _SearchPageState extends State<SearchPage> {
                             //   style: theme.textTheme.bodySmall,
                             // ),
                             onTap: () {
-                              if (result['type'] == 'club') {
-                                final clubID = result['clubID'];
-                                if (clubID != null) {
-                                  // Create the Club object using factory
-                                  final club =
-                                      Club.fromFirestore(result, clubID);
-                                  // Navigate to the club profile page
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          ClubProfilePage(club: club),
-                                    ),
-                                  );
-                                } else {
-                                  // Show error if no clubID is available
-                                  Fluttertoast.showToast(
-                                      msg: 'Club ID is not available');
-                                }
-                              }
+                              final clubID = result['clubID'];
+                              final club = Club.fromFirestore(result, clubID);
+                              // Navigate to the club profile page
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      ClubProfilePage(club: club),
+                                ),
+                              );
                             });
                       }
                       // Fallback for unrecognized result types

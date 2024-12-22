@@ -498,7 +498,11 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                club.clubDescription,
+                                club.status == 'pending'
+                                    ? 'club pending approval...'
+                                    : club.status == 'active'
+                                        ? club.clubDescription
+                                        : 'club disabled',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.grey),
@@ -509,46 +513,54 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        ElevatedButton.icon(
-                          icon: Icon(
-                            Icons.chat,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                          label: Text("Discuss",
-                              style:
-                                  TextStyle(color: Colors.black, fontSize: 12)),
-                          onPressed: () => _openGroupDiscussions(context, club),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 8),
-                            backgroundColor:
-                                Theme.of(context).colorScheme.secondary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          icon: Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                          label: Text(
-                            "Profile",
-                            style: TextStyle(color: Colors.black, fontSize: 12),
-                          ),
-                          onPressed: () =>
-                              _navigateToClubProfile(context, club),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 8),
-                          ),
-                        ),
-                      ],
-                    ),
+                    club.status == 'active'
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              ElevatedButton.icon(
+                                icon: Icon(
+                                  Icons.chat,
+                                  size: 16,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
+                                ),
+                                label: Text("Discuss",
+                                    style: TextStyle(
+                                        color: Colors.black, fontSize: 12)),
+                                onPressed: () => club.status == 'active'
+                                    ? _openGroupDiscussions(context, club)
+                                    : null,
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 8),
+                                  backgroundColor:
+                                      Theme.of(context).colorScheme.secondary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                icon: Icon(
+                                  Icons.info_outline,
+                                  size: 16,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
+                                ),
+                                label: Text(
+                                  "Profile",
+                                  style: TextStyle(
+                                      color: Colors.black, fontSize: 12),
+                                ),
+                                onPressed: () => club.status == 'active'
+                                    ? _navigateToClubProfile(context, club)
+                                    : null,
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 8),
+                                ),
+                              ),
+                            ],
+                          )
+                        : SizedBox.shrink(),
                   ],
                 ),
               ),

@@ -288,7 +288,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
         await friendships.doc(docId).update({'status': status});
         setState(() {
-          _isFriend = status == 'accepted'; // Update state
+          _isFriend = status == 'accepted';
+          _receivedRequest = false;
         });
         Fluttertoast.showToast(
           msg: 'Friend request $status',
@@ -536,6 +537,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                             )
                           : (_receivedRequest)
                               ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     ElevatedButton(
                                       onPressed: _isLoading

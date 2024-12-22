@@ -12,8 +12,8 @@ class Club {
   final DateTime createdAt;
   final int memberCount;
   final String clubImageUrl;
-  final bool? isPublic;
-
+  final bool isPublic;
+  final String status;
   Club(
       {required this.clubID,
       required this.clubName,
@@ -22,7 +22,8 @@ class Club {
       required this.createdAt,
       required this.memberCount,
       required this.clubImageUrl,
-      required this.isPublic});
+      required this.isPublic,
+      required this.status});
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     DateTime parsedDate;
@@ -57,6 +58,7 @@ class Club {
       clubImageUrl: data['clubImageUrl'] ??
           "https://placeholder.com/default-club-image.png",
       isPublic: data['isPublic'] ?? false,
+      status: data['status'] ?? 'pending',
     );
   }
 
@@ -69,7 +71,8 @@ class Club {
       'createdAt': Timestamp.fromDate(createdAt),
       'memberCount': memberCount,
       'clubImageUrl': clubImageUrl,
-      'isPublic': false,
+      'isPublic': isPublic,
+      'status': status,
     };
   }
 }
@@ -135,7 +138,13 @@ class ClubsCollection {
         'status': 'pending', // Initial status is pending
         'createdAt': FieldValue.serverTimestamp(),
       };
-
+      await createNewClub(
+          clubId: requestID,
+          clubCreatorId: clubCreatorId,
+          clubName: clubName,
+          clubDescription: clubDescription,
+          clubImageUrl: clubImageUrl,
+          isPublic: isPublic);
       await requestRef.set(requestData);
       print('Club creation request for "$clubName" submitted successfully!');
     } catch (e) {
@@ -143,66 +152,27 @@ class ClubsCollection {
     }
   }
 
-  Future<void> approveClubCreationRequest(String requestID) async {
+  Future<void> approveClubCreationRequest(String clubId) async {
     try {
-      // Fetch the request data
-      DocumentSnapshot requestDoc = await FirebaseFirestore.instance
+      await clubsCollection.doc(clubId).update({'status': 'active'});
+      await FirebaseFirestore.instance
           .collection('clubCreationRequests')
-          .doc(requestID)
-          .get();
-
-      if (!requestDoc.exists) {
-        print('Request not found.');
-        return;
-      }
-
-      Map<String, dynamic> requestData =
-          requestDoc.data() as Map<String, dynamic>;
-
-      // Create the new club from the request data
-      //final clubRef = FirebaseFirestore.instance.collection('clubs').doc();
-      //final clubID = clubRef.id;
-      createNewClub(
-        clubId: requestID,
-        clubName: requestData['clubName'],
-        clubCreatorId: requestData['clubCreatorId'],
-        clubDescription: requestData['clubDescription'],
-        //createdAt: DateTime.now(),
-        //memberCount: 0,
-        clubImageUrl: requestData['clubImageUrl'],
-        isPublic: requestData['isPublic'],
-      );
-
-      /*   // Add the new club to the clubs collection
-      await clubRef.set(newClub.toFirestore());
-
-      // Add the club creator as the first admin
-      await addUserToClub(
-        userID: requestData['clubCreatorId'],
-        clubID: clubID,
-        userName: await StudentUsersCollection()
-            .getUsername(requestData['clubCreatorId']),
-        role: 'admin',
-      );
-      ChatCollection().createClubChat(clubID, [requestData['clubCreatorId']]);*/
-      // Update the status of the request to 'approved'
-      await requestDoc.reference.update({'status': 'approved'});
-      // delete the request
-      //await requestDoc.reference.delete();
-      print('Club creation request for "${requestData['clubName']}" approved!');
+          .doc(clubId)
+          .delete();
+      print('Club creation request approved!');
     } catch (e) {
       print('Error approving club creation request: $e');
     }
   }
 
-  Future<void> rejectClubCreationRequest(String requestID) async {
+  Future<void> rejectClubCreationRequest(String clubId) async {
     try {
-      // Update the status of the request to 'rejected'
+      // Update the status of the club to 'rejected'
+      await clubsCollection.doc(clubId).update({'status': 'disabled'});
       await FirebaseFirestore.instance
           .collection('clubCreationRequests')
-          .doc(requestID)
-          .update({'status': 'rejected'});
-
+          .doc(clubId)
+          .delete();
       print('Club creation request rejected.');
     } catch (e) {
       throw ('Error rejecting club creation request: $e');
@@ -223,15 +193,15 @@ class ClubsCollection {
       //final clubId = clubRef.id;
 
       final newClub = Club(
-        clubID: clubId,
-        clubName: clubName,
-        clubCreatorId: clubCreatorId,
-        clubDescription: clubDescription,
-        createdAt: DateTime.now(),
-        memberCount: 0,
-        clubImageUrl: clubImageUrl ?? "",
-        isPublic: isPublic,
-      );
+          clubID: clubId,
+          clubName: clubName,
+          clubCreatorId: clubCreatorId,
+          clubDescription: clubDescription,
+          createdAt: DateTime.now(),
+          memberCount: 0,
+          clubImageUrl: clubImageUrl ?? "",
+          isPublic: isPublic,
+          status: 'pending');
 
       await clubRef.set(newClub.toFirestore());
       await addUserToClub(

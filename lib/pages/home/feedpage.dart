@@ -83,16 +83,12 @@ class _FeedPageState extends State<FeedPage> {
         leading: IconButton(
           icon: const Icon(Icons.person),
           onPressed: () {
-            if (userId != null) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProfilePage(userId: userId!),
-                ),
-              );
-            } else {
-              _showErrorToast("User ID not found.");
-            }
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProfilePage(userId: userId!),
+              ),
+            );
           },
         ),
         actions: [
@@ -220,7 +216,7 @@ class _FeedPageState extends State<FeedPage> {
       eventTimeDisplay = "All Day";
     } else if (event.startTime != null && event.endTime != null) {
       eventTimeDisplay =
-      "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
           "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
     } else {
       eventTimeDisplay = "No Time Provided";
@@ -248,7 +244,8 @@ class _FeedPageState extends State<FeedPage> {
               // Event Name
               Text(
                 event.eventName,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
@@ -351,12 +348,14 @@ class _FeedPageState extends State<FeedPage> {
                             },
                           ),
                           FutureBuilder<int>(
-                            future: EngagementsCollection().countEngagementsByType(
+                            future:
+                                EngagementsCollection().countEngagementsByType(
                               eventID: event.eventID,
                               engagementType: 'like',
                             ),
                             builder: (context, snapshot) {
-                              if (snapshot.connectionState == ConnectionState.waiting) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
                                 return Text(".");
                               }
 
@@ -376,6 +375,7 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
+
 // Route builder for smooth slide-up transition
   Route _createSearchRoute() {
     return PageRouteBuilder(

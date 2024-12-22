@@ -110,79 +110,122 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
     try {
       if (isMember) {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text('Confirm'),
-            content: Text('Are you sure you want to leave the club?'),
-            actions: [
-              ElevatedButton(
-                  onPressed: () => Navigator.pop(context), child: Text('No')),
-              OutlinedButton(
-                  onPressed: () async {
-                    await ClubsCollection()
-                        .removeUserFromClub(
-                          userID: currentUserID,
-                          clubID: widget.club.clubID,
-                        )
-                        .then((value) => {
-                              if (value == true)
-                                (Fluttertoast.showToast(
-                                    msg: 'you have left the club'))
-                            });
-                    setState(() {
-                      memberCount--;
-                      isMember = false;
-                    });
-                  },
-                  child: Text('Yes'))
-            ],
-          ),
-        );
+        await _confirmLeaveClub();
       } else if (requested) {
-        await JoinRequest()
-            .undoRequest(
-          widget.club.clubID,
-          currentUserID,
-        )
-            .then((value) {
-          if (value == true) {
-            Fluttertoast.showToast(msg: 'join request cancelled');
-            setState(() {
-              requested = false;
-            });
-          }
+        await _cancelJoinRequest();
+      } else if (widget.club.isPublic) {
+        await _addUserToClub();
+      } else {
+        await _sendJoinRequest();
+      }
+    } catch (e) {
+      print('Error in toggleMembership: $e');
+      _showErrorDialog("Failed to update membership. Please try again.");
+    } finally {
+      if (mounted) {
+        setState(() {
+          isMembershipLoading = false;
         });
-      } else if (widget.club.isPublic ?? false) {
-        await ClubsCollection().addUserToClub(
+      }
+    }
+  }
+
+  Future<void> _confirmLeaveClub() async {
+    final confirmLeave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm'),
+        content: const Text('Are you sure you want to leave the club?'),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('No'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Yes'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmLeave == true) {
+      try {
+        final success = await ClubsCollection().removeUserFromClub(
           userID: currentUserID,
           clubID: widget.club.clubID,
-          userName: currentUserName,
-          role: 'member',
         );
+
+        if (success) {
+          setState(() {
+            memberCount--;
+            isMember = false;
+          });
+          Fluttertoast.showToast(msg: 'You have left the club');
+        }
+      } catch (e) {
+        print(e);
+        _showErrorDialog("Failed to leave the club. Please try again.");
+      }
+    }
+  }
+
+  Future<void> _cancelJoinRequest() async {
+    try {
+      final success = await JoinRequest().undoRequest(
+        widget.club.clubID,
+        currentUserID,
+      );
+
+      if (success) {
         setState(() {
-          isMember = true;
-          memberCount++;
+          requested = false;
         });
-      } else {
-        await JoinRequest()
-            .createJoinRequest(widget.club.clubID, currentUserID)
-            .then((value) => {
-                  if (value == true)
-                    (Fluttertoast.showToast(
-                        msg: 'join request sent! awaiting approval'))
-                });
+        Fluttertoast.showToast(msg: 'Join request cancelled');
+      }
+    } catch (e) {
+      print('Error cancelling join request: $e');
+      _showErrorDialog("Failed to cancel join request. Please try again.");
+    }
+  }
+
+  Future<void> _addUserToClub() async {
+    try {
+      await ClubsCollection().addUserToClub(
+        userID: currentUserID,
+        clubID: widget.club.clubID,
+        userName: currentUserName,
+        role: 'member',
+      );
+
+      setState(() {
+        isMember = true;
+        memberCount++;
+      });
+
+      Fluttertoast.showToast(msg: 'Welcome to the club!');
+    } catch (e) {
+      print('Error adding user to club: $e');
+      _showErrorDialog("Failed to join the club. Please try again.");
+    }
+  }
+
+  Future<void> _sendJoinRequest() async {
+    try {
+      final success = await JoinRequest().createJoinRequest(
+        widget.club.clubID,
+        currentUserID,
+      );
+
+      if (success) {
         setState(() {
           requested = true;
         });
+        Fluttertoast.showToast(msg: 'Join request sent! Awaiting approval.');
       }
     } catch (e) {
-      _showErrorDialog("Failed to update membership. Please try again.");
-      print(e);
-    } finally {
-      setState(() {
-        isMembershipLoading = false;
-      });
+      print('Error sending join request: $e');
+      _showErrorDialog("Failed to send join request. Please try again.");
     }
   }
 
@@ -190,12 +233,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Error"),
+        title: const Text('Error'),
         content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("OK"),
+            child: const Text('OK'),
           ),
         ],
       ),
@@ -586,6 +629,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Widget _buildNonMemberView() {
+    debugPrint('isMembershipLoading: $isMembershipLoading');
+    debugPrint('requested: $requested');
+    debugPrint('widget.club.isPublic: ${widget.club.isPublic}');
+
     return Center(
       child: ElevatedButton.icon(
         onPressed: isMembershipLoading ? null : _toggleMembership,
@@ -600,7 +647,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               )
             : Icon(!requested ? Icons.person_add : Icons.person_remove),
         label: Text(
-          !requested ? "Join Club" : "Undo Request",
+          !requested
+              ? "Join Club"
+              : widget.club.isPublic
+                  ? "Leave Club"
+                  : "Undo Request",
           style: const TextStyle(fontSize: 18),
         ),
       ),
