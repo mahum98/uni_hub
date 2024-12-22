@@ -27,6 +27,7 @@ class _EventPageState extends State<EventPage> {
   int registeredUsersCount = 0;
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   bool isButtonDisabled = false;
+  bool isPast = false;
   final TextEditingController _recipientController = TextEditingController();
 
   @override
@@ -34,6 +35,7 @@ class _EventPageState extends State<EventPage> {
     super.initState();
     isClubAdminFuture = _checkIfUserIsClubAdmin();
     _initializePage();
+    isPast = widget.event.eventDate.toDate().isBefore(DateTime.now());
   }
 
   Future<void> _initializePage() async {
@@ -256,14 +258,12 @@ class _EventPageState extends State<EventPage> {
 
                       // Registration Button
                       ElevatedButton(
-                        onPressed: isButtonDisabled
+                        onPressed: isButtonDisabled || isPast
                             ? null
                             : () async {
                                 await _handleRegistration();
                               },
-                        child: Text(isButtonDisabled
-                            ? "Registration Closed or Already Registered"
-                            : "Register Now"),
+                        child: Text("Register Now"),
                       ),
                     ],
                   ),
@@ -364,7 +364,9 @@ class _EventPageState extends State<EventPage> {
       );
       return;
     }
-
+    setState(() {
+      isButtonDisabled = true;
+    });
     String userName = 'Unknown User';
     try {
       final userDoc = await FirebaseFirestore.instance
@@ -378,8 +380,11 @@ class _EventPageState extends State<EventPage> {
         toastLength: Toast.LENGTH_LONG,
       );
       return;
+    } finally {
+      setState(() {
+        isButtonDisabled = false;
+      });
     }
-
     try {
       if (widget.event.registrationForm != null &&
           widget.event.registrationForm!.isNotEmpty) {
@@ -409,16 +414,20 @@ class _EventPageState extends State<EventPage> {
         msg: 'Failed to register: $e',
         toastLength: Toast.LENGTH_LONG,
       );
+    } finally {
+      setState(() {
+        isButtonDisabled = false;
+      });
     }
+    setState(() {
+      isButtonDisabled = false;
+    });
   }
 
   Future<bool> _checkIfUserIsClubAdmin() async {
     try {
       final event = widget.event;
-      final clubID = event.clubID; // Ensure the `clubID` exists in `event`
-      if (clubID == null) {
-        return false;
-      }
+      final clubID = event.clubID;
 
       // Fetch clubMembers subcollection
       final clubMembersSnapshot = await FirebaseFirestore.instance

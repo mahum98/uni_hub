@@ -213,8 +213,32 @@ class _EventCreationPageState extends State<EventCreationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create New Event'),
-      ),
+          title: const Text('Create New Event'),
+          leading: IconButton(
+              icon: Icon(Icons.arrow_back),
+              onPressed: () async {
+                final shouldPop = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text('Confirm Exit'),
+                    content: Text(
+                        'Are you sure you want to go back? All the data entered will be lost.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.pop(context, false), // Cancel
+                        child: Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.pop(context, true), // Confirm
+                        child: Text('Yes'),
+                      ),
+                    ],
+                  ),
+                );
+                if (shouldPop ?? false) Navigator.pop(context);
+              })),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Form(
