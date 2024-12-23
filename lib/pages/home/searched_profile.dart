@@ -551,9 +551,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
                                     ? null
                                     : () => navigateToChat(
                                         context, widget.user.userID),
-                                label: _isLoading
+                                label: /*_isLoading
                                     ? const CircularProgressIndicator()
-                                    : const Text("Message")),
+                                    :*/
+                                    const Text("Message")),
                             OutlinedButton(
                               onPressed: _isLoading ? null : _removeFriend,
                               child: _isLoading

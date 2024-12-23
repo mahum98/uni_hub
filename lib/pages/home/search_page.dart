@@ -131,7 +131,7 @@ class _SearchPageState extends State<SearchPage> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                Text(
+                /*Text(
                   'Find by filter',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -171,7 +171,7 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 20),*/
                 Text(
                   'Find by category',
                   style: theme.textTheme.bodyLarge?.copyWith(

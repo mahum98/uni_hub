@@ -37,7 +37,7 @@ class AuthService {
 
       // Step 3: Set default profile picture
       String defaultProfilePicture = 'assets/profile_avatars/av1.png';
-      String defaultUserRole = 'student';
+      //  String defaultUserRole = 'student';
       String defaultDepartment = 'not specified';
       String defaultAbout = 'hello there!';
 
@@ -51,7 +51,7 @@ class AuthService {
         profilePicture: defaultProfilePicture,
         about: defaultAbout,
         friendCount: 0,
-        userRole: defaultUserRole,
+        //  userRole: defaultUserRole,
         interests: [],
       );
 

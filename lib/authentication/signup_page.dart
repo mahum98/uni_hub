@@ -59,7 +59,7 @@ class _SignUpPageState extends State<SignUpPage> {
         userEmail: email,
         userName: username,
         profilePicture: selectedAvatar,
-        userRole: 'student',
+        // userRole: 'student',
         friendCount: 0,
         department: 'not specified',
         about: 'Hello there',

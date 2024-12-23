@@ -34,7 +34,7 @@ class StudentUser {
   final String email;
   final String username;
   final String profilePicture;
-  final String userRole;
+  // final String userRole;
   final int friendCount;
   final String department;
   final String about;
@@ -45,7 +45,7 @@ class StudentUser {
     required this.email,
     required this.username,
     required this.profilePicture,
-    this.userRole = 'student',
+    //  this.userRole = 'student',
     this.friendCount = 0,
     this.department = 'not specified',
     this.about = 'hello there!',
@@ -59,7 +59,7 @@ class StudentUser {
       email: data['email'] ?? '',
       username: data['username'] ?? 'Unknown User',
       profilePicture: data['profilePicture'] ?? '',
-      userRole: data['userRole'] ?? 'student',
+      // userRole: data['userRole'] ?? 'student',
       friendCount: data['friendCount'] ?? 0,
       department: data['department'] ?? 'not specified',
       about: data['about'] ?? 'hello there!',
@@ -74,7 +74,7 @@ class StudentUser {
       'email': email,
       'username': username,
       'profilePicture': profilePicture,
-      'userRole': userRole,
+      //  'userRole': userRole,
       'friendCount': friendCount,
       'department': department,
       'about': about,
@@ -121,7 +121,7 @@ class StudentUsersCollection {
       'userId': user.uid,
       'username': userData['username'] ?? '',
       'email': user.email ?? '',
-      'userRole': userData['userRole'] ?? 'student',
+      //  'userRole': userData['userRole'] ?? 'student',
     };
   }
 
@@ -297,7 +297,7 @@ class StudentUsersCollection {
     required String userId,
     required String userEmail,
     required String userName,
-    required String userRole,
+    //  required String userRole,
     required String profilePicture,
     required int friendCount,
     required String department,
@@ -309,7 +309,7 @@ class StudentUsersCollection {
         "email": userEmail,
         "username": userName,
         "profilePicture": profilePicture,
-        "userRole": userRole,
+        //   "userRole": userRole,
         "friendCount": friendCount,
         "clubs": [],
         "department": department,
@@ -321,7 +321,7 @@ class StudentUsersCollection {
     }
   }
 
-  Future<void> updateUserRoleToAdmin(String userId) async {
+  /*Future<void> updateUserRoleToAdmin(String userId) async {
     try {
       await usersCollection.doc(userId).update({
         "userRole": "admin",
@@ -330,7 +330,7 @@ class StudentUsersCollection {
     } catch (e) {
       print("Error updating user role to 'admin': $e");
     }
-  }
+  }*/
 
   Future<void> updateUserRoleToClubMember(String userId) async {
     try {
@@ -385,6 +385,7 @@ class StudentUsersCollection {
       throw e;
     }
   }
+
   Future<void> addEventToUserCalendar(String userID, Event event) async {
     try {
       await FirebaseFirestore.instance
@@ -404,5 +405,4 @@ class StudentUsersCollection {
       print("Error adding event to calendar: $e");
     }
   }
-
 }

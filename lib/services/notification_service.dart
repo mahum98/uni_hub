@@ -47,8 +47,8 @@ class NotificationService {
   Future<String> getAccessToken() async {
     try {
       // Load the service account JSON
-      final key = await rootBundle.loadString(
-          'assets/unihub-7590d-firebase-adminsdk-8zx9v-e58ece2960.json');
+      final key =
+          await rootBundle.loadString('assets/unihub-7590d-6efe92b5685b.json');
 
       // Create the credentials from the service account JSON
       final credentials = ServiceAccountCredentials.fromJson(key);

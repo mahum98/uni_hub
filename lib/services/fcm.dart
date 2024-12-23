@@ -73,8 +73,7 @@ class FCMService {
 */
 
   Future<String> loadPrivateKey() async {
-    return await rootBundle.loadString(
-        'assets/unihub-7590d-firebase-adminsdk-8zx9v-e58ece2960.json');
+    return await rootBundle.loadString('assets/unihub-7590d-6efe92b5685b.json');
   }
 
   // Add your server key here from Firebase Console -> Project Settings -> Cloud Messaging
