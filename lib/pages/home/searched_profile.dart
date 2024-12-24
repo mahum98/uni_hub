@@ -368,13 +368,13 @@ class _SearchedProfileState extends State<SearchedProfile> {
         'createdAt': FieldValue.serverTimestamp(),
       });
     }
-
+    final un=await StudentUsersCollection().getUsername(widget.user.userID);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => ChatScreen(
           chatId: chatRef!.id,
-          otherUsername: '',
+          otherUsername: un,
         ),
       ),
     );

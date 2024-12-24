@@ -92,8 +92,10 @@ class _ChatsPageState extends State<ChatsPage> {
                   itemCount: chats.length,
                   itemBuilder: (context, index) {
                     final chat = chats[index];
+                    if(!chat.exists)return SizedBox.shrink();
                     final participants =
                         List<String>.from(chat['participants']);
+                    if(participants.isEmpty) return SizedBox.shrink();
                     final otherUserId =
                         participants.firstWhere((id) => id != currentUserId);
 

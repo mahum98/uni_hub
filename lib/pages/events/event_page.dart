@@ -288,7 +288,8 @@ class _EventPageState extends State<EventPage> {
         [recipientId, userId]
       }).get();
 
-      snapshots.docs.first.reference.collection('messages').add({
+      final doc=snapshots.docs.first.reference.collection('messages').doc();
+     await doc.set({
         //  'receiverId': recipientId,
         'senderId': userId,
         'text': message,

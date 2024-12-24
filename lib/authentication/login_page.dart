@@ -22,12 +22,12 @@ class _LoginPageState extends State<LoginPage> {
     return email.endsWith('@uni.com');
   }
   void _login() async {
-    // if (!isUniEmail(_emailController.text.trim())) {
-    //   Fluttertoast.showToast(
-    //       msg: 'Please use a "@uni.com" email to log in.', toastLength: Toast.LENGTH_LONG);
-    //
-    //   return;
-    // }
+    if (!isUniEmail(_emailController.text.trim())) {
+      Fluttertoast.showToast(
+          msg: 'Please use a "@uni.com" email to log in.', toastLength: Toast.LENGTH_LONG);
+
+      return;
+    }
     try {
       await _authService.login(
         email: _emailController.text.trim(),
