@@ -56,9 +56,8 @@ dependencies:
   time_picker_spinner: ^1.0.0
   flutter_background_service: ^5.0.10
   flutter_dotenv: ^5.2.1
-  file_picker: ^5.2.5
+  file_picker: ^8.1.6
   firebase_dynamic_links: ^6.0.11
-
 
 dev_dependencies:
   flutter_test:

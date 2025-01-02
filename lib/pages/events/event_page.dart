@@ -288,8 +288,8 @@ class _EventPageState extends State<EventPage> {
         [recipientId, userId]
       }).get();
 
-      final doc=snapshots.docs.first.reference.collection('messages').doc();
-     await doc.set({
+      final doc = snapshots.docs.first.reference.collection('messages').doc();
+      await doc.set({
         //  'receiverId': recipientId,
         'senderId': userId,
         'text': message,
@@ -312,7 +312,7 @@ class _EventPageState extends State<EventPage> {
   }
 
   String generateEventUrl(String eventId) {
-    return 'https://yourapp.com/events/$eventId';
+    return 'https://unihub.com/events/$eventId';
   }
 
   void _showShareDialog(BuildContext context) {
