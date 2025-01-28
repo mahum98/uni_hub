@@ -62,12 +62,10 @@ class ChatCollection {
   }
 
   /// Create club chat room
-  Future<bool> createClubChat(String clubId, List<String> participants) async {
+  Future<bool> createClubChat(String clubId) async {
     try {
       final docRef = await chatCollection.doc(clubId);
-      docRef.set({
-        'participants': participants,
-      });
+      docRef.collection('messages').doc();
       return true;
     } catch (e) {
       throw Exception("Failed to create chat room: $e");

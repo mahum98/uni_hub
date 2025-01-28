@@ -545,9 +545,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               child: Text(
                                 'No clubs found',
                                 style: TextStyle(
-                                  color: theme.colorScheme.onSurface
-                                      .withOpacity(0.7),
-                                ),
+                                    color: theme.colorScheme.onSurface),
                               ),
                             );
                           }
@@ -565,7 +563,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
                               return GestureDetector(
                                 onTap: () {
-                                  _navigateToClubProfile(context, club);
+                                  club.status == 'active'
+                                      ? _navigateToClubProfile(context, club)
+                                      : Fluttertoast.showToast(
+                                          msg: 'this club is pending approval');
                                 },
                                 child: ListTile(
                                   contentPadding: EdgeInsets.all(10),

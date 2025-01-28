@@ -320,14 +320,18 @@ class _SearchPageState extends State<SearchPage> {
                             onTap: () {
                               final clubID = result['clubID'];
                               final club = Club.fromFirestore(result, clubID);
-                              // Navigate to the club profile page
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      ClubProfilePage(club: club),
-                                ),
-                              );
+                              club.status == 'active'
+                                  ?
+                                  // Navigate to the club profile page
+                                  Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            ClubProfilePage(club: club),
+                                      ),
+                                    )
+                                  : Fluttertoast.showToast(
+                                      msg: 'this club is pending approval');
                             });
                       }
                       // Fallback for unrecognized result types

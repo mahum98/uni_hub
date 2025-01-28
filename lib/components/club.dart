@@ -167,12 +167,13 @@ class ClubsCollection {
 
   Future<void> rejectClubCreationRequest(String clubId) async {
     try {
-      // Update the status of the club to 'rejected'
+      /*// Update the status of the club to 'rejected'
       await clubsCollection.doc(clubId).update({'status': 'disabled'});
       await FirebaseFirestore.instance
           .collection('clubCreationRequests')
           .doc(clubId)
-          .delete();
+          .delete();*/
+      await deleteClub(clubId);
       print('Club creation request rejected.');
     } catch (e) {
       throw ('Error rejecting club creation request: $e');
@@ -193,7 +194,7 @@ class ClubsCollection {
       //final clubId = clubRef.id;
 
       final newClub = Club(
-          clubID: clubId,
+          clubID: clubRef.id,
           clubName: clubName,
           clubCreatorId: clubCreatorId,
           clubDescription: clubDescription,
@@ -210,7 +211,7 @@ class ClubsCollection {
         userName: await StudentUsersCollection().getUsername(clubCreatorId),
         role: 'admin',
       );
-      await ChatCollection().createClubChat(clubId, [clubCreatorId]);
+      await ChatCollection().createClubChat(clubId);
       print('Club "$clubName" created successfully!');
     } catch (e) {
       print('Error creating club: $e');
@@ -441,6 +442,27 @@ class ClubsCollection {
     });
   }
 
+  Future<List<Club>> getRequestedClubs(String userId) async {
+    final requests = await FirebaseFirestore.instance
+        .collection('joinRequests')
+        .where('userId', isEqualTo: userId)
+        .get();
+
+    // Collect the futures for the club data retrieval
+    final futures = requests.docs.map((request) async {
+      final d = request.data();
+      final clubs = await ClubsCollection().getClubData(d['clubId']);
+      if (clubs != null) {
+        return Club.fromFirestore(clubs, d['clubId']);
+      }
+      return null; // Explicitly return null for non-existing clubs
+    }).toList();
+
+    // Wait for all futures to resolve and filter out any null values
+    final result = await Future.wait(futures);
+    return result.whereType<Club>().toList(); // Remove any nulls from the list
+  }
+
   Stream<List<Club>> getMemberClubs(String userId) {
     return FirebaseFirestore.instance
         .collection('clubs')
@@ -481,15 +503,49 @@ class ClubsCollection {
     }
   }
 
+  Future<void> _deleteExpiredAnnouncements(String clubId) async {
+    try {
+      final now = DateTime.now();
+
+      // Fetch announcements
+      final query =
+          await clubsCollection.doc(clubId).collection('announcements').get();
+
+      final batch = FirebaseFirestore.instance.batch();
+
+      for (var doc in query.docs) {
+        final data = doc.data();
+        final creationTimestamp = (data['timestamp'] as Timestamp).toDate();
+        final duration = data['duration'] ?? 1;
+
+        // Calculate the expiration date
+        final expirationDate = creationTimestamp.add(Duration(days: duration));
+
+        if (now.isAfter(expirationDate)) {
+          // Add to batch delete if expired
+          batch.delete(doc.reference);
+        }
+      }
+
+      // Commit batch delete
+      await batch.commit();
+      print('Expired announcements deleted successfully.');
+    } catch (e) {
+      print('Error deleting expired announcements: $e');
+    }
+  }
+
   Future<List<Map<String, dynamic>>> getAnnouncements(String clubID) async {
     try {
-      final docSnapshot = await clubsCollection
+      await _deleteExpiredAnnouncements(clubID);
+      final query = await clubsCollection
           .doc(clubID)
           .collection('announcements')
           .orderBy('timestamp', descending: true)
           .get();
-      if (docSnapshot.docs.isNotEmpty) {
-        final data = docSnapshot.docs.map((doc) {
+
+      if (query.docs.isNotEmpty) {
+        final data = query.docs.map((doc) {
           return Announcement(
                   clubId: clubID, // not needed i think but still
                   title: doc.id,

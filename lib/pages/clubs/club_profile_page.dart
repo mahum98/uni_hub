@@ -28,6 +28,8 @@ class ClubProfilePage extends StatefulWidget {
 }
 
 class _ClubProfilePageState extends State<ClubProfilePage> {
+  bool hasNewAnnouncements = false;
+
   late String currentUserName;
   late int memberCount = widget.club.memberCount;
   String currentUserID = FirebaseAuth.instance.currentUser!.uid;
@@ -45,6 +47,23 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   void initState() {
     super.initState();
     _initializePage();
+    _listenForNewAnnouncements();
+  }
+
+  void _listenForNewAnnouncements() {
+    FirebaseFirestore.instance
+        .collection('clubs')
+        .doc(widget.club.clubID)
+        .collection('announcements')
+        .snapshots()
+        .listen((snapshot) {
+      if (snapshot.docs.isNotEmpty) {
+        // Check if there's a new announcement based on timestamp or some logic
+        setState(() {
+          hasNewAnnouncements = true;
+        });
+      }
+    });
   }
 
   void _loadClubEvents() async {
@@ -245,9 +264,85 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     );
   }
 
+  void _showAnnouncementsDialog() {
+    setState(() {
+      hasNewAnnouncements = false; // Clear the alert when dialog is opened
+    });
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Announcements"),
+          content: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _loadAnnouncements(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const CircularProgressIndicator();
+              } else if (snapshot.hasError) {
+                return const Text("Failed to load announcements.");
+              } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                return const Text("No announcements available.");
+              }
+
+              final announcements = snapshot.data!;
+              return SizedBox(
+                width: double.maxFinite,
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: announcements.length,
+                  itemBuilder: (context, index) {
+                    final rawTimestamp = announcements[index]['timestamp'];
+                    final DateTime dateTime = rawTimestamp.toDate();
+                    final String formattedTime =
+                        DateFormat('MMM d, h:mm a').format(dateTime);
+
+                    return ListTile(
+                      title: Text(announcements[index]['title']),
+                      subtitle: Text(announcements[index]['content']),
+                      trailing: Text(formattedTime),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SearchedScaffold(
+    return Scaffold(
+      floatingActionButton: (isAdmin || isMember)
+          ? Stack(
+              children: [
+                FloatingActionButton(
+                  onPressed: _showAnnouncementsDialog,
+                  child: const Icon(Icons.campaign),
+                ),
+                if (hasNewAnnouncements)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -395,7 +490,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                               },
                             ),
                       // if (isAdmin) _buildJoinRequests(),
-                      if (isAdmin || isMember) _buildAnnouncements(),
+                      //if (isAdmin || isMember) _buildAnnouncements(),
                     ],
                   ),
                 ),

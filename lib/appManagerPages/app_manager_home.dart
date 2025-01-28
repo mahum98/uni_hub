@@ -41,8 +41,7 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
   void _adminLogOut() async {
     try {
       await _appManagerAuth.managerSignOut();
-      if (!mounted)
-        return;
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => LoginPage()),
@@ -74,7 +73,9 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            DrawerHeader(child: Text(''),),
+            DrawerHeader(
+              child: Text(''),
+            ),
             ListTile(
               leading: Icon(Icons.home),
               title: Text('Home'),
@@ -96,7 +97,9 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
                 Navigator.pop(context);
               },
             ),
-            SizedBox(height: 120,),
+            SizedBox(
+              height: 120,
+            ),
             ListTile(
               leading: Icon(Icons.logout),
               title: Text('Logout'),
@@ -104,7 +107,6 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
                 _adminLogOut();
               },
             ),
-
           ],
         ),
       ),
@@ -125,20 +127,21 @@ class _AppManagerHomePageState extends State<AppManagerHomePage> {
                 mainAxisSpacing: 16,
                 crossAxisSpacing: 16,
                 children: [
-
                   _buildDashboardItem(
                       context, Icons.show_chart, "Analytics", AnalyticsPage()),
-                  _buildDashboardItem(
-                      context, Icons.emoji_events, "Achievements", AchievementsPage()),
+                  _buildDashboardItem(context, Icons.emoji_events,
+                      "Achievements", AchievementsPage()),
                   _buildDashboardItem(
                       context, Icons.groups, "Clubs", ManageClubsPage()),
                   _buildDashboardItem(
                       context, Icons.group, "Users", ManageUsersPage()),
+/*
                   _buildDashboardItem(
                       context, Icons.person_pin_sharp, "Requests", ManageRequestsPage()),
-                  _buildDashboardItem(
-                  context, Icons.report_gmailerrorred_sharp, "Reports", ManageReportsPage()),
-              ],
+*/
+                  _buildDashboardItem(context, Icons.report_gmailerrorred_sharp,
+                      "Reports", ManageReportsPage()),
+                ],
               ),
             ),
           ],
@@ -207,4 +210,3 @@ class ClubsPage extends StatelessWidget {
     );
   }
 }
-

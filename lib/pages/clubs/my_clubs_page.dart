@@ -417,6 +417,75 @@ class _MyClubsPageState extends State<MyClubsPage> {
             stream: clubs.getMemberClubs(currentUserId!),
             emptyMessage: "You have not joined any clubs.",
           ),
+          FutureBuilder(
+            future: clubs.getRequestedClubs(currentUserId!),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const SizedBox.shrink();
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    "Error fetching data. Please try again later ${snapshot.error.toString()}",
+                    style: TextStyle(fontSize: 16, color: Colors.red),
+                  ),
+                );
+              }
+              final clubs = snapshot.data!;
+              return Column(
+                children: clubs.map((club) {
+                  return Card(
+                    elevation: 3,
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.primary,
+                                child: const Icon(Icons.group,
+                                    color: Colors.white),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      club.clubName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'membership pending approval...',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          const TextStyle(color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -499,7 +568,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               const SizedBox(height: 4),
                               Text(
                                 club.status == 'pending'
-                                    ? 'club pending approval...'
+                                    ? 'club creation pending approval...'
                                     : club.status == 'active'
                                         ? club.clubDescription
                                         : 'club disabled',
