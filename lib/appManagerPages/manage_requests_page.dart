@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
@@ -18,7 +17,7 @@ Stream<List<Map<String, dynamic>>> getPendingClubCreationRequests() {
       .snapshots()
       .map((snapshot) {
     return snapshot.docs.map((doc) {
-      Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+      Map<String, dynamic> data = doc.data();
       data['id'] = doc.id; // Add document ID for reference
       return data;
     }).toList();

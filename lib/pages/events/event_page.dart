@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_dynamic_links/firebase_dynamic_links.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
@@ -10,8 +9,6 @@ import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 class EventPage extends StatefulWidget {
   final Event event;

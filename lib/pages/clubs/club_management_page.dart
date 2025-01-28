@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import '../../components/club.dart';
 import '../../components/join_request.dart';

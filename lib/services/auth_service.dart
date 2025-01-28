@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/appManagerPages/app_manager_home.dart';
 import 'package:uni_hub/pages/home/homepage.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/authentication/on_boarding_page.dart';

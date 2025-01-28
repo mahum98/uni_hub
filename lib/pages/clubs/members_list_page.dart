@@ -105,7 +105,7 @@ class MembersListPage extends StatelessWidget {
             MaterialPageRoute(
               builder: (context) =>
                   FirebaseAuth.instance.currentUser?.uid != userID
-                      ? SearchedProfile(user: s!)
+                      ? SearchedProfile(user: s)
                       : ProfilePage(userId: userID),
             ),
           );

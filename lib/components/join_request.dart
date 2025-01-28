@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/user.dart';
 

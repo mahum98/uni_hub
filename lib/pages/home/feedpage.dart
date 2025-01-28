@@ -86,7 +86,7 @@ class _FeedPageState extends State<FeedPage> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ProfilePage(userId: userId!),
+                builder: (context) => ProfilePage(userId: userId),
               ),
             );
           },

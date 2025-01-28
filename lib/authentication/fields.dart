@@ -18,7 +18,7 @@ class UsernameField extends StatelessWidget {
         Text(
           'Username',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.normal,
             fontSize: 16,
           ),
@@ -69,7 +69,7 @@ class EmailField extends StatelessWidget {
         Text(
           'Email',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.normal,
             fontSize: 16,
           ),
@@ -128,7 +128,7 @@ class _PasswordFieldState extends State<PasswordField> {
         Text(
           'Password',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.normal,
             fontSize: 16,
           ),

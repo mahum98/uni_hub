@@ -1,13 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/appManagerPages/manage_requests_page.dart';
 import '../../themes/custom_scaffold.dart';
-import 'package:uni_hub/appManagerPages/app_manager_notifications.dart';
 import 'package:uni_hub/appManagerPages/manage_reports_page.dart';
 import 'package:uni_hub/appManagerPages/manage_clubs_page.dart';
 import 'package:uni_hub/appManagerPages/manage_users_page.dart';
-import 'package:uni_hub/appManagerPages/manage_calendar_page.dart';
 import '../authentication/login_page.dart';
 import '../services/appManager_auth.dart';
 

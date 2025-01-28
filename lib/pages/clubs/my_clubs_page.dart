@@ -1,12 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/clubs/club_profile_page.dart';
 import 'dart:io';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
 import 'package:uni_hub/themes/pinkScaffold.dart';
