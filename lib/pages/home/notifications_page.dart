@@ -172,6 +172,7 @@ class NotificationsPageState extends State<NotificationsPage> {
                             builder: (context) => ChatScreen(
                               chatId: chat.docs.first.id,
                               otherUsername: otherUserName,
+                              otherUserId: notification.senderId,
                             ),
                           ),
                         );

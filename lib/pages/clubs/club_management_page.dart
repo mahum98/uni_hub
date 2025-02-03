@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import '../../components/club.dart';
@@ -7,6 +8,8 @@ import '../../components/join_request.dart';
 import '../../components/user.dart';
 import '../../themes/custom_scaffold.dart';
 import 'package:intl/src/intl/date_format.dart';
+
+import '../../themes/searched_scaffold.dart';
 
 class ClubManagementPage extends StatefulWidget {
   final String clubID;
@@ -61,25 +64,20 @@ class ClubManagementPageState extends State<ClubManagementPage> {
   }
 
   Widget _buildAnnouncements() {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Club Announcements",
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            IconButton(
-                onPressed: () => setState(() {}), icon: Icon(Icons.refresh))
-          ],
-        ),
-        Row(children: [
-          /*IconButton(
-            onPressed: () => _createAnnouncementDialog(context, widget.clubID)
-                .then((value) => {if (value == true) setState(() {})}),
-            icon: Icon(Icons.add),
-          ),*/
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Club Announcements",
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              IconButton(
+                  onPressed: () => setState(() {}), icon: Icon(Icons.refresh))
+            ],
+          ),
           const SizedBox(height: 16),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _loadAnnouncements(),
@@ -94,69 +92,61 @@ class ClubManagementPageState extends State<ClubManagementPage> {
               }
               final announcements = snapshot.data!;
 
-              return Expanded(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: announcements.length,
-                  itemBuilder: (context, index) {
-                    final rawTimestamp = announcements[index]['timestamp'];
-                    final DateTime dateTime = rawTimestamp.toDate();
-                    final String formattedTime =
-                        DateFormat('MMM d, h:mm a').format(dateTime);
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+              return ListView.builder(
+                shrinkWrap: true,
+                physics:
+                    NeverScrollableScrollPhysics(), // Prevents nested scrolling issues
+                itemCount: announcements.length,
+                itemBuilder: (context, index) {
+                  final rawTimestamp = announcements[index]['timestamp'];
+                  final DateTime dateTime = rawTimestamp.toDate();
+                  final String formattedTime =
+                      DateFormat('MMM d, h:mm a').format(dateTime);
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 2,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(16),
+                      title: Text(
+                        announcements[index]['title'],
+                        style: Theme.of(context).textTheme.bodyLarge,
                       ),
-                      elevation: 2,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(16),
-                        title: Text(
-                          announcements[index]['title'],
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        subtitle: Text(
-                          announcements[index]['content'],
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                        ), //onTap:),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              formattedTime,
-                              style: Theme.of(context).textTheme.bodySmall,
+                      subtitle: Text(announcements[index]['content']),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            formattedTime,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.edit, color: Colors.blue),
+                            onPressed: () => _createAnnouncementDialog(
+                              context,
+                              widget.clubID,
+                              announcements[index],
                             ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.edit,
-                                color: Colors.blue,
-                              ),
-                              onPressed: () => _createAnnouncementDialog(
-                                context,
-                                widget.clubID,
-                                announcements[index],
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _deleteAnnouncement(
-                                  widget.clubID, announcements[index]['title']),
-                            ),
-                          ],
-                        ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete, color: Colors.red),
+                            onPressed: () => _deleteAnnouncement(
+                                widget.clubID, announcements[index]['title']),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               );
             },
           ),
-        ]),
-      ],
+          // for space at the end so last tile doesnt get covered by the floating action btn:
+          SizedBox(height: 20),
+        ],
+      ),
     );
   }
 
@@ -536,8 +526,8 @@ class ClubManagementPageState extends State<ClubManagementPage> {
           .collection('announcements')
           .doc(title);
       await annRef.delete();
-
       Fluttertoast.showToast(msg: "Announcement deleted successfully");
+      setState(() {}); // bit crude
     } catch (error) {
       Fluttertoast.showToast(msg: "Error: $error");
     }
@@ -598,129 +588,131 @@ class ClubManagementPageState extends State<ClubManagementPage> {
   }
 */
   Widget _buildJoinRequests() {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Club Join Requests",
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            IconButton(
-                onPressed: () => setState(() {}), icon: Icon(Icons.refresh))
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: FutureBuilder<List<StudentUser>>(
-            future: JoinRequest().getPendingRequests(widget.clubID),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              } else if (snapshot.hasError) {
-                return const Center(
-                    child: Text("Failed to load join requests."));
-              } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const Center(child: Text("No pending join requests."));
-              }
-
-              final requests = snapshot.data!;
-              return Column(
-                children: [
-                  ElevatedButton.icon(
-                    icon: const Icon(Icons.check),
-                    label: const Text("Approve All"),
-                    onPressed: () {
-                      for (var user in requests) {
-                        JoinRequest()
-                            .approveRequest(widget.clubID, user.userID);
-                      }
-                      setState(() {});
-                      Fluttertoast.showToast(
-                          msg: 'all requests approved successfully');
-                    },
-                  ),
-                  ElevatedButton.icon(
-                    icon: const Icon(Icons.close),
-                    label: const Text("Deny All"),
-                    onPressed: () {
-                      for (var user in requests) {
-                        JoinRequest().denyRequest(widget.clubID, user.userID);
-                      }
-                      setState(() {});
-                      Fluttertoast.showToast(
-                          msg: 'all requests denied successfully');
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: requests.length,
-                    itemBuilder: (context, index) {
-                      final user = requests[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        elevation: 2,
-                        child: ListTile(
-                          title: Text(user.username),
-                          subtitle: Text(user.email),
-                          leading: CircleAvatar(
-                            child: Text(user.username[0].toUpperCase()),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.check,
-                                    color: Colors.green),
-                                onPressed: () {
-                                  JoinRequest()
-                                      .approveRequest(
-                                          widget.clubID, user.userID)
-                                      .then((value) {
-                                    if (value == true) {
-                                      Fluttertoast.showToast(
-                                          msg: 'request approved!');
-                                      setState(() {});
-                                    }
-                                    Fluttertoast.showToast(
-                                        msg:
-                                            'error: failed to approve request');
-                                  });
-                                },
-                              ),
-                              IconButton(
-                                icon:
-                                    const Icon(Icons.close, color: Colors.red),
-                                onPressed: () {
-                                  JoinRequest()
-                                      .denyRequest(widget.clubID, user.userID)
-                                      .then((value) {
-                                    if (value == true) {
-                                      Fluttertoast.showToast(
-                                          msg: 'request denied');
-                                      setState(() {});
-                                    }
-                                    Fluttertoast.showToast(
-                                        msg: 'error: failed to deny request');
-                                  });
-                                },
-                              ),
-                            ],
-                          ),
-                          onTap: () => _viewProfile(context, user),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              );
-            },
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Club Join Requests",
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              IconButton(
+                  onPressed: () => setState(() {}), icon: Icon(Icons.refresh))
+            ],
           ),
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: FutureBuilder<List<StudentUser>>(
+              future: JoinRequest().getPendingRequests(widget.clubID),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return const Center(
+                      child: Text("Failed to load join requests."));
+                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(child: Text("No pending join requests."));
+                }
+
+                final requests = snapshot.data!;
+                return Column(
+                  children: [
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.check),
+                      label: const Text("Approve All"),
+                      onPressed: () {
+                        for (var user in requests) {
+                          JoinRequest()
+                              .approveRequest(widget.clubID, user.userID);
+                        }
+                        setState(() {});
+                        Fluttertoast.showToast(
+                            msg: 'all requests approved successfully');
+                      },
+                    ),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.close),
+                      label: const Text("Deny All"),
+                      onPressed: () {
+                        for (var user in requests) {
+                          JoinRequest().denyRequest(widget.clubID, user.userID);
+                        }
+                        setState(() {});
+                        Fluttertoast.showToast(
+                            msg: 'all requests denied successfully');
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: requests.length,
+                      itemBuilder: (context, index) {
+                        final user = requests[index];
+                        return Card(
+                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          elevation: 2,
+                          child: ListTile(
+                            title: Text(user.username),
+                            subtitle: Text(user.email),
+                            leading: CircleAvatar(
+                              child: Text(user.username[0].toUpperCase()),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.check,
+                                      color: Colors.green),
+                                  onPressed: () {
+                                    JoinRequest()
+                                        .approveRequest(
+                                            widget.clubID, user.userID)
+                                        .then((value) {
+                                      if (value == true) {
+                                        Fluttertoast.showToast(
+                                            msg: 'request approved!');
+                                        setState(() {});
+                                      }
+                                      Fluttertoast.showToast(
+                                          msg:
+                                              'error: failed to approve request');
+                                    });
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close,
+                                      color: Colors.red),
+                                  onPressed: () {
+                                    JoinRequest()
+                                        .denyRequest(widget.clubID, user.userID)
+                                        .then((value) {
+                                      if (value == true) {
+                                        Fluttertoast.showToast(
+                                            msg: 'request denied');
+                                        setState(() {});
+                                      }
+                                      Fluttertoast.showToast(
+                                          msg: 'error: failed to deny request');
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                            onTap: () => _viewProfile(context, user),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 

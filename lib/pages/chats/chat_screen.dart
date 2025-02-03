@@ -11,11 +11,12 @@ import '../../services/fcm.dart';
 class ChatScreen extends StatefulWidget {
   final String chatId;
   final String otherUsername;
-
+  final String? otherUserId;
   const ChatScreen({
     Key? key,
     required this.chatId,
     required this.otherUsername,
+    this.otherUserId,
   }) : super(key: key);
 
   @override
@@ -125,7 +126,19 @@ class _ChatScreenState extends State<ChatScreen> {
     _messageController.dispose();
     _scrollController.dispose();
     _isLoading.dispose();
+    _markAsRead();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _markAsRead();
+  }
+
+  Future<void> _markAsRead() async {
+    await NotificationModel.deleteMessageNotifications(
+        currentUserId, widget.otherUserId ?? '');
   }
 
   @override
@@ -139,7 +152,7 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             // Messages List
             Expanded(
-              child: StreamBuilder<List<Chat>>(
+              child: StreamBuilder<List<TextMessage>>(
                 stream: chatCollection.getMessages(widget.chatId),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -147,6 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   }
 
                   final messages = snapshot.data ?? [];
+                  String? lastDate; // Track last message's date
 
                   return ListView.builder(
                     reverse: true,
@@ -155,13 +169,56 @@ class _ChatScreenState extends State<ChatScreen> {
                     itemBuilder: (context, index) {
                       final message = messages[index];
                       final isMe = message.senderId == currentUserId;
-                      return _buildMessageBubble(
-                        context,
-                        message.text,
-                        message.timestamp,
-                        isMe,
-                        message.msgId,
-                        message.senderName,
+
+                      // Extract the date from timestamp
+                      final messageDate =
+                          DateFormat('MMM dd, yyyy').format(message.timestamp);
+
+                      // Show date checkpoint if it's a new date
+                      bool showDateHeader = lastDate != messageDate;
+                      lastDate = messageDate;
+
+                      return Column(
+                        children: [
+                          if (showDateHeader) // Insert date checkpoint
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Center(
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        Theme.of(context).colorScheme.surface,
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(10)),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.1),
+                                        blurRadius: 4,
+                                        offset: const Offset(2, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Text(
+                                    messageDate,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          _buildMessageBubble(
+                            context,
+                            message.text,
+                            message.timestamp,
+                            isMe,
+                            message.msgId,
+                            message.senderName,
+                          ),
+                        ],
                       );
                     },
                   );

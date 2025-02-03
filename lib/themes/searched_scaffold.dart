@@ -20,17 +20,15 @@ class SearchedScaffold extends StatelessWidget {
           children: [
             // Background Images
             Positioned(
-              top: 0,
-              right: 0,
+                top: 0,
+                right: 0,
                 child: Opacity(
-                  opacity:
-                  0.5, // Set the desired opacity value (e.g., 0.2 for 20% opacity)
+                  opacity: 0.5,
                   child: Image.asset(
                     image,
                     width: 370,
                   ),
-            )
-            ),
+                )),
             if (body != null)
               SafeArea(
                 child: Padding(

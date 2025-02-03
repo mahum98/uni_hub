@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
 
 /// Represents a single chat message
-class Chat {
+class TextMessage {
   final String msgId;
   final String senderId;
   final String? senderName; // For one-to-one chats; can be null for group chats
@@ -10,7 +10,7 @@ class Chat {
   final DateTime timestamp;
   //final bool isRead;
 
-  Chat({
+  TextMessage({
     required this.msgId,
     required this.senderId,
     required this.senderName,
@@ -31,8 +31,8 @@ class Chat {
   }
 
   /// Creates a Chat instance from Firestore data
-  factory Chat.fromFirestore(Map<String, dynamic> data, String msgId) {
-    return Chat(
+  factory TextMessage.fromFirestore(Map<String, dynamic> data, String msgId) {
+    return TextMessage(
       msgId: msgId,
       senderId: data['senderId'] ?? '',
       senderName: data['senderName'] ?? '',
@@ -89,6 +89,16 @@ class ChatCollection {
   }
 
   /// Fetches chat rooms for a specific participant
+  Stream<QuerySnapshot<Object?>> getChatsAsStream(String userId) {
+    return chatCollection
+        .where('participants', arrayContains: userId)
+        .orderBy('createdAt', descending: true)
+        .snapshots();
+    //.map((snapshot) =>
+    //   snapshot.docs.map((doc) => doc as Map<String, dynamic>).toList());
+  }
+
+  /// Fetches chat rooms for a specific participant
   Future<List<DocumentSnapshot>> getChats(String userId) async {
     try {
       final snapshot = await chatCollection
@@ -128,7 +138,7 @@ class ChatCollection {
     try {
       DocumentReference msgRef =
           await chatCollection.doc(chatId).collection('messages').doc();
-      final chat = Chat(
+      final chat = TextMessage(
         msgId: msgRef.id,
         senderId: senderId,
         senderName: senderName,
@@ -192,14 +202,14 @@ class ChatCollection {
   }
 
   /// Fetches messages from a specific chat room
-  Stream<List<Chat>> getMessages(String chatId) {
+  Stream<List<TextMessage>> getMessages(String chatId) {
     return chatCollection
         .doc(chatId)
         .collection('messages')
         .orderBy('timestamp', descending: true)
         .snapshots()
         .map((snapshot) => snapshot.docs
-            .map((doc) => Chat.fromFirestore(doc.data(), doc.id))
+            .map((doc) => TextMessage.fromFirestore(doc.data(), doc.id))
             .toList());
   }
 

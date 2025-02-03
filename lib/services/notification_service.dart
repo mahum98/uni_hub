@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -56,7 +55,7 @@ class NotificationService {
 
       // Extract and return the access token
       final accessToken = authClient.credentials.accessToken;
-      return accessToken.data ?? '';
+      return accessToken.data;
     } catch (e) {
       throw Exception('Failed to get access token: $e');
     }
@@ -191,6 +190,7 @@ class NotificationService {
           builder: (context) => ChatScreen(
             chatId: chatId,
             otherUsername: otherUsername,
+            otherUserId: data['senderId'],
           ),
         ),
       );

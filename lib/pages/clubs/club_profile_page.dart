@@ -11,6 +11,7 @@ import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/components/join_request.dart';
+import '../../themes/custom_scaffold.dart';
 import '../events/event_management_page.dart';
 import 'club_management_page.dart';
 import 'members_list_page.dart';
@@ -272,38 +273,67 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       builder: (context) {
         return AlertDialog(
           title: const Text("Announcements"),
-          content: FutureBuilder<List<Map<String, dynamic>>>(
-            future: _loadAnnouncements(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const CircularProgressIndicator();
-              } else if (snapshot.hasError) {
-                return const Text("Failed to load announcements.");
-              } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const Text("No announcements available.");
-              }
+          content: SizedBox(
+            height: 400,
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _loadAnnouncements(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const CircularProgressIndicator();
+                } else if (snapshot.hasError) {
+                  return const Text("Failed to load announcements.");
+                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Text("No announcements available.");
+                }
 
-              final announcements = snapshot.data!;
-              return SizedBox(
-                width: double.maxFinite,
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: announcements.length,
-                  itemBuilder: (context, index) {
-                    final rawTimestamp = announcements[index]['timestamp'];
-                    final DateTime dateTime = rawTimestamp.toDate();
-                    final String formattedTime =
-                        DateFormat('MMM d, h:mm a').format(dateTime);
+                final announcements = snapshot.data!;
+                return SizedBox(
+                  width: double.maxFinite,
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: announcements.length,
+                    itemBuilder: (context, index) {
+                      final rawTimestamp = announcements[index]['timestamp'];
+                      final DateTime dateTime = rawTimestamp.toDate();
+                      final String formattedTime =
+                          DateFormat('MMM d, h:mm a').format(dateTime);
 
-                    return ListTile(
-                      title: Text(announcements[index]['title']),
-                      subtitle: Text(announcements[index]['content']),
-                      trailing: Text(formattedTime),
-                    );
-                  },
-                ),
-              );
-            },
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                        elevation: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                announcements[index]['title'],
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                announcements[index]['content'],
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.bottomRight,
+                                child: Text(
+                                  formattedTime,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
           ),
         );
       },
@@ -314,30 +344,33 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: (isAdmin || isMember)
-          ? Stack(
-              children: [
-                FloatingActionButton(
-                  onPressed: _showAnnouncementsDialog,
-                  child: const Icon(Icons.campaign),
-                ),
-                if (hasNewAnnouncements)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 2,
+          ? Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Stack(
+                children: [
+                  FloatingActionButton(
+                    onPressed: _showAnnouncementsDialog,
+                    child: const Icon(Icons.campaign),
+                  ),
+                  if (hasNewAnnouncements)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white,
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             )
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endTop,

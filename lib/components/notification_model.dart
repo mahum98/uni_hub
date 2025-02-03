@@ -94,6 +94,28 @@ class NotificationModel {
     }
   }
 
+  static deleteMessageNotifications(String userId, String senderId) async {
+    try {
+      // Fetch notifications for the user
+      final ref = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('receiverId', isEqualTo: userId)
+          .where('senderId', isEqualTo: senderId)
+          .where('type', isEqualTo: 'text_message')
+          .get();
+
+      // Delete each notification document
+      for (var doc in ref.docs) {
+        await FirebaseFirestore.instance
+            .collection('notifications')
+            .doc(doc.id)
+            .delete();
+      }
+    } catch (e) {
+      print("Error deleting text notifications: $e");
+    }
+  }
+
   /// Delete a notification
   static Future<void> deleteNotification(String id) async {
     try {
@@ -139,5 +161,16 @@ class NotificationModel {
           .map((doc) => NotificationModel.fromMap(doc.data(), doc.id))
           .toList();
     });
+  }
+
+  static Future<bool> isTextNotification(
+      String currentUserId, String otherUserId) async {
+    final docs = await FirebaseFirestore.instance
+        .collection('notifications')
+        .where('senderId', isEqualTo: otherUserId)
+        .where('receiverId', isEqualTo: currentUserId)
+        .where('type', isEqualTo: 'text_message')
+        .get();
+    return docs.docs.isNotEmpty;
   }
 }

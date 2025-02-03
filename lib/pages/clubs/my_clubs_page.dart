@@ -374,6 +374,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
         builder: (context) => ChatScreen(
           chatId: club.clubID,
           otherUsername: club.clubName,
+          otherUserId: club.clubID,
         ),
       ),
     );

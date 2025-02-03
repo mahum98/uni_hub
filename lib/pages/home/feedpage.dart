@@ -1,8 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/home/calendar_page.dart';
@@ -19,6 +21,7 @@ class FeedPage extends StatefulWidget {
 }
 
 class _FeedPageState extends State<FeedPage> {
+  bool hasUnreadNotifications = false;
   late String userId;
   List<Event> events = [];
   bool isLoading = true;
@@ -29,6 +32,7 @@ class _FeedPageState extends State<FeedPage> {
     super.initState();
     _getUserId();
     _fetchEvents();
+    _listenForUnreadNotifications();
   }
 
   // Fetch the current user's ID from Firebase Auth
@@ -92,26 +96,17 @@ class _FeedPageState extends State<FeedPage> {
           },
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => NotificationsPage(),
-                ),
-              );
-            },
-          ),
+          notificationsIcon(),
           IconButton(
             icon: const Icon(Icons.calendar_month),
             onPressed: () {
               Navigator.push(
                 context,
-                  MaterialPageRoute(
-                    builder: (context) => CalendarPage(userID: userId), // Pass the userID
-                  ),
-                );
+                MaterialPageRoute(
+                  builder: (context) =>
+                      CalendarPage(userID: userId), // Pass the userID
+                ),
+              );
             },
           ),
         ],
@@ -395,6 +390,50 @@ class _FeedPageState extends State<FeedPage> {
           child: child,
         );
       },
+    );
+  }
+
+  void _listenForUnreadNotifications() {
+    FirebaseFirestore.instance
+        .collection('notifications')
+        .where('receiverId', isEqualTo: userId)
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .listen((snapshot) {
+      setState(() {
+        hasUnreadNotifications =
+            snapshot.docs.isNotEmpty; // This ensures the UI updates
+      });
+    });
+  }
+
+  Widget notificationsIcon() {
+    return Stack(
+      children: [
+        IconButton(
+          icon: Icon(Icons.notifications),
+          onPressed: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => NotificationsPage()),
+            );
+            // _listenForUnreadNotifications();
+          },
+        ),
+        if (hasUnreadNotifications) // Conditionally show red dot
+          Positioned(
+            right: 10, // Adjust position as needed
+            top: 10,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
