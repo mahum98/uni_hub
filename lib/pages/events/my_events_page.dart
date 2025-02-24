@@ -13,7 +13,7 @@ class MyEventsPage extends StatelessWidget {
     try {
       // Fetch all events
       QuerySnapshot snapshot =
-      await FirebaseFirestore.instance.collection('events').get();
+          await FirebaseFirestore.instance.collection('events').get();
 
       // Initialize lists for categorized events
       List<Event> upcomingEvents = [];
@@ -119,7 +119,7 @@ class MyEventsPage extends StatelessWidget {
           eventTimeDisplay = "All Day";
         } else if (event.startTime != null && event.endTime != null) {
           eventTimeDisplay =
-          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+              "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
               "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
         } else {
           eventTimeDisplay = "No Specific Time";
@@ -138,7 +138,8 @@ class MyEventsPage extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => EventPage(event: event),
+                  builder: (context) => EventPage(
+                      event: event, isAdmin: event.postedBy == userID),
                 ),
               );
             },

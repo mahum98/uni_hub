@@ -8,19 +8,22 @@ import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
+import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
+
+import '../tasks/manage_tasks_page.dart';
 
 class EventPage extends StatefulWidget {
   final Event event;
-
-  const EventPage({Key? key, required this.event}) : super(key: key);
+  final bool isAdmin;
+  const EventPage({Key? key, required this.event, required this.isAdmin})
+      : super(key: key);
 
   @override
   State<EventPage> createState() => _EventPageState();
 }
 
 class _EventPageState extends State<EventPage> {
-  late Future<bool> isClubAdminFuture;
   int registeredUsersCount = 0;
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   bool isButtonDisabled = false;
@@ -30,7 +33,6 @@ class _EventPageState extends State<EventPage> {
   @override
   void initState() {
     super.initState();
-    isClubAdminFuture = _checkIfUserIsClubAdmin();
     _initializePage();
     isPast = widget.event.eventDate.toDate().isBefore(DateTime.now());
   }
@@ -132,9 +134,9 @@ class _EventPageState extends State<EventPage> {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 26),
-
-                      // Registered Users Section
-                      _buildRegisteredUsersSection(),
+                      if (widget.isAdmin)
+                        // Registered Users Section
+                        _buildRegisteredUsersSection(),
 
                       // Event Details Card
                       Card(
@@ -474,51 +476,61 @@ class _EventPageState extends State<EventPage> {
   }
 
   Widget _buildRegisteredUsersSection() {
-    return FutureBuilder<bool>(
-      future: isClubAdminFuture,
+    return FutureBuilder<int>(
+      future: _getRegisteredUsersCount(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CircularProgressIndicator();
+          return Center(child: const CircularProgressIndicator());
         }
         if (snapshot.hasError) {
           return Text("Error: ${snapshot.error}");
         }
-        if (snapshot.data == true) {
-          return FutureBuilder<int>(
-            future: _getRegisteredUsersCount(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const CircularProgressIndicator();
-              }
-              if (snapshot.hasError) {
-                return Text("Error: ${snapshot.error}");
-              }
 
-              final count = snapshot.data ?? 0;
-              return TextButton(
-                onPressed: count > 0
-                    ? () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                RegisteredUsersPage(event: widget.event),
-                          ),
-                        )
-                    : null,
-                child: Text(
-                  "Registered Users: $count",
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: count > 0
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).disabledColor,
-                  ),
+        final count = snapshot.data ?? 0;
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            TextButton(
+              onPressed: count > 0
+                  ? () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              RegisteredUsersPage(event: widget.event),
+                        ),
+                      )
+                  : null,
+              child: Text(
+                "Registered Users: $count",
+                style: TextStyle(
+                  fontSize: 18,
+                  color: count > 0
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).disabledColor,
                 ),
-              );
-            },
-          );
-        }
-        return const SizedBox.shrink();
+              ),
+            ),
+            IconButton(
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => ManageTasksPage(
+                            clubId: widget.event.clubID,
+                            eventId: widget.event.eventID,
+                            isAdmin: widget.isAdmin, // extra
+                          ))),
+              icon: Icon(Icons.checklist),
+              tooltip: "manage tasks",
+            ),
+            IconButton(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) =>
+                            EventCreationPage(clubID: widget.event.clubID))),
+                icon: Icon(Icons.edit))
+          ],
+        );
       },
     );
   }
