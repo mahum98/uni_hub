@@ -222,7 +222,10 @@ class _FeedPageState extends State<FeedPage> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => EventPage(event: event),
+            builder: (context) => EventPage(
+              event: event,
+              isAdmin: event.postedBy == userId,
+            ),
           ),
         );
       },

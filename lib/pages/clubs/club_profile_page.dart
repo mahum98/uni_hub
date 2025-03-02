@@ -557,7 +557,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => EventPage(event: event),
+              builder: (context) => EventPage(event: event, isAdmin: isAdmin),
             ),
           );
         },
