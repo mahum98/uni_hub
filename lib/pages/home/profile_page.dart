@@ -270,27 +270,78 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  void _navigateToRequests() {
+   // Navigator.push(
+      //context,
+      // MaterialPageRoute(
+      //   builder: (context) => RequestScreen(userId: currentUserId),
+      //),
+    //);
+  }
+
+  void _navigateToReports() {
+    // Navigator.push(
+    //   context,
+    //   MaterialPageRoute(
+    //     builder: (context) => ReportsScreen(userId: currentUserId), // Create or update this screen
+    //   ),
+    // );
+  }
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return CustomScaffold(
       appBar: AppBar(
-        elevation: 0,
-        title: Text(
-          "My Profile",
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout_outlined),
-            onPressed: _logOut, // Call the logout method
+          elevation: 0,
+          title: Text(
+            "My Profile",
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-        ],
-      ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.pop(context),
+          ),
+          actions: [
+      PopupMenuButton<String>(
+      icon: const Icon(Icons.menu), // Dropdown icon
+      onSelected: (String value) {
+        switch (value) {
+          case 'my_requests':
+            _navigateToRequests();
+            break;
+          case 'my_reports':
+            _navigateToReports();
+            break;
+          case 'logout':
+            _logOut();
+            break;
+        }
+      },
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+        const PopupMenuItem<String>(
+          value: 'my_requests',
+          child: ListTile(
+            leading: Icon(Icons.request_page),
+            title: Text('My Requests'),
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'my_reports',
+          child: ListTile(
+            leading: Icon(Icons.report),
+            title: Text('My Reports'),
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'logout',
+          child: ListTile(
+            leading: Icon(Icons.logout),
+            title: Text('Logout'),
+          ),
+        ),
+      ],
+    )
+    ]),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: SingleChildScrollView(
