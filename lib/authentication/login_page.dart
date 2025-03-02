@@ -153,18 +153,6 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           child: Text("Don't have an account? Sign Up"),
                         ),
-                    SizedBox(height: 10),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => AdminLoginPage(),
-                          ),
-                        );
-                      },
-                      child: Text("Login as Admin"),
-                    )
                       ],
                     ),
                   ),

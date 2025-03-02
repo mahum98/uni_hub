@@ -207,7 +207,7 @@ class ClubsCollection {
       await clubRef.set(newClub.toFirestore());
       await addUserToClub(
         userID: clubCreatorId,
-        clubID: clubId,
+          clubID: clubId,
         userName: await StudentUsersCollection().getUsername(clubCreatorId),
         role: 'admin',
       );
