@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -8,10 +7,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:uni_hub/components/report.dart';
+import 'package:uni_hub/themes/searched_scaffold.dart';
+import 'package:intl/intl.dart';
 import '../../components/friendship.dart';
 import '../../services/fcm.dart';
-import '../../themes/searched_scaffold.dart';
-import 'package:intl/intl.dart';
 
 class SearchedProfile extends StatefulWidget {
   final StudentUser user;
@@ -30,17 +30,18 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
   final friendships = FriendshipsCollection().friendshipsCollection;
+  final ReportsCollection reportsCollection = ReportsCollection();
+
+  final TextEditingController _descriptionController = TextEditingController();
+
   Future<void> sendFriendRequestNotification({
     required String senderId,
     required String receiverId,
     required String senderName,
   }) async {
     try {
-      // Fetch the receiver's FCM token from Firestore
-      final receiverToken =
-          await StudentUsersCollection().getFcmToken(receiverId);
+      final receiverToken = await StudentUsersCollection().getFcmToken(receiverId);
 
-      // Send notification
       await FCMService().sendNotificationViaFCM(
         receiverToken,
         'Friend Request',
@@ -62,9 +63,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('friendships')
-          .where('userId1', whereIn: [currentUserId, widget.user.userID]).where(
-              'userId2',
-              whereIn: [currentUserId, widget.user.userID]).get();
+          .where('userId1', whereIn: [currentUserId, widget.user.userID])
+          .where('userId2', whereIn: [currentUserId, widget.user.userID])
+          .get();
 
       if (snapshot.docs.isNotEmpty) {
         final doc = snapshot.docs.first.data();
@@ -73,13 +74,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
         final status = doc['status'];
 
         setState(() {
-          // Determine who sent the request
           _sentRequest = (userId1 == currentUserId && status == 'pending');
           _receivedRequest = (userId2 == currentUserId && status == 'pending');
           _isFriend = (status == 'accepted');
         });
       } else {
-        // No friendship record found
         setState(() {
           _sentRequest = false;
           _receivedRequest = false;
@@ -142,7 +141,6 @@ class _SearchedProfileState extends State<SearchedProfile> {
         return;
       }
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        // create friendship
         final friendshipDocRef = await friendships.doc();
         transaction.set(friendshipDocRef, {
           'userId1': currentUserId,
@@ -151,18 +149,14 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'timestamp': Timestamp.now(),
         });
 
-        // send notification
-        final currentUsername =
-            await StudentUsersCollection().getUsername(currentUserId!);
-        final notificationDocRef =
-            await FirebaseFirestore.instance.collection('notifications').doc();
+        final currentUsername = await StudentUsersCollection().getUsername(currentUserId!);
+        final notificationDocRef = await FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, {
           'notificationID': notificationDocRef.id,
           'senderId': currentUserId,
           'receiverId': widget.user.userID,
           'type': 'friend_request',
-          'timestamp': DateFormat('MMM d, yyyy, h:mm a')
-              .format(Timestamp.now().toDate()),
+          'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(Timestamp.now().toDate()),
           'message': '$currentUsername has sent you friend request',
           'isRead': false,
         });
@@ -193,7 +187,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
     }
   }
 
-  /// remove a friend
+  /// Remove a friend
   Future<void> _removeFriend() async {
     if (currentUserId == null) return;
 
@@ -202,10 +196,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
     });
 
     try {
-      final snapshot = await friendships.where('userId1', whereIn: [
-        currentUserId,
-        widget.user.userID
-      ]).where('userId2', whereIn: [currentUserId, widget.user.userID]).get();
+      final snapshot = await friendships
+          .where('userId1', whereIn: [currentUserId, widget.user.userID])
+          .where('userId2', whereIn: [currentUserId, widget.user.userID])
+          .get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
@@ -285,10 +279,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
       _isLoading = true;
     });
     try {
-      final snapshot = await friendships.where('userId1', whereIn: [
-        currentUserId,
-        widget.user.userID
-      ]).where('userId2', whereIn: [currentUserId, widget.user.userID]).get();
+      final snapshot = await friendships
+          .where('userId1', whereIn: [currentUserId, widget.user.userID])
+          .where('userId2', whereIn: [currentUserId, widget.user.userID])
+          .get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
@@ -302,8 +296,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
           msg: 'Friend request $status',
           toastLength: Toast.LENGTH_SHORT,
         );
-        int fc1 =
-            await FriendshipsCollection().getFriendCount(widget.user.userID);
+        int fc1 = await FriendshipsCollection().getFriendCount(widget.user.userID);
         int fc2 = await FriendshipsCollection().getFriendCount(currentUserId!);
         StudentUsersCollection()
             .usersCollection
@@ -384,6 +377,96 @@ class _SearchedProfileState extends State<SearchedProfile> {
     });
   }
 
+  Future<void> _submitReport() async {
+    if (currentUserId == null || !mounted) {
+      Fluttertoast.showToast(
+        msg: 'You must be logged in to submit a report.',
+        toastLength: Toast.LENGTH_SHORT,
+        backgroundColor: Theme.of(context).colorScheme.errorContainer,
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Report Profile', style: Theme.of(context).textTheme.headlineMedium),
+        content: SingleChildScrollView(
+          child: Form(
+            key: GlobalKey<FormState>(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _descriptionController,
+                  decoration: InputDecoration(
+                    labelText: 'Description',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 5,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please provide a description';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (_descriptionController.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Description cannot be empty')),
+                );
+                return;
+              }
+
+              if (!mounted) return;
+
+              try {
+                final reporterName = (await FirebaseFirestore.instance.collection('users').doc(currentUserId).get()).data()?['username'];
+                await reportsCollection.createReport(
+                  reporterId: currentUserId!,
+                  reporterName: reporterName,
+                  targetName: widget.user.username,
+                  targetType: 'user',
+                  description: _descriptionController.text.trim(),
+                );
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Report submitted successfully')),
+                );
+                Navigator.pop(context);
+                _descriptionController.clear();
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error submitting report: $e')),
+                  );
+                }
+              }
+            },
+            child: Text('Submit Report', style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -406,6 +489,26 @@ class _SearchedProfileState extends State<SearchedProfile> {
                 style: TextStyle(fontWeight: FontWeight.bold));
           },
         ),
+        // Remove leading menu, add to actions for right side
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.menu), // Menu icon in top-right corner
+            onSelected: (String value) {
+              if (value == 'report') {
+                _submitReport();
+              }
+            },
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              const PopupMenuItem<String>(
+                value: 'report',
+                child: ListTile(
+                  leading: Icon(Icons.report),
+                  title: Text('Report Profile'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _fetchUserData(),
@@ -433,8 +536,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                                 Text(
                                   '',
                                   style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold),
+                                      fontSize: 24, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(''),
@@ -460,8 +562,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                                 const Text(
                                   '',
                                   style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold),
+                                      fontSize: 18, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(''),
@@ -488,8 +589,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     child: CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundImage: _getProfilePicture(
-                          userData['profilePicture'] ??
-                              'assets/profile_avatars/av1.png'),
+                          userData['profilePicture'] ?? 'assets/profile_avatars/av1.png'),
                       backgroundColor: theme.colorScheme.primary,
                     ),
                   ),
@@ -520,8 +620,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   const SizedBox(height: 10),
                   Text('Groups: ${userData['clubs']?.length ?? 0}'),
                   const SizedBox(height: 20),
-                  if (userData['about'] != null &&
-                      userData['about']!.isNotEmpty)
+                  if (userData['about'] != null && userData['about']!.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
@@ -544,67 +643,64 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   const SizedBox(height: 20),
                   (_isFriend && widget.user.userID != currentUserId)
                       ? Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            ElevatedButton.icon(
-                                icon: Icon(Icons.message),
-                                onPressed: _isLoading
-                                    ? null
-                                    : () => navigateToChat(
-                                        context, widget.user.userID),
-                                label: /*_isLoading
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                          icon: Icon(Icons.message),
+                          onPressed: _isLoading
+                              ? null
+                              : () => navigateToChat(
+                              context, widget.user.userID),
+                          label: /*_isLoading
                                     ? const CircularProgressIndicator()
                                     :*/
-                                    const Text("Message")),
-                            OutlinedButton(
-                              onPressed: _isLoading ? null : _removeFriend,
-                              child: _isLoading
-                                  ? const CircularProgressIndicator()
-                                  : const Text(
-                                      "Remove Friend",
-                                      style: TextStyle(color: Colors.red),
-                                    ),
-                            ),
-                          ],
-                        )
+                          const Text("Message")),
+                      OutlinedButton(
+                        onPressed: _isLoading ? null : _removeFriend,
+                        child: _isLoading
+                            ? const CircularProgressIndicator()
+                            : const Text(
+                          "Remove Friend",
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ],
+                  )
                       : (_sentRequest)
-                          ? ElevatedButton(
-                              onPressed: _isLoading ? null : _undoRequest,
-                              child: _isLoading
-                                  ? const CircularProgressIndicator()
-                                  : const Text("Undo Request"),
-                            )
-                          : (_receivedRequest)
-                              ? Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    ElevatedButton(
-                                      onPressed: _isLoading
-                                          ? null
-                                          : () =>
-                                              _handleFriendRequest('accepted'),
-                                      child: _isLoading
-                                          ? const CircularProgressIndicator()
-                                          : const Text("Accept Request"),
-                                    ),
-                                    OutlinedButton(
-                                      onPressed: _isLoading
-                                          ? null
-                                          : () =>
-                                              _handleFriendRequest('declined'),
-                                      child: _isLoading
-                                          ? const CircularProgressIndicator()
-                                          : const Text("Decline Request"),
-                                    ),
-                                  ],
-                                )
-                              : ElevatedButton(
-                                  onPressed:
-                                      _isLoading ? null : _sendFriendRequest,
-                                  child: _isLoading
-                                      ? const CircularProgressIndicator()
-                                      : const Text("Send Friend Request"),
-                                ),
+                      ? ElevatedButton(
+                    onPressed: _isLoading ? null : _undoRequest,
+                    child: _isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text("Undo Request"),
+                  )
+                      : (_receivedRequest)
+                      ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => _handleFriendRequest('accepted'),
+                        child: _isLoading
+                            ? const CircularProgressIndicator()
+                            : const Text("Accept Request"),
+                      ),
+                      OutlinedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => _handleFriendRequest('declined'),
+                        child: _isLoading
+                            ? const CircularProgressIndicator()
+                            : const Text("Decline Request"),
+                      ),
+                    ],
+                  )
+                      : ElevatedButton(
+                    onPressed: _isLoading ? null : _sendFriendRequest,
+                    child: _isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text("Send Friend Request"),
+                  ),
                 ],
               ),
             ),

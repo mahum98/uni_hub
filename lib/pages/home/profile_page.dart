@@ -7,6 +7,7 @@ import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/clubs/club_profile_page.dart';
 import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/home/Reports_page.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
 import 'package:uni_hub/services/auth_service.dart';
 
@@ -280,12 +281,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _navigateToReports() {
-    // Navigator.push(
-    //   context,
-    //   MaterialPageRoute(
-    //     builder: (context) => ReportsScreen(userId: currentUserId), // Create or update this screen
-    //   ),
-    // );
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ReportsPage(userId: widget.userId),
+      ),
+    );
   }
   @override
   Widget build(BuildContext context) {
