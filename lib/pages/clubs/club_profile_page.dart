@@ -11,7 +11,6 @@ import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/components/join_request.dart';
-import '../../themes/custom_scaffold.dart';
 import '../events/event_management_page.dart';
 import 'club_management_page.dart';
 import 'members_list_page.dart';

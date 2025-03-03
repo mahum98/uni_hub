@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import '../../components/club.dart';
@@ -9,7 +8,6 @@ import '../../components/user.dart';
 import '../../themes/custom_scaffold.dart';
 import 'package:intl/src/intl/date_format.dart';
 
-import '../../themes/searched_scaffold.dart';
 
 class ClubManagementPage extends StatefulWidget {
   final String clubID;

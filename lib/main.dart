@@ -2,6 +2,7 @@ import 'dart:async'; //import for Timer
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:uni_hub/themes/theme_data.dart';
 import 'authentication/start_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -68,7 +69,6 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 //   print('Migration completed!');
 // }
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
@@ -86,6 +86,26 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      // for normal date format *eye roll*
+      supportedLocales: [
+        Locale('en', 'GB'),
+        Locale('en', 'US'),
+        Locale('en', 'IN')
+      ],
+      localizationsDelegates: [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      localeResolutionCallback: (locale, supportedLocales) {
+        for (var supportedLocaleLanguage in supportedLocales) {
+          if (supportedLocaleLanguage.languageCode == locale?.languageCode &&
+              supportedLocaleLanguage.countryCode == locale?.countryCode) {
+            return supportedLocaleLanguage;
+          }
+        }
+        return supportedLocales.first;
+      },
+      locale: Locale('en', 'IN'),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'University Hub',

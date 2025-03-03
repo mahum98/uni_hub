@@ -1,10 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
-import '../../components/notification_model.dart';
 import '../../themes/chat_page_scaffold.dart';
 import 'chat_screen.dart';
 import '../../components/chat.dart';

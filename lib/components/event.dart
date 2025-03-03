@@ -13,7 +13,8 @@ class Event {
   final String eventID;
   final String clubID;
   final String description;
-  final Timestamp eventDate;
+  final Timestamp eventDate; // Start date
+  final Timestamp? endDate; // New field for multi-day events
   final Timestamp? startTime;
   final Timestamp? endTime;
   final bool isAllDay;
@@ -34,6 +35,7 @@ class Event {
     required this.clubID,
     required this.description,
     required this.eventDate,
+    this.endDate,
     this.startTime,
     this.endTime,
     required this.isAllDay,
@@ -47,7 +49,7 @@ class Event {
     required this.happened,
     required this.eventImgUrl,
     this.registrationForm,
-  this.registrationLimit,
+    this.registrationLimit,
   }) : assert(
           allowedEventTypes.contains(eventType),
           'Invalid event type. Allowed types: $allowedEventTypes',
@@ -60,6 +62,7 @@ class Event {
       clubID: data['clubID'] ?? '',
       description: data['description'] ?? '',
       eventDate: data['eventDate'] as Timestamp? ?? Timestamp.now(),
+      endDate: data['endDate'] as Timestamp?,
       startTime: data['startTime'] as Timestamp?,
       endTime: data['endTime'] as Timestamp?,
       isAllDay: data['isAllDay'] as bool? ?? false,
@@ -77,7 +80,7 @@ class Event {
       registrationForm: (data['registrationForm'] as List<dynamic>?)
           ?.map((e) => Map<String, dynamic>.from(e))
           .toList(),
-        registrationLimit: data['registrationLimit'],
+      registrationLimit: data['registrationLimit'],
     );
   }
 
@@ -86,6 +89,7 @@ class Event {
       'clubID': clubID,
       'description': description,
       'eventDate': eventDate,
+      'endDate': endDate,
       'startTime': startTime,
       'endTime': endTime,
       'isAllDay': isAllDay,
@@ -177,11 +181,12 @@ class EventCollection {
     }
   }
 
-  Future<void> submitRegistrationRequest(
-      String eventID, String userID, String userName, Map<String, dynamic> answers) async {
+  Future<void> submitRegistrationRequest(String eventID, String userID,
+      String userName, Map<String, dynamic> answers) async {
     try {
       if (!await hasSpaceForRegistration(eventID)) {
-        print("Registration limit reached. Cannot submit a new registration request.");
+        print(
+            "Registration limit reached. Cannot submit a new registration request.");
         return;
       }
 
@@ -214,7 +219,10 @@ class EventCollection {
 
       final data = eventSnapshot.data() as Map<String, dynamic>;
       int? registrationLimit = data['registrationLimit'];
-      final registeredCount = await eventDoc.collection('registeredUsers').get().then((snapshot) => snapshot.size);
+      final registeredCount = await eventDoc
+          .collection('registeredUsers')
+          .get()
+          .then((snapshot) => snapshot.size);
 
       return registrationLimit == null || registeredCount < registrationLimit;
     } catch (e) {
@@ -269,7 +277,8 @@ class EventCollection {
     }
   }
 
-  Future<void> approveRequest(String eventID, String userID, String userName) async {
+  Future<void> approveRequest(
+      String eventID, String userID, String userName) async {
     try {
       // Register the user for the event
       await registerUserToEvent(eventID, userID, userName);
@@ -304,7 +313,8 @@ class EventCollection {
   }
 
   // Method to check if the user is already registered or has requested registration
-  Future<bool> isUserAlreadyRegisteredOrRequested(String userID, Event event) async {
+  Future<bool> isUserAlreadyRegisteredOrRequested(
+      String userID, Event event) async {
     try {
       // Check if the user is already registered
       final registeredSnapshot = await eventsRef

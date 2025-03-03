@@ -1,14 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
 class Task {
   final String assignedBy, description, eventId, status;
+  final deadline;
   final List<String> assignedTo;
   static const List<String> statuses = ['to do', 'in progress', 'completed'];
 
   Task(
       {required this.assignedBy,
       required this.description,
+      required this.deadline,
       required this.eventId,
       required this.status,
       required this.assignedTo})
@@ -19,6 +20,7 @@ Map<String, dynamic> toMap(Task t) {
   return {
     'eventId': t.eventId,
     'description': t.description,
+    'deadline': t.deadline,
     'assignedBy': t.assignedBy,
     'assignedTo': t.assignedTo,
     'status': t.status,

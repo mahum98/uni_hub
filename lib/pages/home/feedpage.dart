@@ -4,7 +4,6 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
-import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/home/calendar_page.dart';

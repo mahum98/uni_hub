@@ -29,13 +29,14 @@ class NotificationService {
     await _setupMessageHandlers();
     final token = await getAccessToken();
     final user = FirebaseAuth.instance.currentUser;
+    final fcmToken = await FirebaseMessaging.instance.getToken();
     if (user != null) {
       final userId = user.uid;
       await StudentUsersCollection()
           .usersCollection
           .doc(userId)
-          .update({'fcmToken': token});
-      print('FCM Token: $token');
+          .update({'fcmToken': fcmToken});
+      print('FCM Token: $fcmToken');
     }
   }
 
@@ -50,6 +51,7 @@ class NotificationService {
 
       // Define the required scopes for the API
       final scopes = ['https://www.googleapis.com/auth/firebase.messaging'];
+
       // Get the authenticated client
       final authClient = await clientViaServiceAccount(credentials, scopes);
 
@@ -57,6 +59,7 @@ class NotificationService {
       final accessToken = authClient.credentials.accessToken;
       return accessToken.data;
     } catch (e) {
+      print('Error in getAccessToken: $e');
       throw Exception('Failed to get access token: $e');
     }
   }

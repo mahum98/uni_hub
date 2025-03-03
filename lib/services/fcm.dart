@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 class FCMService {
 /*
@@ -73,7 +73,6 @@ class FCMService {
     return await rootBundle.loadString('assets/unihub-7590d-6efe92b5685b.json');
   }
 
-  // Add your server key here from Firebase Console -> Project Settings -> Cloud Messaging
   Future<void> sendNotificationViaFCM(String receiverToken, String title,
       String body, Map<String, dynamic>? data) async {
     const String fcmUrl =
@@ -87,11 +86,11 @@ class FCMService {
       // Authenticate and get access credentials
       final authClient = await clientViaServiceAccount(
         credentials,
-        [
-          'https://www.googleapis.com/auth/cloud-messaging',
-          'https://www.googleapis.com/auth/firebase.messaging'
-        ],
+        ['https://www.googleapis.com/auth/firebase.messaging'],
       );
+
+      // Print the access token for debugging
+      print('Access Token: ${authClient.credentials.accessToken.data}');
 
       // Construct the FCM message payload
       final Map<String, dynamic> payload = {
@@ -109,13 +108,14 @@ class FCMService {
           'data': data ?? {},
         },
       };
-      final user = FirebaseAuth.instance.currentUser;
-      final idToken = await user?.getIdToken();
 
       // Send the FCM notification
       final response = await authClient.post(
         Uri.parse(fcmUrl),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${authClient.credentials.accessToken.data}',
+        },
         body: jsonEncode(payload),
       );
 
@@ -128,6 +128,14 @@ class FCMService {
       }
     } catch (e) {
       print('Error sending notification: $e');
+      if (e is http.ClientException) {
+        print('HTTP error: ${e.message}');
+      } /*else if (e is AuthException) {
+        print('Authentication error: ${e.message}');
+      }*/
+      else {
+        print('Unexpected error: $e');
+      }
     }
   }
 }

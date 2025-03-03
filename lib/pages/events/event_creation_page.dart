@@ -1,8 +1,11 @@
 import 'dart:io';
-
+import 'dart:convert';
+import 'package:csv/csv.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
@@ -30,17 +33,30 @@ class _EventCreationPageState extends State<EventCreationPage> {
   String _location = '';
   bool _isPublic = false;
   DateTime _eventDate = DateTime.now();
+  DateTime _endDate = DateTime.now();
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   bool _isAllDay = false;
   String? _link;
-  String _clubName = 'Fetching...';
+  String _clubName = 'Loading...';
   int? _registrationLimit;
   List<Map<String, dynamic>> _registrationFormQuestions = [];
+
+  // Constants
+  static const _constraints = {
+    'startTimeBufferHours': 1,
+    'maxEventDurationDays': 365,
+    'minEventDurationMinutes': 30,
+    'maxStartDateYears': 1,
+    'minHour': 1, // 1 AM  // for rare maybe online events say
+    'maxHour': 23, // 11 PM
+  };
+  static const _dateFormat = 'dd-MM-yyyy';
 
   @override
   void initState() {
     super.initState();
+    _endDate = _eventDate;
     _fetchClubName();
   }
 
@@ -49,47 +65,109 @@ class _EventCreationPageState extends State<EventCreationPage> {
       final clubsCollection = FirebaseFirestore.instance.collection('clubs');
       final clubDoc = await clubsCollection.doc(widget.clubID).get();
 
-      setState(() {
+      _updateState(() {
         _clubName = clubDoc.data()?['clubName'] ?? 'Unknown Club';
       });
     } catch (e) {
       print('Error fetching club name: $e');
-      setState(() {
-        _clubName = 'Error fetching club name';
-      });
+      _updateState(() => _clubName = 'Error fetching club name');
     }
   }
 
-  Future<void> _pickDate() async {
-    DateTime? pickedDate = await showDatePicker(
+  void _updateState(VoidCallback fn) =>
+      setState(fn); // for future changes to all setStates e.g.
+
+  Future<void> _pickDate(bool isStartDate) async {
+    final now = DateTime.now();
+    final maxDate = DateTime(
+        now.year + _constraints['maxStartDateYears']!, now.month, now.day);
+
+    final pickedDate = await showDatePicker(
+      //locale: Locale('en'),
       context: context,
-      initialDate: _eventDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2100),
+      initialDate: isStartDate ? _eventDate : _endDate,
+      firstDate: now,
+      lastDate: maxDate,
     );
 
     if (pickedDate != null) {
-      setState(() {
-        _eventDate = pickedDate;
+      _updateState(() {
+        if (isStartDate) {
+          _eventDate = pickedDate;
+          _startTime = null;
+          _endTime = null;
+        } else {
+          _endDate = pickedDate;
+        }
+        if (_endDate.isBefore(_eventDate)) _endDate = _eventDate;
       });
     }
   }
 
   Future<void> _pickTime(bool isStartTime) async {
-    TimeOfDay? pickedTime = await showTimePicker(
+    final now = DateTime.now();
+    final bufferTime =
+        now.add(Duration(hours: _constraints['startTimeBufferHours']!));
+    final defaultTime = TimeOfDay(hour: _constraints['minHour']!, minute: 0);
+
+    TimeOfDay initialTime = isStartTime
+        ? (_startTime ??
+            (_eventDate.isSameDay(now)
+                ? TimeOfDay.fromDateTime(bufferTime)
+                : defaultTime))
+        : (_endTime ?? _startTime ?? defaultTime);
+
+    if (initialTime.hour < _constraints['minHour']!) initialTime = defaultTime;
+    if (initialTime.hour > _constraints['maxHour']!)
+      initialTime = TimeOfDay(hour: _constraints['maxHour']!, minute: 0);
+
+    final pickedTime = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.now(),
+      initialTime: initialTime,
     );
 
-    if (pickedTime != null) {
-      setState(() {
-        if (isStartTime) {
-          _startTime = pickedTime;
-        } else {
-          _endTime = pickedTime;
-        }
-      });
+    if (pickedTime == null) return;
+
+    if (!_isValidTime(pickedTime, isStartTime ? now : null)) return;
+
+    _updateState(() {
+      isStartTime ? _startTime = pickedTime : _endTime = pickedTime;
+      if (_endTime != null && _isEndTimeInvalid()) _endTime = null;
+    });
+  }
+
+  bool _isValidTime(TimeOfDay time, DateTime? now) {
+    if (time.hour < _constraints['minHour']!) {
+      Fluttertoast.showToast(msg: 'Events cannot start before 1:00 AM.');
+      return false;
     }
+    if (time.hour > _constraints['maxHour']! ||
+        (time.hour == _constraints['maxHour']! && time.minute > 0)) {
+      Fluttertoast.showToast(msg: 'Events cannot start or end after 11:00 PM.');
+      return false;
+    }
+    if (now != null && _eventDate.isSameDay(now)) {
+      final selectedDateTime = DateTime(_eventDate.year, _eventDate.month,
+          _eventDate.day, time.hour, time.minute);
+      final bufferTime =
+          now.add(Duration(hours: _constraints['startTimeBufferHours']!));
+      if (selectedDateTime.isBefore(bufferTime)) {
+        Fluttertoast.showToast(
+            msg:
+                'Start time must be at least ${_constraints['startTimeBufferHours']!} hour${_constraints['startTimeBufferHours']! > 1 ? 's' : ''} from now.');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _isEndTimeInvalid() {
+    if (_endTime == null || _startTime == null) return false;
+    return (_endDate.isSameDay(_eventDate) &&
+            _endTime!.hour < _startTime!.hour) ||
+        (_endTime!.hour == _startTime!.hour &&
+            _endTime!.minute <=
+                _startTime!.minute + _constraints['minEventDurationMinutes']!);
   }
 
   void _addRegistrationQuestion() {
@@ -107,13 +185,12 @@ class _EventCreationPageState extends State<EventCreationPage> {
   }
 
   void _deleteRegistrationQuestion(int index) {
-    print('Deleting question at index: $index'); // Debugging
     setState(() {
       if (index >= 0 && index < _registrationFormQuestions.length) {
         _registrationFormQuestions.removeAt(index);
       }
     });
-    Fluttertoast.showToast(msg: 'question deleted.');
+    Fluttertoast.showToast(msg: 'Question deleted.');
   }
 
   void _updateRegistrationQuestion(int index, String field, dynamic value) {
@@ -123,31 +200,91 @@ class _EventCreationPageState extends State<EventCreationPage> {
   }
 
   Future<void> _createEvent() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return; // Stop execution if form validation fails
+    if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
+
+    final now = DateTime.now();
+    final maxStartDate = DateTime(
+        now.year + _constraints['maxStartDateYears']!, now.month, now.day);
+
+    if (!_validateDatesAndTimes(now, maxStartDate)) return;
+
+    final eventID = FirebaseFirestore.instance.collection('events').doc().id;
+    final event = _buildEvent(eventID);
+
+    try {
+      await EventCollection().eventsRef.doc(eventID).set(event.toMap());
+      Fluttertoast.showToast(
+          msg: 'Event "${event.eventName}" created successfully!');
+      Navigator.pop(context, true);
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Failed to create event: $e');
     }
+  }
 
-    _formKey.currentState?.save();
-
-    // Time validation
+  bool _validateDatesAndTimes(DateTime now, DateTime maxStartDate) {
+    if (_eventDate.isAfter(maxStartDate)) {
+      Fluttertoast.showToast(
+          msg:
+              'Start date cannot be more than ${_constraints['maxStartDateYears']!} year${_constraints['maxStartDateYears']! > 1 ? 's' : ''} from now.');
+      return false;
+    }
+    if (_endDate.isBefore(_eventDate)) {
+      Fluttertoast.showToast(msg: 'End date must be on or after start date.');
+      return false;
+    }
+    if (_endDate.difference(_eventDate).inDays >
+        _constraints['maxEventDurationDays']!) {
+      Fluttertoast.showToast(
+          msg:
+              'Event duration cannot exceed ${_constraints['maxEventDurationDays']!} days.');
+      return false;
+    }
     if (!_isAllDay) {
       if (_startTime == null || _endTime == null) {
         Fluttertoast.showToast(msg: 'Please select both start and end times.');
-        return;
+        return false;
       }
-      if (_endTime!.hour < _startTime!.hour ||
-          (_endTime!.hour == _startTime!.hour &&
-              _endTime!.minute <= _startTime!.minute)) {
+      if (_startTime!.hour < _constraints['minHour']! ||
+          _endTime!.hour < _constraints['minHour']!) {
+        Fluttertoast.showToast(
+            msg: 'Events cannot start or end before 1:00 AM.');
+        return false;
+      }
+      if (_startTime!.hour > _constraints['maxHour']! ||
+          _endTime!.hour > _constraints['maxHour']! ||
+          (_startTime!.hour == _constraints['maxHour']! &&
+              _startTime!.minute > 0) ||
+          (_endTime!.hour == _constraints['maxHour']! &&
+              _endTime!.minute > 0)) {
+        Fluttertoast.showToast(
+            msg: 'Events cannot start or end after 11:00 PM.');
+        return false;
+      }
+
+      final startDateTime = DateTime(_eventDate.year, _eventDate.month,
+          _eventDate.day, _startTime!.hour, _startTime!.minute);
+      /*final endDateTime = DateTime(_eventDate.year, _eventDate.month,
+          _eventDate.day, _endTime!.hour, _endTime!.minute);
+*/
+      if (_eventDate.isSameDay(now) &&
+          startDateTime.isBefore(now
+              .add(Duration(hours: _constraints['startTimeBufferHours']!)))) {
+        Fluttertoast.showToast(
+            msg:
+                'Start time must be at least ${_constraints['startTimeBufferHours']!} hour${_constraints['startTimeBufferHours']! > 1 ? 's' : ''} from now.');
+        return false;
+      }
+      if (_isEndTimeInvalid()) {
         Fluttertoast.showToast(msg: 'End time must be after start time.');
-        return;
+        return false;
       }
     }
+    return true;
+  }
 
-    // Generate unique event ID
-    String eventID = FirebaseFirestore.instance.collection('events').doc().id;
-
-    // Create the Event object
-    final event = Event(
+  Event _buildEvent(String eventID) {
+    return Event(
       eventID: eventID,
       clubID: widget.clubID,
       eventName: _eventName,
@@ -155,6 +292,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       description: _description,
       location: _location,
       eventDate: Timestamp.fromDate(_eventDate),
+      endDate: Timestamp.fromDate(_endDate),
       startTime: _isAllDay
           ? null
           : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
@@ -173,34 +311,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
       registrationForm: _registrationFormQuestions,
       registrationLimit: _registrationLimit,
     );
-
-    try {
-      // Save event to Firestore
-      await FirebaseFirestore.instance
-          .collection('events')
-          .doc(eventID)
-          .set(event.toMap());
-      Fluttertoast.showToast(
-          msg: 'Event "${event.eventName}" created successfully!');
-      Navigator.pop(context, true); // Navigate back with success status
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Failed to create event: ${e.toString()}');
-    }
   }
 
   Future<void> _pickAndUploadImage() async {
     final result = await FilePicker.platform.pickFiles(type: FileType.image);
-
     if (result != null && result.files.isNotEmpty) {
       final file = File(result.files.first.path!);
-
-      // Upload to Cloudinary
       final uploadedUrl = await uploadEventImgToCloudinary(file);
-
       if (uploadedUrl != null) {
         setState(() {
           _selectedImage = file;
-          _eventImgUrl = uploadedUrl; // Set the Cloudinary image URL
+          _eventImgUrl = uploadedUrl;
         });
         Fluttertoast.showToast(msg: "Image uploaded successfully!");
       } else {
@@ -213,32 +334,32 @@ class _EventCreationPageState extends State<EventCreationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Create New Event'),
-          leading: IconButton(
-              icon: Icon(Icons.arrow_back),
-              onPressed: () async {
-                final shouldPop = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text('Confirm Exit'),
-                    content: Text(
-                        'Are you sure you want to go back? All the data entered will be lost.'),
-                    actions: [
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.pop(context, false), // Cancel
-                        child: Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.pop(context, true), // Confirm
-                        child: Text('Yes'),
-                      ),
-                    ],
+        title: const Text('Create New Event'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () async {
+            final shouldPop = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Confirm Exit'),
+                content: const Text(
+                    'Are you sure you want to go back? All entered data will be lost.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel'),
                   ),
-                );
-                if (shouldPop ?? false) Navigator.pop(context);
-              })),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Yes'),
+                  ),
+                ],
+              ),
+            );
+            if (shouldPop ?? false) Navigator.pop(context);
+          },
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -252,6 +373,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
               _buildTextField(
                 label: 'Event Name',
                 hint: 'Enter event name',
+                maxLength: 50,
                 validator: (value) => value == null || value.isEmpty
                     ? 'Event name is required'
                     : null,
@@ -261,10 +383,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
               _buildTextField(
                 label: 'Registration Limit',
                 hint: 'Enter registration limit',
+                maxLength: 6,
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return null; // Optional field
-                  }
+                  if (value == null || value.isEmpty) return null;
                   final limit = int.tryParse(value);
                   if (limit == null || limit <= 0) {
                     return 'Enter a valid positive number.';
@@ -289,6 +410,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
               _buildTextField(
                 label: 'Description',
                 hint: 'Enter event description',
+                maxLength: 500,
                 maxLines: 3,
                 onSaved: (value) => _description = value ?? '',
               ),
@@ -312,6 +434,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
               _buildTextField(
                 label: 'Location',
                 hint: 'Enter event location',
+                maxLength: 100,
                 validator: (value) => value == null || value.isEmpty
                     ? 'Location is required'
                     : null,
@@ -319,10 +442,19 @@ class _EventCreationPageState extends State<EventCreationPage> {
               ),
               const SizedBox(height: 16),
               GestureDetector(
-                onTap: _pickDate,
+                onTap: () => _pickDate(true),
                 child: _buildReadOnlyField(
-                    label: 'Event Date',
-                    value: DateFormat('yyyy-MM-dd').format(_eventDate)),
+                  label: 'Start Date',
+                  value: DateFormat('yyyy-MM-dd').format(_eventDate),
+                ),
+              ),
+              const SizedBox(height: 16),
+              GestureDetector(
+                onTap: () => _pickDate(false),
+                child: _buildReadOnlyField(
+                  label: 'End Date',
+                  value: DateFormat('yyyy-MM-dd').format(_endDate),
+                ),
               ),
               const SizedBox(height: 16),
               SwitchListTile(
@@ -335,9 +467,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   onTap: () => _pickTime(true),
                   child: _buildReadOnlyField(
                     label: 'Start Time',
-                    value: _startTime != null
-                        ? _startTime!.format(context)
-                        : 'Select start time',
+                    value: _startTime?.format(context) ?? 'Select start time',
                     hintText: 'Tap to choose start time',
                     isError: _startTime == null,
                   ),
@@ -347,15 +477,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   onTap: () => _pickTime(false),
                   child: _buildReadOnlyField(
                     label: 'End Time',
-                    value: _endTime != null
-                        ? _endTime!.format(context)
-                        : 'Select end time',
+                    value: _endTime?.format(context) ?? 'Select end time',
                     hintText: 'Tap to choose end time',
-                    isError: _endTime == null ||
-                        (_endTime != null &&
-                            _startTime != null &&
-                            _endTime!.hour <= _startTime!.hour &&
-                            _endTime!.minute <= _startTime!.minute),
+                    isError: _isEndTimeInvalid(),
                   ),
                 ),
               ],
@@ -363,6 +487,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
               _buildTextField(
                 label: 'Add Link (optional)',
                 hint: 'Paste link',
+                maxLength: 200,
                 onSaved: (value) => _link = value,
               ),
               const SizedBox(height: 20),
@@ -393,6 +518,28 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   child: const Text('Create Event'),
                 ),
               ),
+              // attendance prediction
+              const SizedBox(height: 16),
+              Center(
+                child: ElevatedButton(
+                  onPressed: _predictAttendance,
+                  child: const Text('Predict Attendance Probability'),
+                ),
+              ),
+              const SizedBox(height: 16),
+              /*Center(
+                child: ElevatedButton(
+                  onPressed: _uploadDummyData,
+                  child: const Text('Upload Dummy Data'),
+                ),
+              ),
+              const SizedBox(height: 16),*/
+              Center(
+                child: ElevatedButton(
+                  onPressed: _uploadEventDataForTraining,
+                  child: const Text('Upload event data for training'),
+                ),
+              ),
             ],
           ),
         ),
@@ -412,6 +559,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
             _buildTextField(
               label: 'Question ${index + 1}',
               hint: 'Enter question text',
+              maxLength: 100,
               onSaved: (value) =>
                   _updateRegistrationQuestion(index, 'question', value ?? ''),
             ),
@@ -437,14 +585,10 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 6.0),
             Align(
               alignment: Alignment.centerRight,
               child: IconButton(
-                onPressed: () {
-                  // Pass the specific index for this card
-                  _deleteRegistrationQuestion(index);
-                },
+                onPressed: () => _deleteRegistrationQuestion(index),
                 icon: const Icon(Icons.delete),
               ),
             ),
@@ -460,38 +604,40 @@ class _EventCreationPageState extends State<EventCreationPage> {
     String? hintText,
     bool isError = false,
   }) {
+    final formattedValue = label.contains('Date') && value.isNotEmpty
+        ? DateFormat(_dateFormat).format(DateTime.parse(value))
+        : value;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             border: Border.all(
-              color:
-                  isError ? Theme.of(context).colorScheme.error : Colors.grey,
-              width: 1,
-            ),
+                color:
+                    isError ? Theme.of(context).colorScheme.error : Colors.grey,
+                width: 1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                value.isNotEmpty ? value : hintText ?? '',
+                formattedValue.isNotEmpty ? formattedValue : hintText ?? '',
                 style: TextStyle(
                   fontSize: 14,
-                  color: value.isNotEmpty
+                  color: formattedValue.isNotEmpty
                       ? Theme.of(context).colorScheme.primary
                       : Theme.of(context).scaffoldBackgroundColor,
                 ),
               ),
               Icon(
-                Icons.access_time,
+                label.contains('Time')
+                    ? Icons.access_time
+                    : Icons.calendar_today,
                 color: isError
                     ? Theme.of(context).colorScheme.error
                     : Theme.of(context).scaffoldBackgroundColor,
@@ -503,7 +649,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'This field is required',
+              'Invalid or required field',
               style: TextStyle(
                   fontSize: 12, color: Theme.of(context).colorScheme.error),
             ),
@@ -518,6 +664,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     String? Function(String?)? validator,
     void Function(String?)? onSaved,
     int maxLines = 1,
+    int? maxLength,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,8 +675,175 @@ class _EventCreationPageState extends State<EventCreationPage> {
           validator: validator,
           onSaved: onSaved,
           maxLines: maxLines,
+          maxLength: maxLength,
         ),
       ],
     );
+  }
+
+  Future<void> _predictAttendance() async {
+    if ((_startTime == null && !_isAllDay)) {
+      Fluttertoast.showToast(msg: 'Please select date and time first.');
+      return;
+    }
+
+    final url = Uri.parse('http://192.168.18.129:5000/predict');
+    final headers = {'Content-Type': 'application/json'};
+    final body = jsonEncode({
+      'date': DateFormat('dd-MM-yyyy').format(_eventDate),
+      'start_time': _startTime?.format(context) ?? '',
+      'is_all_day': _isAllDay,
+      'registration_limit': _registrationLimit ?? 0,
+    });
+
+    try {
+      final response = await http.post(url, headers: headers, body: body);
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        Fluttertoast.showToast(
+            msg:
+                'Attendance Probability: ${result['probability'].toStringAsFixed(1)}%');
+      } else {
+        Fluttertoast.showToast(
+            msg: 'Prediction failed: ${response.statusCode}');
+      }
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Error: $e');
+    }
+  }
+
+  // helper function (temp)
+  // DONT RUN AGAIN ELSE ITLL ADD DUPLICATES
+  // (tho its dummy so maybe it doesnt matter)
+  Future<void> _uploadDummyData() async {
+    try {
+      // Load CSV from assets
+      final csvString = await rootBundle.loadString('assets/dummy_events.csv');
+      final csvData = const CsvToListConverter().convert(csvString);
+
+      // Skip header row
+      for (var row in csvData.skip(1)) {
+        final dateStr = row[0] as String;
+        final startTimeStr = row[1] as String?;
+        final isAllDay = (row[2] as int) == 1;
+        final attendance = row[3] as int;
+        final registrationLimit = row[4] as int;
+
+        final eventDate = DateFormat('dd-MM-yyyy').parse(dateStr);
+        final startTime = startTimeStr != null && startTimeStr.isNotEmpty
+            ? DateFormat('HH:mm').parse(startTimeStr)
+            : null;
+
+        final eventId =
+            FirebaseFirestore.instance.collection('events').doc().id;
+        final eventRef =
+            FirebaseFirestore.instance.collection('events').doc(eventId);
+
+        // Add minimal event data
+        await eventRef.set({
+          'eventDate': Timestamp.fromDate(eventDate),
+          'startTime': startTime != null ? Timestamp.fromDate(startTime) : null,
+          'isAllDay': isAllDay,
+          'happened': true,
+          'registrationLimit': registrationLimit,
+        });
+
+        // Simulate registeredUsers subcollection
+        final batch = FirebaseFirestore.instance.batch();
+        for (int i = 0; i < attendance; i++) {
+          final userDoc = eventRef.collection('registeredUsers').doc('user_$i');
+          batch.set(userDoc, {'registered': true});
+        }
+        await batch.commit();
+      }
+
+      Fluttertoast.showToast(msg: 'Dummy data uploaded successfully!');
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Error uploading dummy data: $e');
+    }
+  }
+}
+
+// to avoid checking time as well when comparing dates
+extension CompareDateOnly on DateTime {
+  bool isSameDay(DateTime other) {
+    return year == other.year && month == other.month && day == other.day;
+  }
+}
+
+Future<List<Map<String, dynamic>>> _fetchEventData() async {
+  try {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('events')
+        .where('happened', isEqualTo: true)
+        .get();
+
+    final events = <Map<String, dynamic>>[];
+    for (var doc in snapshot.docs) {
+      final data = doc.data();
+      final registeredUsersSnapshot = await FirebaseFirestore.instance
+          .collection('events')
+          .doc(doc.id)
+          .collection('registeredUsers')
+          .get();
+      final attendance = registeredUsersSnapshot.docs.length;
+
+      events.add({
+        'date': (data['eventDate'] as Timestamp).toDate(),
+        'start_time': data['startTime'] != null
+            ? (data['startTime'] as Timestamp).toDate()
+            : null,
+        'end_time': data['endTime'] != null
+            ? (data['endTime'] as Timestamp).toDate()
+            : null,
+        'is_all_day': data['isAllDay'] ?? false,
+        'attendance': attendance,
+        'registration_limit': data['registrationLimit'] ?? 0, // 0 if unlimited
+      });
+    }
+    return events;
+  } catch (e) {
+    print('Error fetching event data: $e');
+    return [];
+  }
+}
+
+// to be placed inside the predict attendance method. separate for now (testing purposes)
+Future<void> _uploadEventDataForTraining() async {
+  final events = await _fetchEventData();
+  if (events.isEmpty) {
+    Fluttertoast.showToast(msg: 'No event data to train on.');
+    return;
+  }
+
+  // Convert DateTime to strings
+  final serializedEvents = events
+      .map((event) => {
+            'date': DateFormat('dd-MM-yyyy').format(event['date'] as DateTime),
+            'start_time': event['start_time'] != null
+                ? DateFormat('HH:mm').format(event['start_time'] as DateTime)
+                : '',
+            'end_time': event['end_time'] != null
+                ? DateFormat('HH:mm').format(event['end_time'] as DateTime)
+                : '',
+            'is_all_day': event['is_all_day'],
+            'attendance': event['attendance'],
+            'registration_limit': event['registration_limit'],
+          })
+      .toList();
+
+  final url = Uri.parse('http://192.168.18.129:5000/train');
+  final headers = {'Content-Type': 'application/json'};
+  final body = jsonEncode({'events': serializedEvents});
+
+  try {
+    final response = await http.post(url, headers: headers, body: body);
+    if (response.statusCode == 200) {
+      Fluttertoast.showToast(msg: 'Training data uploaded successfully!');
+    } else {
+      Fluttertoast.showToast(msg: 'Upload failed: ${response.statusCode}');
+    }
+  } catch (e) {
+    Fluttertoast.showToast(msg: 'Error uploading data: $e');
   }
 }

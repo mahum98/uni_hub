@@ -72,6 +72,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   decoration: InputDecoration(labelText: "Event Name"),
                 ),
                 TextField(
+                  //change to timepicker widget
                   controller: timeController,
                   decoration: InputDecoration(
                     labelText: "Event Time (e.g., 02:00 PM - 04:00 PM)",
