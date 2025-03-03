@@ -5,8 +5,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
-import '../../components/chat.dart';
-import '../../services/fcm.dart';
+import 'package:uni_hub/components/chat.dart';
+import 'package:uni_hub/services/fcm.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
@@ -28,31 +28,41 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _isLoading = ValueNotifier(false);
   final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
-
   final ChatCollection chatCollection = ChatCollection();
 
+  bool _canSendMessage = true; // Flag to determine if user can send messages
+
+  @override
+  void initState() {
+    super.initState();
+    _checkCanSendMessage(); // Check if user can send messages in this chat
+    _markAsRead();
+  }
+
+  Future<void> _checkCanSendMessage() async {
+    // Fetch the chat to check participants
+    final chatDoc = await chatCollection.chatCollection.doc(widget.chatId).get();
+    if (!chatDoc.exists) return;
+
+    final participants = List<String>.from(chatDoc['participants'])..sort();
+    final otherUserId = participants.firstWhere((id) => id != currentUserId);
+
+    // Query appManagers to check if the other participant is an App Manager
+    final appManagersSnapshot = await FirebaseFirestore.instance.collection('appManagers').get();
+    final appManagerIds = appManagersSnapshot.docs.map((doc) => doc.id).toSet();
+
+    setState(() {
+      _canSendMessage = !appManagerIds.contains(otherUserId); // Disable sending if otherUserId is an App Manager
+    });
+  }
+
   void _sendNotification(String text) async {
+    if (!_canSendMessage) return; // Prevent notifications if user can’t send
     try {
-      final receiverId =
-          await chatCollection.getReceiverId(widget.chatId, currentUserId);
-      // Check if a notification already exists for the receiver
-      final existingNotificationQuery = await FirebaseFirestore.instance
-          .collection('notifications')
-          .where('senderId', isEqualTo: currentUserId)
-          .where('receiverId', isEqualTo: receiverId)
-          .where('type', isEqualTo: 'text_message')
-          .where('isRead', isEqualTo: false)
-          .limit(1)
-          .get();
-      final currentUserName =
-          await StudentUsersCollection().getUsername(currentUserId);
+      final receiverId = await chatCollection.getReceiverId(widget.chatId, currentUserId);
+      final currentUserName = await StudentUsersCollection().getUsername(currentUserId);
 
-      final notificationDocRef = existingNotificationQuery.docs.isNotEmpty
-          ? FirebaseFirestore.instance
-              .collection('notifications')
-              .doc(existingNotificationQuery.docs.first.id)
-          : FirebaseFirestore.instance.collection('notifications').doc();
-
+      final notificationDocRef = FirebaseFirestore.instance.collection('notifications').doc();
       NotificationModel.addNotification(
         NotificationModel(
           notificationID: notificationDocRef.id,
@@ -65,35 +75,32 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       );
 
-      final receiverToken = await chatCollection.getReceiverFcmToken(
-        widget.chatId,
-        currentUserId,
-      );
-      if (receiverToken.isEmpty) {
-        print('No valid FCM token found for the receiver.');
-        return;
+      final receiverToken = await chatCollection.getReceiverFcmToken(widget.chatId, currentUserId);
+      if (receiverToken.isNotEmpty) {
+        await FCMService().sendNotificationViaFCM(
+          receiverToken,
+          'Message from $currentUserName',
+          text,
+          {
+            'type': 'text_message',
+            'chatId': widget.chatId,
+            'senderId': currentUserId,
+          },
+        );
       }
-
-      await FCMService().sendNotificationViaFCM(
-          receiverToken, 'Message from $currentUserName', text, {
-        'type': 'text_message',
-        'chatId': widget.chatId,
-        'senderId': currentUserId
-      });
     } catch (e) {
       print('Failed to send notification: $e');
     }
   }
 
   void _sendMessage() async {
-    if (_messageController.text.trim().isEmpty || _isLoading.value) return;
+    if (!_canSendMessage || _messageController.text.trim().isEmpty || _isLoading.value) return;
 
     _isLoading.value = true;
     try {
       final text = _messageController.text.trim();
       _messageController.clear();
-      final senderName =
-          await StudentUsersCollection().getUsername(currentUserId);
+      final senderName = await StudentUsersCollection().getUsername(currentUserId);
       await chatCollection.sendMessage(
         chatId: widget.chatId,
         senderId: currentUserId,
@@ -117,8 +124,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _showErrorMessage(String message) {
     Fluttertoast.showToast(
-        msg: message,
-        backgroundColor: Theme.of(context).colorScheme.errorContainer);
+      msg: message,
+      backgroundColor: Theme.of(context).colorScheme.errorContainer,
+    );
   }
 
   @override
@@ -130,15 +138,8 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _markAsRead();
-  }
-
   Future<void> _markAsRead() async {
-    await NotificationModel.deleteMessageNotifications(
-        currentUserId, widget.otherUserId ?? '');
+    await NotificationModel.deleteMessageNotifications(currentUserId, widget.otherUserId ?? '');
   }
 
   @override
@@ -171,8 +172,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       final isMe = message.senderId == currentUserId;
 
                       // Extract the date from timestamp
-                      final messageDate =
-                          DateFormat('MMM dd, yyyy').format(message.timestamp);
+                      final messageDate = DateFormat('MMM dd, yyyy').format(message.timestamp);
 
                       // Show date checkpoint if it's a new date
                       bool showDateHeader = lastDate != messageDate;
@@ -187,10 +187,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 child: Container(
                                   padding: EdgeInsets.symmetric(horizontal: 10),
                                   decoration: BoxDecoration(
-                                    color:
-                                        Theme.of(context).colorScheme.surface,
-                                    borderRadius:
-                                        BorderRadius.all(Radius.circular(10)),
+                                    color: Theme.of(context).colorScheme.surface,
+                                    borderRadius: BorderRadius.all(Radius.circular(10)),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.black.withOpacity(0.1),
@@ -226,7 +224,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
 
-            // Input Bar
+            // Input Bar - Disable if user can't send messages
             Padding(
               padding: const EdgeInsets.all(10.0),
               child: Row(
@@ -236,19 +234,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       controller: _messageController,
                       minLines: 1,
                       maxLines: 4,
-                      autofocus: true,
                       decoration: InputDecoration(
-                        hintText: "Type a message...",
+                        hintText: _canSendMessage ? "Type a message..." : "Cannot send messages to App Manager",
                         hintStyle: const TextStyle(fontSize: 16),
                         filled: true,
                         fillColor: Theme.of(context).colorScheme.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide.none,
                         ),
+                        enabled: _canSendMessage, // Disable input if user can't send
                       ),
+                      enabled: _canSendMessage, // Disable text input
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -258,11 +256,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       return CircleAvatar(
                         backgroundColor: isLoading
                             ? Colors.grey
-                            : Theme.of(context).colorScheme.primary,
+                            : _canSendMessage ? Theme.of(context).colorScheme.primary : Colors.grey, // Grey out send button
                         child: IconButton(
                           icon: const Icon(Icons.send),
                           color: Theme.of(context).colorScheme.onPrimary,
-                          onPressed: isLoading ? null : _sendMessage,
+                          onPressed: _canSendMessage && !isLoading ? _sendMessage : null, // Disable send button
                         ),
                       );
                     },
@@ -276,24 +274,15 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildMessageBubble(BuildContext context, String text,
-      DateTime? timestamp, bool isMe, String msgId, String? senderName) {
+  Widget _buildMessageBubble(BuildContext context, String text, DateTime? timestamp, bool isMe, String msgId, String? senderName) {
+    final displayName = senderName?.replaceFirst('App Manager-', '') ?? senderName ?? 'Unknown';
+    final isAppManager = senderName?.startsWith('App Manager-') ?? false;
+
     Widget msgBubble = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-        child:
-            /* GestureDetector(
-          onHorizontalDragEnd: (details) {
-            if (isMe &&
-                details.primaryVelocity != null &&
-                details.primaryVelocity! < -300) {
-              // Trigger delete confirmation only if the swipe velocity is significant
-              _showDeleteConfirmation(context, msgId);
-            }
-          },
-          child:*/
-            ConstrainedBox(
+        child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: MediaQuery.of(context).size.width * 0.75,
           ),
@@ -302,7 +291,7 @@ class _ChatScreenState extends State<ChatScreen> {
             decoration: BoxDecoration(
               color: isMe
                   ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.secondary,
+                  : isAppManager ? Colors.orange[100]! : Theme.of(context).colorScheme.secondary,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(12),
                 topRight: const Radius.circular(12),
@@ -318,64 +307,57 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
             child: Column(
-              crossAxisAlignment:
-                  isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 !isMe
                     ? Text(
-                        senderName!,
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).disabledColor),
-                      )
+                  displayName,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isAppManager ? Colors.orange : Theme.of(context).disabledColor,
+                  ),
+                )
                     : SizedBox.shrink(),
                 Text(
                   text,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isMe
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : Theme.of(context).colorScheme.onSurface,
-                      ),
+                    color: isMe
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 if (timestamp != null)
                   Text(
                     DateFormat('hh:mm a').format(timestamp),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: isMe
-                              ? Theme.of(context)
-                                  .colorScheme
-                                  .onPrimary
-                                  .withOpacity(0.7)
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withOpacity(0.7),
-                        ),
+                      color: isMe
+                          ? Theme.of(context).colorScheme.onPrimary.withOpacity(0.7)
+                          : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    ),
                   ),
               ],
             ),
           ),
         ),
-        //   ),
       ),
     );
 
     return isMe
         ? Dismissible(
-            key: Key(msgId),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              color: Colors.red,
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: const Icon(Icons.delete, color: Colors.white),
-            ),
-            confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
-            onDismissed: (_) {
-              // can handle deletion here too
-            },
-            child: msgBubble)
+        key: Key(msgId),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          color: Colors.red,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: const Icon(Icons.delete, color: Colors.white),
+        ),
+        confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
+        onDismissed: (_) {
+          // Can handle deletion here too
+        },
+        child: msgBubble)
         : msgBubble;
   }
 
@@ -394,8 +376,7 @@ class _ChatScreenState extends State<ChatScreen> {
             TextButton(
               onPressed: () async {
                 Navigator.of(context).pop(true); // Close the dialog
-                await chatCollection.deleteMessage(
-                    chatId: widget.chatId, messageId: msgId);
+                await chatCollection.deleteMessage(chatId: widget.chatId, messageId: msgId);
                 print('msg deleted');
               },
               child: const Text("Delete"),

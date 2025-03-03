@@ -21,12 +21,10 @@ class _LoginPageState extends State<LoginPage> {
   bool isUniEmail(String email) {
     return email.endsWith('@uni.com');
   }
-
   void _login() async {
     if (!isUniEmail(_emailController.text.trim())) {
       Fluttertoast.showToast(
-          msg: 'Please use a "@uni.com" email to log in.',
-          toastLength: Toast.LENGTH_LONG);
+          msg: 'Please use a "@uni.com" email to log in.', toastLength: Toast.LENGTH_LONG);
 
       return;
     }
@@ -45,7 +43,8 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  @override
+
+@override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
@@ -58,7 +57,7 @@ class _LoginPageState extends State<LoginPage> {
               opacity: 0.7,
               child: Image.asset(
                 loginTop,
-                width: 300,
+                width: 300, // Dynamic width
               ),
             ),
           ),
@@ -69,7 +68,7 @@ class _LoginPageState extends State<LoginPage> {
               opacity: 0.6,
               child: Image.asset(
                 circle,
-                width: 300,
+                width: 300, // Dynamic width
               ),
             ),
           ),
@@ -81,7 +80,7 @@ class _LoginPageState extends State<LoginPage> {
               opacity: 0.4,
               child: Image.asset(
                 bottomImage,
-                //width: MediaQuery.of(context).size.width * 0.6,
+                //width: MediaQuery.of(context).size.width * 0.6, // Dynamic width
               ),
             ),
           ),
@@ -95,7 +94,9 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SizedBox(height: constraints.maxHeight * 0.09),
+                        SizedBox(
+                            height:
+                            constraints.maxHeight * 0.09), // Adjust height
                         Center(
                           child: Text(
                             "Welcome Back!",
@@ -115,20 +116,23 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
-                        SizedBox(height: constraints.maxHeight * 0.07),
+                        SizedBox(
+                            height:
+                            constraints.maxHeight * 0.07), // Adjust height
                         EmailField(emailController: _emailController),
                         SizedBox(height: 20),
                         PasswordField(passwordController: _passwordController),
                         SizedBox(height: 40),
                         ElevatedButton(
-                          onPressed: _login,
+                          onPressed: _login, // Ensure this function is defined
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.primary,
+                                                        backgroundColor: Theme.of(context).colorScheme.primary, // Use the styleFrom method
                             padding: const EdgeInsets.symmetric(
-                                vertical: 16.0, horizontal: 24.0),
+                                vertical: 16.0,
+                                horizontal: 24.0), // Adjust padding
                             minimumSize: Size(
-                                MediaQuery.of(context).size.width * 0.8, 50),
+                                MediaQuery.of(context).size.width * 0.8,
+                                50), // Dynamic width
                           ),
                           child: Text(
                             "Login",
@@ -149,18 +153,6 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           child: Text("Don't have an account? Sign Up"),
                         ),
-                        SizedBox(height: 10),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => AdminLoginPage(),
-                              ),
-                            );
-                          },
-                          child: Text("Login as Admin"),
-                        )
                       ],
                     ),
                   ),

@@ -1,11 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
 
-/// Represents a single chat message
 class TextMessage {
   final String msgId;
   final String senderId;
-  final String? senderName; // For one-to-one chats; can be null for group chats
+  final String? senderName; // For one-to-one chats, can be null for group chats
   final String text;
   final DateTime timestamp;
   //final bool isRead;
@@ -16,7 +15,7 @@ class TextMessage {
     required this.senderName,
     required this.text,
     required this.timestamp,
-    //  this.isRead = false,
+    //this.isRead = false,
   });
 
   /// Converts a Chat instance to a Firestore-compatible map
@@ -98,7 +97,7 @@ class ChatCollection {
     //   snapshot.docs.map((doc) => doc as Map<String, dynamic>).toList());
   }
 
-  /// Fetches chat rooms for a specific participant
+  // Fetches chat rooms for a specific participant
   Future<List<DocumentSnapshot>> getChats(String userId) async {
     try {
       final snapshot = await chatCollection
@@ -113,7 +112,7 @@ class ChatCollection {
     }
   }
 
-  /// Deletes a specific chat room and its messages
+  // Deletes a specific chat room and its messages
   Future<void> deleteChat(String chatId) async {
     try {
       /*final messagesSnapshot =
