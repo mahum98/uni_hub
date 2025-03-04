@@ -28,7 +28,6 @@ class _EventPageState extends State<EventPage> {
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   bool isButtonDisabled = false;
   bool isPast = false;
-  final TextEditingController _recipientController = TextEditingController();
 
   @override
   void initState() {
@@ -85,192 +84,339 @@ class _EventPageState extends State<EventPage> {
         : DateFormat('h:mm a').format(eventDateTime);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Event Details'),
-        leading: null, // Removes the back button
-      ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 200.0,
-            leading: null,
-            flexibleSpace: FlexibleSpaceBar(
-              background: widget.event.eventImgUrl.isNotEmpty
-                  ? Image.network(
-                      widget.event.eventImgUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Center(
-                          child: Icon(
-                            Icons.broken_image,
-                            size: 50,
-                            color: Colors.grey,
-                          ),
-                        );
-                      },
-                    )
-                  : Image.asset(
-                      'assets/pink_circle.png',
-                      fit: BoxFit.cover,
-                    ),
-            ),
+            expandedHeight: 300.0,
+            floating: false,
             pinned: true,
-          ),
-          SliverList(
-            delegate: SliverChildListDelegate(
-              [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 16),
-                      Text(
-                        'Event: ${widget.event.eventName}',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
+            flexibleSpace: FlexibleSpaceBar(
+              title: Text(
+                widget.event.eventName,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  shadows: [
+                    Shadow(
+                      blurRadius: 10.0,
+                      color: Colors.black45,
+                      offset: Offset(1.0, 1.0),
+                    ),
+                  ],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  widget.event.eventImgUrl.isNotEmpty
+                      ? Image.network(
+                    widget.event.eventImgUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Center(
+                        child: Icon(
+                          Icons.broken_image,
+                          size: 50,
+                          color: Colors.white54,
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 26),
-                      if (widget.isAdmin)
-                        // Registered Users Section
-                        _buildRegisteredUsersSection(),
-
-                      // Event Details Card
-                      Card(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _detailRow(
-                                  Icons.calendar_today, "Date", formattedDate),
-                              Divider(
-                                height: 32,
-                                color: Theme.of(context).colorScheme.surface,
-                              ),
-                              _detailRow(
-                                  Icons.access_time, "Time", formattedTime),
-                              Divider(
-                                height: 32,
-                                color: Theme.of(context).colorScheme.surface,
-                              ),
-                              _detailRow(Icons.category, "Type",
-                                  widget.event.eventType),
-                              Divider(
-                                height: 32,
-                                color: Theme.of(context).colorScheme.surface,
-                              ),
-                              _detailRow(Icons.location_on, "Location",
-                                  widget.event.location),
-                              Divider(
-                                height: 32,
-                                color: Theme.of(context).colorScheme.surface,
-                              ),
-                              _detailRow(
-                                Icons.groups,
-                                "Registrations",
-                                widget.event.registrationLimit != null
-                                    ? "$registeredUsersCount / ${widget.event.registrationLimit}"
-                                    : "$registeredUsersCount (No Limit)",
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Like and Share Options
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          // Like Button with Engagement Handling
-                          FutureBuilder<bool>(
-                            future: EngagementsCollection().isLikedByUser(
-                              eventID: widget.event.eventID,
-                              userID: userId,
-                            ),
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState ==
-                                  ConnectionState.waiting) {
-                                return Icon(Icons.favorite_border,
-                                    color: Colors.grey);
-                              }
-
-                              bool isLiked = snapshot.data ?? false;
-
-                              return Row(
-                                children: [
-                                  IconButton(
-                                    icon: Icon(
-                                      isLiked
-                                          ? Icons.favorite
-                                          : Icons.favorite_border,
-                                      color:
-                                          isLiked ? Colors.pink : Colors.grey,
-                                    ),
-                                    onPressed: () async {
-                                      await EngagementsCollection().toggleLike(
-                                        eventID: widget.event.eventID,
-                                        userID: userId,
-                                      );
-                                      setState(
-                                          () {}); // Rebuild UI to reflect changes
-                                    },
-                                  ),
-                                  FutureBuilder<int>(
-                                    future: EngagementsCollection()
-                                        .countEngagementsByType(
-                                      eventID: widget.event.eventID,
-                                      engagementType: 'like',
-                                    ),
-                                    builder: (context, snapshot) {
-                                      if (snapshot.connectionState ==
-                                          ConnectionState.waiting) {
-                                        return Text("...");
-                                      }
-                                      int likesCount = snapshot.data ?? 0;
-                                      return Text("$likesCount");
-                                    },
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-
-                          // Share Button
-                          IconButton(
-                            icon: Icon(Icons.share,
-                                color: Theme.of(context).colorScheme.primary),
-                            onPressed: () {
-                              _showShareDialog(context);
-                            },
-                          ),
+                      );
+                    },
+                  )
+                      : Image.asset(
+                    'assets/pink_circle.png',
+                    fit: BoxFit.cover,
+                  ),
+                  // Gradient overlay with more depth
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withOpacity(0.7),
                         ],
                       ),
-
-                      // Registration Button
-                      ElevatedButton(
-                        onPressed: isButtonDisabled || isPast
-                            ? null
-                            : () async {
-                                await _handleRegistration();
-                              },
-                        child: Text("Register Now"),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+              centerTitle: true,
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                // Event Details Section
+                _buildEventDetailsCard(formattedDate, formattedTime, context),
+
+                SizedBox(height: 16),
+
+                // Club and Organizer Information
+                _buildClubAndOrganizerSection(context),
+
+                SizedBox(height: 16),
+
+                // Engagement and Registration Section
+                _buildEngagementSection(context),
+
+                SizedBox(height: 16),
+
+                // Admin Section (if applicable)
+                if (widget.isAdmin) _buildAdminSection(context),
+
+                SizedBox(height: 16),
+
+                // Description Section
+                _buildDescriptionSection(),
+
+                SizedBox(height: 16),
+
+                // Registration Button
+                _buildRegistrationButton(context),
+              ]),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildClubAndOrganizerSection(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Club Name
+            FutureBuilder<String>(
+              future: ClubsCollection().getClubName(widget.event.clubID),
+              builder: (context, snapshot) {
+                return Row(
+                  children: [
+                    Icon(Icons.group_work, color: Theme.of(context).colorScheme.primary),
+                    SizedBox(width: 8),
+                    Text(
+                      snapshot.data ?? "Club",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            Divider(height: 24, color: Colors.grey.shade300),
+
+            // Event Organizer
+            FutureBuilder<String>(
+              future: _fetchPosterUsername(),
+              builder: (context, snapshot) {
+                return Row(
+                  children: [
+                    Icon(Icons.person, color: Theme.of(context).colorScheme.primary),
+                    SizedBox(width: 8),
+                    Text(
+                      "Organized by ${snapshot.data ?? 'Unknown'}",
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDescriptionSection() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "About this Event",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 12),
+            Text(
+              widget.event.description,
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.black87,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEventDetailsCard(String formattedDate, String formattedTime, BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _detailRow(Icons.calendar_today, "Date", formattedDate),
+            Divider(height: 24, color: Colors.grey.shade300),
+            _detailRow(Icons.access_time, "Time", formattedTime),
+            Divider(height: 24, color: Colors.grey.shade300),
+            _detailRow(Icons.category, "Type", widget.event.eventType),
+            Divider(height: 24, color: Colors.grey.shade300),
+            _detailRow(Icons.location_on, "Location", widget.event.location),
+            Divider(height: 24, color: Colors.grey.shade300),
+            _detailRow(
+              Icons.groups,
+              "Registrations",
+              widget.event.registrationLimit != null
+                  ? "$registeredUsersCount / ${widget.event.registrationLimit}"
+                  : "$registeredUsersCount (No Limit)",
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEngagementSection(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Like Section
+            _buildLikeSection(),
+
+            // Share Button
+            IconButton(
+              icon: Icon(
+                Icons.share_outlined,
+                color: Theme.of(context).colorScheme.primary,
+                size: 28,
+              ),
+              onPressed: () => _showShareDialog(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLikeSection() {
+    return FutureBuilder<bool>(
+      future: EngagementsCollection().isLikedByUser(
+        eventID: widget.event.eventID,
+        userID: userId,
+      ),
+      builder: (context, snapshot) {
+        bool isLiked = snapshot.data ?? false;
+        return Row(
+          children: [
+            IconButton(
+              icon: Icon(
+                isLiked ? Icons.favorite : Icons.favorite_border,
+                color: isLiked ? Colors.pink : Colors.grey,
+                size: 28,
+              ),
+              onPressed: () async {
+                await EngagementsCollection().toggleLike(
+                  eventID: widget.event.eventID,
+                  userID: userId,
+                );
+                setState(() {});
+              },
+            ),
+            FutureBuilder<int>(
+              future: EngagementsCollection().countEngagementsByType(
+                eventID: widget.event.eventID,
+                engagementType: 'like',
+              ),
+              builder: (context, snapshot) {
+                int likesCount = snapshot.data ?? 0;
+                return Text(
+                  "$likesCount Likes",
+                  style: TextStyle(
+                    color: Colors.grey[700],
+                    fontSize: 16,
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildAdminSection(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: _buildRegisteredUsersSection(),
+      ),
+    );
+  }
+
+  Widget _buildRegistrationButton(BuildContext context) {
+    return ElevatedButton(
+      onPressed: isButtonDisabled || isPast
+          ? null
+          : () async {
+        await _handleRegistration();
+      },
+      style: ElevatedButton.styleFrom(
+        minimumSize: Size(double.infinity, 50),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+      child: Text(
+        isPast ? "Event Passed" : "Register Now",
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

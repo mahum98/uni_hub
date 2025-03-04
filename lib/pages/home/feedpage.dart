@@ -210,7 +210,7 @@ class _FeedPageState extends State<FeedPage> {
       eventTimeDisplay = "All Day";
     } else if (event.startTime != null && event.endTime != null) {
       eventTimeDisplay =
-          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+      "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
           "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
     } else {
       eventTimeDisplay = "No Time Provided";
@@ -229,145 +229,216 @@ class _FeedPageState extends State<FeedPage> {
         );
       },
       child: Card(
-        color: Theme.of(context).colorScheme.surface,
         elevation: 4,
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Event Name
-              Text(
-                event.eventName,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-
-              // Club Name
-              FutureBuilder<String>(
-                future: ClubsCollection().getClubName(event.clubID),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Text(
-                      "Loading club...",
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return Text(
-                      "Unknown Club",
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                    );
-                  }
-                  return Text(
-                    snapshot.data ?? "Unknown Club",
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: BorderSide(color: Colors.grey.shade200, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Event Image
+            ClipRRect(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+              child: event.eventImgUrl.isNotEmpty
+                  ? Image.network(
+                event.eventImgUrl,
+                height: 200,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 200,
+                    color: Colors.grey.shade200,
+                    child: Icon(
+                      Icons.image_not_supported,
+                      color: Colors.grey.shade500,
+                      size: 50,
+                    ),
                   );
                 },
+              )
+                  : Container(
+                height: 200,
+                color: Colors.grey.shade200,
+                child: Icon(
+                  Icons.event,
+                  color: Colors.grey.shade500,
+                  size: 50,
+                ),
               ),
-              const SizedBox(height: 8),
+            ),
 
-              // Event Date and Time
-              Row(
+            // Content Section
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.access_time_rounded,
-                      size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
+                  // Event Name and Club
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          event.eventName,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      // Club Name
+                      FutureBuilder<String>(
+                        future: ClubsCollection().getClubName(event.clubID),
+                        builder: (context, snapshot) {
+                          return Chip(
+                            label: Text(
+                              snapshot.data ?? "Club",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white,
+                              ),
+                            ),
+                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+
+                  // Event Details
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today,
+                          size: 16,
+                          color: Colors.grey.shade600
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
+                        style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade700
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+
+                  // Location
+                  Row(
+                    children: [
+                      Icon(Icons.location_on,
+                          size: 16,
+                          color: Colors.grey.shade600
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          event.location,
+                          style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey.shade700
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+
+                  // Description
                   Text(
-                    "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Location
-              Row(
-                children: [
-                  const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      event.location,
-                      style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-                      overflow: TextOverflow.ellipsis,
+                    event.description.length > 100
+                        ? "${event.description.substring(0, 100)}..."
+                        : event.description,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade800,
+                      height: 1.4,
                     ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+            ),
 
-              // Description (Truncated)
-              Text(
-                event.description.length > 50
-                    ? "${event.description.substring(0, 50)}..."
-                    : event.description,
-                style: const TextStyle(fontSize: 14),
-                overflow: TextOverflow.ellipsis,
-              ),
-
-              // Actions: Like and Share
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+            // Engagement Section
+            Divider(height: 1, color: Colors.grey.shade300),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Like Button with Engagement Handling
-                  // Like Button with Engagement Handling
+                  // Like Section
                   FutureBuilder<bool>(
                     future: EngagementsCollection().isLikedByUser(
                       eventID: event.eventID,
                       userID: userId,
                     ),
                     builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return Icon(Icons.favorite_border, color: Colors.grey);
-                      }
-
                       bool isLiked = snapshot.data ?? false;
-
                       return Row(
                         children: [
                           IconButton(
                             icon: Icon(
                               isLiked ? Icons.favorite : Icons.favorite_border,
                               color: isLiked ? Colors.pink : Colors.grey,
+                              size: 24,
                             ),
                             onPressed: () async {
                               await EngagementsCollection().toggleLike(
                                 eventID: event.eventID,
                                 userID: userId,
                               );
-
                               setState(() {}); // Rebuild to update UI
                             },
                           ),
                           FutureBuilder<int>(
-                            future:
-                                EngagementsCollection().countEngagementsByType(
+                            future: EngagementsCollection().countEngagementsByType(
                               eventID: event.eventID,
                               engagementType: 'like',
                             ),
                             builder: (context, snapshot) {
-                              if (snapshot.connectionState ==
-                                  ConnectionState.waiting) {
-                                return Text(".");
-                              }
-
                               int likesCount = snapshot.data ?? 0;
-                              return Text("$likesCount");
+                              return Text(
+                                "$likesCount Likes",
+                                style: TextStyle(
+                                  color: Colors.grey.shade700,
+                                  fontSize: 14,
+                                ),
+                              );
                             },
                           ),
                         ],
                       );
                     },
                   ),
+
+                  // Share Button
+                  IconButton(
+                    icon: Icon(
+                      Icons.share,
+                      color: Colors.grey.shade700,
+                      size: 24,
+                    ),
+                    onPressed: () {
+                      // Implement share functionality
+                    },
+                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
