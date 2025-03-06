@@ -14,6 +14,8 @@ class Club {
   final String clubImageUrl;
   final bool isPublic;
   final String status;
+  final String? rejectionReason;
+
   Club(
       {required this.clubID,
       required this.clubName,
@@ -23,7 +25,9 @@ class Club {
       required this.memberCount,
       required this.clubImageUrl,
       required this.isPublic,
-      required this.status});
+      required this.status,
+        this.rejectionReason
+      });
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     DateTime parsedDate;
@@ -59,6 +63,7 @@ class Club {
           "https://placeholder.com/default-club-image.png",
       isPublic: data['isPublic'] ?? false,
       status: data['status'] ?? 'pending',
+      rejectionReason: data['rejectionReason'] as String?
     );
   }
 
@@ -73,6 +78,8 @@ class Club {
       'clubImageUrl': clubImageUrl,
       'isPublic': isPublic,
       'status': status,
+      'rejectionReason':rejectionReason
+
     };
   }
 }
@@ -261,11 +268,7 @@ class ClubsCollection {
   }
 
   /// Change the role of a user in a club
-  Future<void> changeUserRole({
-    required String userID,
-    required String clubID,
-    required String newRole,
-  }) async {
+  Future<void> changeUserRole({required String userID, required String clubID, required String newRole,}) async {
     if (!['admin', 'member'].contains(newRole)) {
       throw ArgumentError("Invalid role: $newRole");
     }
@@ -284,12 +287,7 @@ class ClubsCollection {
   }
 
   /// Add a user to the club with a specific role
-  Future<void> addUserToClub({
-    required String userID,
-    required String clubID,
-    required String userName,
-    required String role,
-  }) async {
+  Future<void> addUserToClub({required String userID, required String clubID, required String userName, required String role,}) async {
     try {
       DocumentReference clubRef = clubsCollection.doc(clubID);
       DocumentReference memberRef =
@@ -322,10 +320,7 @@ class ClubsCollection {
   }
 
   /// Remove a user from a club
-  Future<bool> removeUserFromClub({
-    required String userID,
-    required String clubID,
-  }) async {
+  Future<bool> removeUserFromClub({required String userID, required String clubID,}) async {
     try {
       DocumentReference clubRef = clubsCollection.doc(clubID);
       DocumentReference memberRef =
