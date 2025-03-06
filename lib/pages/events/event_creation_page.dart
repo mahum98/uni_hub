@@ -694,7 +694,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       'start_time': _startTime?.format(context) ?? '',
       'is_all_day': _isAllDay,
       'registration_limit': _registrationLimit ?? 0,
-      'event_type': _eventType, // Still sent, ignored by model
+      'event_type': _eventType,
       'duration': 1, // Add to form if variable
     });
 
