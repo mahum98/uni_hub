@@ -682,33 +682,38 @@ class _EventCreationPageState extends State<EventCreationPage> {
   }
 
   Future<void> _predictAttendance() async {
-    if (_eventDate == null || (_startTime == null && !_isAllDay)) {
+    if ((_startTime == null && !_isAllDay)) {
       Fluttertoast.showToast(msg: 'Please select date and time first.');
       return;
     }
 
-    final url = Uri.parse('http://192.168.18.129:5000/predict');
+    final url = Uri.parse('http://192.168.1.100:5000/predict');
     final headers = {'Content-Type': 'application/json'};
     final body = jsonEncode({
-      'date': DateFormat('dd-MM-yyyy').format(_eventDate),
+      'date': DateFormat('dd-MM-yyyy').format(_eventDate!),
       'start_time': _startTime?.format(context) ?? '',
       'is_all_day': _isAllDay,
       'registration_limit': _registrationLimit ?? 0,
+      'event_type': _eventType, // Still sent, ignored by model
+      'duration': 1, // Add to form if variable
     });
 
     try {
       final response = await http.post(url, headers: headers, body: body);
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
-        Fluttertoast.showToast(msg: 'Estimated Attendance: ${result['estimated_attendance'].toStringAsFixed(0)}');
+        Fluttertoast.showToast(
+            msg:
+                'Estimated Attendance: ${result['estimated_attendance'].toStringAsFixed(0)}');
       } else {
-        Fluttertoast.showToast(msg: 'Prediction failed: ${response.statusCode}');
+        Fluttertoast.showToast(
+            msg: 'Prediction failed: ${response.statusCode}');
       }
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error: $e');
     }
-  }
-  // helper function (temp)
+  } // helper function (temp)
+
   // DONT RUN AGAIN ELSE ITLL ADD DUPLICATES
   // (tho its dummy so maybe it doesnt matter)
   Future<void> _uploadDummyData() async {
@@ -828,7 +833,7 @@ Future<void> _uploadEventDataForTraining() async {
           })
       .toList();
 
-  final url = Uri.parse('http://192.168.18.129:5000/train');
+  final url = Uri.parse('http://127.0.0.1:5000/train');
   final headers = {'Content-Type': 'application/json'};
   final body = jsonEncode({'events': serializedEvents});
 
