@@ -90,7 +90,7 @@ class MyApp extends StatelessWidget {
       supportedLocales: [
         Locale('en', 'GB'),
         Locale('en', 'US'),
-        Locale('en', 'IN')
+        Locale('en', 'PK')
       ],
       localizationsDelegates: [
         GlobalMaterialLocalizations.delegate,
@@ -105,7 +105,7 @@ class MyApp extends StatelessWidget {
         }
         return supportedLocales.first;
       },
-      locale: Locale('en', 'IN'),
+      locale: Locale('en', 'PK'),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'University Hub',

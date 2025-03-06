@@ -126,6 +126,14 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     });
 
     try {
+      if (widget.club.status == "closed") {
+        Fluttertoast.showToast(msg: "This club is not accepting new members");
+        setState(() {
+          isMembershipLoading = false;
+        });
+        return;
+      }
+
       if (isMember) {
         await _confirmLeaveClub();
       } else if (requested) {

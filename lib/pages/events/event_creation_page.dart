@@ -527,13 +527,13 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              /*Center(
+              Center(
                 child: ElevatedButton(
                   onPressed: _uploadDummyData,
                   child: const Text('Upload Dummy Data'),
                 ),
               ),
-              const SizedBox(height: 16),*/
+              const SizedBox(height: 16),
               Center(
                 child: ElevatedButton(
                   onPressed: _uploadEventDataForTraining,
@@ -682,7 +682,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   }
 
   Future<void> _predictAttendance() async {
-    if ((_startTime == null && !_isAllDay)) {
+    if (_eventDate == null || (_startTime == null && !_isAllDay)) {
       Fluttertoast.showToast(msg: 'Please select date and time first.');
       return;
     }
@@ -700,18 +700,14 @@ class _EventCreationPageState extends State<EventCreationPage> {
       final response = await http.post(url, headers: headers, body: body);
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
-        Fluttertoast.showToast(
-            msg:
-                'Attendance Probability: ${result['probability'].toStringAsFixed(1)}%');
+        Fluttertoast.showToast(msg: 'Estimated Attendance: ${result['estimated_attendance'].toStringAsFixed(0)}');
       } else {
-        Fluttertoast.showToast(
-            msg: 'Prediction failed: ${response.statusCode}');
+        Fluttertoast.showToast(msg: 'Prediction failed: ${response.statusCode}');
       }
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error: $e');
     }
   }
-
   // helper function (temp)
   // DONT RUN AGAIN ELSE ITLL ADD DUPLICATES
   // (tho its dummy so maybe it doesnt matter)

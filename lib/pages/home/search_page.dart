@@ -38,8 +38,13 @@ class _SearchPageState extends State<SearchPage> {
       final userFuture = _usersCollection.searchByUsername(query);
       final clubFuture = _clubsCollection.searchClubsByName(query);
 
-      final results = await Future.wait([userFuture, clubFuture]);
-
+      final results = await Future.wait([userFuture, clubFuture]).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          Fluttertoast.showToast(msg: "Search timed out. Please try again.");
+          return [];
+        },
+      );
       final userResults = results[0] as List<StudentUser>;
       final clubResults = results[1] as List<Club>;
 
