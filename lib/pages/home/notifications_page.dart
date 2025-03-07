@@ -7,6 +7,7 @@ import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
+import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   @override
@@ -111,7 +112,8 @@ class NotificationsPageState extends State<NotificationsPage> {
               final notification = notifications[index];
               return ListTile(
                 leading: const Icon(Icons.notifications),
-                title: Text(notification.message),
+                title: Text(notification.message,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text('Received on ${notification.timestamp}'),
                 tileColor: notification.isRead
                     ? theme.colorScheme.secondary.withOpacity(0.8)
@@ -181,6 +183,15 @@ class NotificationsPageState extends State<NotificationsPage> {
                       } catch (e) {
                         debugPrint('Error navigating to chat: $e');
                         Fluttertoast.showToast(msg: 'Failed to load chat.');
+                      }
+                    // specific task navigation later ...
+                    case 'task_assignment':
+                      {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => MyTasksPage()),
+                        );
                       }
                     default:
                       debugPrint(

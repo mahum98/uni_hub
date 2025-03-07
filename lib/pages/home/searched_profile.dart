@@ -40,7 +40,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
     required String senderName,
   }) async {
     try {
-      final receiverToken = await StudentUsersCollection().getFcmToken(receiverId);
+      final receiverToken =
+          await StudentUsersCollection().getFcmToken(receiverId);
 
       await FCMService().sendNotificationViaFCM(
         receiverToken,
@@ -63,9 +64,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('friendships')
-          .where('userId1', whereIn: [currentUserId, widget.user.userID])
-          .where('userId2', whereIn: [currentUserId, widget.user.userID])
-          .get();
+          .where('userId1', whereIn: [currentUserId, widget.user.userID]).where(
+              'userId2',
+              whereIn: [currentUserId, widget.user.userID]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final doc = snapshot.docs.first.data();
@@ -149,14 +150,16 @@ class _SearchedProfileState extends State<SearchedProfile> {
           'timestamp': Timestamp.now(),
         });
 
-        final currentUsername = await StudentUsersCollection().getUsername(currentUserId!);
-        final notificationDocRef = await FirebaseFirestore.instance.collection('notifications').doc();
+        final currentUsername =
+            await StudentUsersCollection().getUsername(currentUserId!);
+        final notificationDocRef =
+            await FirebaseFirestore.instance.collection('notifications').doc();
         transaction.set(notificationDocRef, {
           'notificationID': notificationDocRef.id,
           'senderId': currentUserId,
           'receiverId': widget.user.userID,
           'type': 'friend_request',
-          'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(Timestamp.now().toDate()),
+          'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
           'message': '$currentUsername has sent you friend request',
           'isRead': false,
         });
@@ -196,10 +199,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
     });
 
     try {
-      final snapshot = await friendships
-          .where('userId1', whereIn: [currentUserId, widget.user.userID])
-          .where('userId2', whereIn: [currentUserId, widget.user.userID])
-          .get();
+      final snapshot = await friendships.where('userId1', whereIn: [
+        currentUserId,
+        widget.user.userID
+      ]).where('userId2', whereIn: [currentUserId, widget.user.userID]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
@@ -279,10 +282,10 @@ class _SearchedProfileState extends State<SearchedProfile> {
       _isLoading = true;
     });
     try {
-      final snapshot = await friendships
-          .where('userId1', whereIn: [currentUserId, widget.user.userID])
-          .where('userId2', whereIn: [currentUserId, widget.user.userID])
-          .get();
+      final snapshot = await friendships.where('userId1', whereIn: [
+        currentUserId,
+        widget.user.userID
+      ]).where('userId2', whereIn: [currentUserId, widget.user.userID]).get();
 
       if (snapshot.docs.isNotEmpty) {
         final docId = snapshot.docs.first.id;
@@ -296,7 +299,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
           msg: 'Friend request $status',
           toastLength: Toast.LENGTH_SHORT,
         );
-        int fc1 = await FriendshipsCollection().getFriendCount(widget.user.userID);
+        int fc1 =
+            await FriendshipsCollection().getFriendCount(widget.user.userID);
         int fc2 = await FriendshipsCollection().getFriendCount(currentUserId!);
         StudentUsersCollection()
             .usersCollection
@@ -390,7 +394,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Report Profile', style: Theme.of(context).textTheme.headlineMedium),
+        title: Text('Report Profile',
+            style: Theme.of(context).textTheme.headlineMedium),
         content: SingleChildScrollView(
           child: Form(
             key: GlobalKey<FormState>(),
@@ -418,7 +423,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancel', style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: Colors.grey)),
+            child: Text('Cancel',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: Colors.grey)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -432,7 +441,11 @@ class _SearchedProfileState extends State<SearchedProfile> {
               if (!mounted) return;
 
               try {
-                final reporterName = (await FirebaseFirestore.instance.collection('users').doc(currentUserId).get()).data()?['username'];
+                final reporterName = (await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(currentUserId)
+                        .get())
+                    .data()?['username'];
                 await reportsCollection.createReport(
                   reporterId: currentUserId!,
                   reporterName: reporterName,
@@ -454,7 +467,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                 }
               }
             },
-            child: Text('Submit Report', style: Theme.of(context).textTheme.bodyMedium),
+            child: Text('Submit Report',
+                style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),
@@ -536,7 +550,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                                 Text(
                                   '',
                                   style: const TextStyle(
-                                      fontSize: 24, fontWeight: FontWeight.bold),
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(''),
@@ -562,7 +577,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                                 const Text(
                                   '',
                                   style: TextStyle(
-                                      fontSize: 18, fontWeight: FontWeight.bold),
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(''),
@@ -589,7 +605,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                     child: CircleAvatar(
                       radius: MediaQuery.of(context).size.width * 0.20,
                       backgroundImage: _getProfilePicture(
-                          userData['profilePicture'] ?? 'assets/profile_avatars/av1.png'),
+                          userData['profilePicture'] ??
+                              'assets/profile_avatars/av1.png'),
                       backgroundColor: theme.colorScheme.primary,
                     ),
                   ),
@@ -620,7 +637,8 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   const SizedBox(height: 10),
                   Text('Groups: ${userData['clubs']?.length ?? 0}'),
                   const SizedBox(height: 20),
-                  if (userData['about'] != null && userData['about']!.isNotEmpty)
+                  if (userData['about'] != null &&
+                      userData['about']!.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
@@ -643,64 +661,67 @@ class _SearchedProfileState extends State<SearchedProfile> {
                   const SizedBox(height: 20),
                   (_isFriend && widget.user.userID != currentUserId)
                       ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton.icon(
-                          icon: Icon(Icons.message),
-                          onPressed: _isLoading
-                              ? null
-                              : () => navigateToChat(
-                              context, widget.user.userID),
-                          label: /*_isLoading
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                                icon: Icon(Icons.message),
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => navigateToChat(
+                                        context, widget.user.userID),
+                                label: /*_isLoading
                                     ? const CircularProgressIndicator()
                                     :*/
-                          const Text("Message")),
-                      OutlinedButton(
-                        onPressed: _isLoading ? null : _removeFriend,
-                        child: _isLoading
-                            ? const CircularProgressIndicator()
-                            : const Text(
-                          "Remove Friend",
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ),
-                    ],
-                  )
+                                    const Text("Message")),
+                            OutlinedButton(
+                              onPressed: _isLoading ? null : _removeFriend,
+                              child: _isLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text(
+                                      "Remove Friend",
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                            ),
+                          ],
+                        )
                       : (_sentRequest)
-                      ? ElevatedButton(
-                    onPressed: _isLoading ? null : _undoRequest,
-                    child: _isLoading
-                        ? const CircularProgressIndicator()
-                        : const Text("Undo Request"),
-                  )
-                      : (_receivedRequest)
-                      ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _handleFriendRequest('accepted'),
-                        child: _isLoading
-                            ? const CircularProgressIndicator()
-                            : const Text("Accept Request"),
-                      ),
-                      OutlinedButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _handleFriendRequest('declined'),
-                        child: _isLoading
-                            ? const CircularProgressIndicator()
-                            : const Text("Decline Request"),
-                      ),
-                    ],
-                  )
-                      : ElevatedButton(
-                    onPressed: _isLoading ? null : _sendFriendRequest,
-                    child: _isLoading
-                        ? const CircularProgressIndicator()
-                        : const Text("Send Friend Request"),
-                  ),
+                          ? ElevatedButton(
+                              onPressed: _isLoading ? null : _undoRequest,
+                              child: _isLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text("Undo Request"),
+                            )
+                          : (_receivedRequest)
+                              ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    ElevatedButton(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : () =>
+                                              _handleFriendRequest('accepted'),
+                                      child: _isLoading
+                                          ? const CircularProgressIndicator()
+                                          : const Text("Accept Request"),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : () =>
+                                              _handleFriendRequest('declined'),
+                                      child: _isLoading
+                                          ? const CircularProgressIndicator()
+                                          : const Text("Decline Request"),
+                                    ),
+                                  ],
+                                )
+                              : ElevatedButton(
+                                  onPressed:
+                                      _isLoading ? null : _sendFriendRequest,
+                                  child: _isLoading
+                                      ? const CircularProgressIndicator()
+                                      : const Text("Send Friend Request"),
+                                ),
                 ],
               ),
             ),

@@ -32,11 +32,17 @@ class TasksCollection {
       FirebaseFirestore.instance.collection('tasks');
 
   Stream<QuerySnapshot> getTasksByUser(String userId) {
-    return tasksRef.where('assignedTo', arrayContains: userId).snapshots();
+    return tasksRef
+        .where('assignedTo', arrayContains: userId)
+        .orderBy('deadline')
+        .snapshots();
   }
 
   Stream<QuerySnapshot> getTasksByEvent(String eventId) {
-    return tasksRef.where('eventId', isEqualTo: eventId).snapshots();
+    return tasksRef
+        .where('eventId', isEqualTo: eventId)
+        .orderBy('deadline')
+        .snapshots();
   }
 
   Future<List<DocumentSnapshot>> getEventsByIds(List<String> eventIds) async {
