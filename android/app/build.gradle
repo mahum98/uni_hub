@@ -8,6 +8,7 @@ plugins {
 }
 
 android {
+
     namespace = "com.example.uni_hub"
     compileSdk = 35
     ndkVersion = "25.1.8937393"

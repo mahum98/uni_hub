@@ -59,6 +59,9 @@ dependencies:
   csv: ^5.1.1
   file_picker: ^8.1.7
   firebase_dynamic_links: ^6.1.1
+  font_awesome_flutter: ^10.8.0
+  app_links: ^6.4.0
+  flutter_linkify: ^6.0.0
 
   intl: any
   rxdart: any

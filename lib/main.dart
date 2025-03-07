@@ -1,13 +1,19 @@
 import 'dart:async'; //import for Timer
+import 'package:app_links/app_links.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/event_page.dart';
+import 'package:uni_hub/pages/events/event_page_loader.dart';
 import 'package:uni_hub/themes/theme_data.dart';
 import 'authentication/start_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:uni_hub/services/deep_link_handler.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -69,6 +75,7 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 //   print('Migration completed!');
 // }
 
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
@@ -77,42 +84,98 @@ Future<void> main() async {
   //checkConnectivity();
   //await migrateGoogleFormLinkToLink();
 
-  runApp(const MyApp());
+  runApp(MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MyApp extends StatefulWidget {
+  MyApp({super.key});
 
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final EventCollection _eventCollection = EventCollection();
+  final AppLinks _appLinks = AppLinks();
+
+  @override
+  void initState() {
+    super.initState();
+    _initDeepLinks();
+  }
+
+  Future<void> _initDeepLinks() async {
+    // Handle initial deep link (app opened via link)
+    final initialUri = await _appLinks.getInitialLink();
+    if (initialUri != null) {
+      _handleDeepLink(initialUri);
+    }
+
+    // Listen for deep links while app is running
+    _appLinks.uriLinkStream.listen(_handleDeepLink, onError: (err) {
+      debugPrint('Error handling deep link: $err');
+    });
+  }
+
+  void _handleDeepLink(Uri uri) {
+    if (uri.scheme == 'unihub' && uri.host == 'event') {
+      final eventId = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : null;
+      if (eventId != null && navigatorKey.currentState != null) {
+        navigatorKey.currentState!.push(
+          MaterialPageRoute(
+            builder: (context) => EventPageLoader(eventId: eventId),
+          ),
+        );
+      }
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      // for normal date format *eye roll*
-      supportedLocales: [
+      // For normal date format
+      supportedLocales: const [
         Locale('en', 'GB'),
         Locale('en', 'US'),
-        Locale('en', 'IN')
+        Locale('en', 'IN'),
       ],
-      localizationsDelegates: [
+      localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
       localeResolutionCallback: (locale, supportedLocales) {
-        for (var supportedLocaleLanguage in supportedLocales) {
-          if (supportedLocaleLanguage.languageCode == locale?.languageCode &&
-              supportedLocaleLanguage.countryCode == locale?.countryCode) {
-            return supportedLocaleLanguage;
+        for (var supportedLocale in supportedLocales) {
+          if (supportedLocale.languageCode == locale?.languageCode &&
+              supportedLocale.countryCode == locale?.countryCode) {
+            return supportedLocale;
           }
         }
         return supportedLocales.first;
       },
-      locale: Locale('en', 'IN'),
+      locale: const Locale('en', 'IN'),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'University Hub',
       theme: lightMode,
       darkTheme: darkMode,
       themeMode: ThemeMode.system,
-      home: StartPage(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => StartPage(),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name?.startsWith('/event') ?? false) {
+          final uri = Uri.parse(settings.name!);
+          final eventId = uri.pathSegments.last;
+          return MaterialPageRoute(
+            builder: (context) => EventPageLoader(eventId: eventId),
+          );
+        }
+        return null; // Let routes handle other cases
+      },
+      onGenerateInitialRoutes: (initialRoute) {
+        // No need for DeepLinkHandler; handled by _initDeepLinks
+        return [MaterialPageRoute(builder: (_) => StartPage())];
+      },
     );
   }
 }

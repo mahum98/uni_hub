@@ -687,7 +687,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       return;
     }
 
-    final url = Uri.parse('http://192.168.18.129:5000/predict');
+    final url = Uri.parse('http://192.168.100.240:5000');
     final headers = {'Content-Type': 'application/json'};
     final body = jsonEncode({
       'date': DateFormat('dd-MM-yyyy').format(_eventDate),
@@ -832,7 +832,7 @@ Future<void> _uploadEventDataForTraining() async {
           })
       .toList();
 
-  final url = Uri.parse('http://192.168.18.129:5000/train');
+  final url = Uri.parse('http://192.168.100.240:5000');
   final headers = {'Content-Type': 'application/json'};
   final body = jsonEncode({'events': serializedEvents});
 
