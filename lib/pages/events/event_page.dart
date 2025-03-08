@@ -1,10 +1,14 @@
-// lib/screens/event_page.dart
+import 'dart:io';
+
+import 'package:photo_manager/photo_manager.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
-import 'package:uni_hub/components/chat.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
@@ -12,6 +16,7 @@ import 'package:uni_hub/pages/events/chat_selection_screen.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
+import 'package:uni_hub/services/qr_scanner_screen.dart';
 import '../tasks/manage_tasks_page.dart';
 
 class EventPage extends StatefulWidget {
@@ -29,17 +34,50 @@ class _EventPageState extends State<EventPage> {
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   bool isButtonDisabled = false;
   bool isPast = false;
+  bool isRegistered = false; // Track if user is registered
+  bool isEventHappening = false;
 
   @override
   void initState() {
     super.initState();
     _initializePage();
-    isPast = widget.event.eventDate.toDate().isBefore(DateTime.now());
+    _checkEventTiming();
+    //isPast = widget.event.eventDate.toDate().isBefore(DateTime.now());
   }
 
   Future<void> _initializePage() async {
     await _fetchRegisteredUsersCount();
     await _checkUserRegistrationStatus();
+  }
+
+  void _checkEventTiming() {
+    DateTime now = DateTime.now();
+    DateTime eventStart = widget.event.eventDate.toDate();
+    DateTime? eventEnd = widget.event.endDate?.toDate() ?? eventStart;
+
+    if (!widget.event.isAllDay && widget.event.startTime != null) {
+      eventStart = DateTime(
+        eventStart.year,
+        eventStart.month,
+        eventStart.day,
+        widget.event.startTime!.toDate().hour,
+        widget.event.startTime!.toDate().minute,
+      );
+    }
+    if (!widget.event.isAllDay && widget.event.endTime != null) {
+      eventEnd = DateTime(
+        eventEnd.year,
+        eventEnd.month,
+        eventEnd.day,
+        widget.event.endTime!.toDate().hour,
+        widget.event.endTime!.toDate().minute,
+      );
+    }
+
+    setState(() {
+      isPast = now.isAfter(eventEnd!);
+      isEventHappening = now.isAfter(eventStart) && now.isBefore(eventEnd);
+    });
   }
 
   Future<void> _fetchRegisteredUsersCount() async {
@@ -159,9 +197,14 @@ class _EventPageState extends State<EventPage> {
                 SizedBox(height: 16),
                 if (widget.isAdmin) _buildAdminSection(context),
                 SizedBox(height: 16),
+
                 _buildDescriptionSection(),
                 SizedBox(height: 16),
+
                 _buildRegistrationButton(context),
+                SizedBox(height: 16),
+                if (!widget.isAdmin && isRegistered && isEventHappening)
+                  _buildScanQrCodeButton(context),
               ]),
             ),
           ),
@@ -381,7 +424,16 @@ class _EventPageState extends State<EventPage> {
       ),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
-        child: _buildRegisteredUsersSection(),
+        child: Column(
+          children: [
+            _buildRegisteredUsersSection(),
+            SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _showQrCodeDialog,
+              child: const Text('Show QR Code'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -580,7 +632,10 @@ class _EventPageState extends State<EventPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 24, color: Theme.of(context).colorScheme.primary),
+        Icon(icon, size: 24, color: Theme
+            .of(context)
+            .colorScheme
+            .primary),
         SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -598,6 +653,118 @@ class _EventPageState extends State<EventPage> {
           ),
         ),
       ],
+    );
+  }
+
+  // Show QR Code Dialog for Admins
+  void _showQrCodeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) =>
+          AlertDialog(
+            title: const Text('Attendance QR Code'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                widget.event.qrCodeUrl != null
+                    ? Image.network(
+                    widget.event.qrCodeUrl!, width: 200, height: 200)
+                    : QrImageView(
+                  data: widget.event.eventID,
+                  version: QrVersions.auto,
+                  size: 200.0,
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton(
+                  onPressed: _downloadQrCode,
+                  child: const Text('Download QR Code'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+    );
+  }
+
+  Widget _buildScanQrCodeButton(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: ElevatedButton(
+          onPressed: _scanQrCode,
+          child: const Text('Scan QR Code for Attendance'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _downloadQrCode() async {
+    try {
+      // Request permissions (photos for Android 13+, storage for older)
+      final permissionState = await PhotoManager.requestPermissionExtend();
+      if (!permissionState.hasAccess) {
+        Fluttertoast.showToast(msg: 'Storage permission denied');
+        return;
+      }
+
+      // Generate QR code
+      final qrValidationResult = QrValidator.validate(
+        data: widget.event.eventID,
+        version: QrVersions.auto,
+        errorCorrectionLevel: QrErrorCorrectLevel.L,
+      );
+      final qrCode = qrValidationResult.qrCode;
+      final painter = QrPainter.withQr(
+        qr: qrCode!,
+        dataModuleStyle: const QrDataModuleStyle(color: Colors.black),
+        eyeStyle: const QrEyeStyle(color: Colors.black),
+      );
+      final picData = await painter.toImageData(200);
+      final qrImage = picData!.buffer.asUint8List();
+
+      // Save to temporary directory
+      final directory = await getTemporaryDirectory();
+      final filePath = '${directory.path}/${widget.event.eventID}_qr.png';
+      final file = File(filePath);
+      await file.writeAsBytes(qrImage);
+
+      // // Save to gallery using photo_manager
+      // final asset = await PhotoManager.editor.saveImage(
+      //   qrImage,
+      //   filename: '${widget.event.eventID}_qr.png',
+      // );
+
+      // if (asset != null) {
+      //   Fluttertoast.showToast(msg: 'QR Code saved to gallery!');
+      // } else {
+      //   Fluttertoast.showToast(msg: 'Failed to save QR code to gallery');
+      // }
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Failed to download QR code: $e');
+    }
+  }
+
+  void _scanQrCode() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => QrScannerScreen(
+          eventId: widget.event.eventID,
+          onAttendanceMarked: () {
+            Fluttertoast.showToast(msg: 'Attendance marked successfully!');
+            setState(() {});
+          },
+        ),
+      ),
     );
   }
 }

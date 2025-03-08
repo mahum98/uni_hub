@@ -29,84 +29,88 @@ class Event {
   final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
   final int? registrationLimit;
+    final String? qrCodeUrl;
 
   Event({
-    required this.eventID,
-    required this.clubID,
-    required this.description,
-    required this.eventDate,
-    this.endDate,
-    this.startTime,
-    this.endTime,
-    required this.isAllDay,
-    required this.eventName,
-    required this.eventType,
-    required this.isPublic,
-    required this.location,
-    required this.postedAt,
-    required this.postedBy,
-    this.link,
-    required this.happened,
-    required this.eventImgUrl,
-    this.registrationForm,
-    this.registrationLimit,
+  required this.eventID,
+  required this.clubID,
+  required this.description,
+  required this.eventDate,
+  this.endDate,
+  this.startTime,
+  this.endTime,
+  required this.isAllDay,
+  required this.eventName,
+  required this.eventType,
+  required this.isPublic,
+  required this.location,
+  required this.postedAt,
+  required this.postedBy,
+  this.link,
+  required this.happened,
+  required this.eventImgUrl,
+  this.registrationForm,
+  this.registrationLimit,
+  this.qrCodeUrl, // Add this
   }) : assert(
-          allowedEventTypes.contains(eventType),
-          'Invalid event type. Allowed types: $allowedEventTypes',
-        );
+  allowedEventTypes.contains(eventType),
+  'Invalid event type. Allowed types: $allowedEventTypes',
+  );
 
   factory Event.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return Event(
-      eventID: doc.id,
-      clubID: data['clubID'] ?? '',
-      description: data['description'] ?? '',
-      eventDate: data['eventDate'] as Timestamp? ?? Timestamp.now(),
-      endDate: data['endDate'] as Timestamp?,
-      startTime: data['startTime'] as Timestamp?,
-      endTime: data['endTime'] as Timestamp?,
-      isAllDay: data['isAllDay'] as bool? ?? false,
-      eventName: data['eventName'] ?? '',
-      eventType: allowedEventTypes.contains(data['eventType'])
-          ? data['eventType']
-          : 'Other',
-      isPublic: data['isPublic'] as bool? ?? false,
-      location: data['location'] ?? '',
-      postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
-      postedBy: data['postedBy'] ?? '',
-      link: data['link'] as String?,
-      happened: data['happened'] as bool? ?? false,
-      eventImgUrl: data['eventImageUrl'] ?? "no image",
-      registrationForm: (data['registrationForm'] as List<dynamic>?)
-          ?.map((e) => Map<String, dynamic>.from(e))
-          .toList(),
-      registrationLimit: data['registrationLimit'],
-    );
+  final data = doc.data() as Map<String, dynamic>? ?? {};
+  return Event(
+  eventID: doc.id,
+  clubID: data['clubID'] ?? '',
+  description: data['description'] ?? '',
+  eventDate: data['eventDate'] as Timestamp? ?? Timestamp.now(),
+  endDate: data['endDate'] as Timestamp?,
+  startTime: data['startTime'] as Timestamp?,
+  endTime: data['endTime'] as Timestamp?,
+  isAllDay: data['isAllDay'] as bool? ?? false,
+  eventName: data['eventName'] ?? '',
+  eventType: allowedEventTypes.contains(data['eventType'])
+  ? data['eventType']
+      : 'Other',
+  isPublic: data['isPublic'] as bool? ?? false,
+  location: data['location'] ?? '',
+  postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
+  postedBy: data['postedBy'] ?? '',
+  link: data['link'] as String?,
+  happened: data['happened'] as bool? ?? false,
+  eventImgUrl: data['eventImageUrl'] ?? "no image",
+  registrationForm: (data['registrationForm'] as List<dynamic>?)
+      ?.map((e) => Map<String, dynamic>.from(e))
+      .toList(),
+  registrationLimit: data['registrationLimit'],
+  qrCodeUrl: data['qrCodeUrl'] as String?, // Add this
+  );
   }
 
   Map<String, dynamic> toMap() {
-    return {
-      'clubID': clubID,
-      'description': description,
-      'eventDate': eventDate,
-      'endDate': endDate,
-      'startTime': startTime,
-      'endTime': endTime,
-      'isAllDay': isAllDay,
-      'eventName': eventName,
-      'eventType': eventType,
-      'isPublic': isPublic,
-      'location': location,
-      'postedAt': postedAt,
-      'postedBy': postedBy,
-      'link': link,
-      'happened': happened,
-      'eventImgUrl': eventImgUrl,
-      'registrationForm': registrationForm,
-      'registrationLimit': registrationLimit,
-    };
+  return {
+  'clubID': clubID,
+  'description': description,
+  'eventDate': eventDate,
+  'endDate': endDate,
+  'startTime': startTime,
+  'endTime': endTime,
+  'isAllDay': isAllDay,
+  'eventName': eventName,
+  'eventType': eventType,
+  'isPublic': isPublic,
+  'location': location,
+  'postedAt': postedAt,
+  'postedBy': postedBy,
+  'link': link,
+  'happened': happened,
+  'eventImgUrl': eventImgUrl,
+  'registrationForm': registrationForm,
+  'registrationLimit': registrationLimit,
+  'qrCodeUrl': qrCodeUrl,
+  };
   }
-}
+  }
 
 class EventCollection {
   final CollectionReference eventsRef =
@@ -231,7 +235,6 @@ class EventCollection {
     }
   }
 
-// Register a user for an event
   Future<void> registerUserToEvent(
       String eventID, String userID, String userName) async {
     try {
@@ -240,24 +243,24 @@ class EventCollection {
         return;
       }
 
-      // Add the user to the registeredUsers subcollection of the event
-      await eventsRef
+      await FirebaseFirestore.instance
+          .collection('events')
           .doc(eventID)
           .collection('registeredUsers')
           .doc(userID)
           .set({
         'userName': userName,
         'registeredAt': FieldValue.serverTimestamp(),
+        'attended': false, // Add this
       });
 
-      // Fetch the event details
-      DocumentSnapshot eventDoc = await eventsRef.doc(eventID).get();
+      DocumentSnapshot eventDoc = await FirebaseFirestore.instance
+          .collection('events')
+          .doc(eventID)
+          .get();
       if (eventDoc.exists) {
         final event = Event.fromFirestore(eventDoc);
-
-        // Add the event to the user's calendar
         await StudentUsersCollection().addEventToUserCalendar(userID, event);
-
         print("User registered and event added to calendar successfully!");
       } else {
         print("Event not found!");
@@ -266,7 +269,6 @@ class EventCollection {
       print("Failed to register user: $e");
     }
   }
-
   // Update registration limit for an event
   Future<void> updateRegistrationLimit(String eventID, int? newLimit) async {
     try {

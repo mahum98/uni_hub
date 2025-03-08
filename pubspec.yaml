@@ -58,13 +58,24 @@ dependencies:
   flutter_dotenv: ^5.2.1
   csv: ^5.1.1
   file_picker: ^8.1.7
-  firebase_dynamic_links: ^6.1.1
   font_awesome_flutter: ^10.8.0
   app_links: ^6.4.0
   flutter_linkify: ^6.0.0
+  qr_flutter: ^4.1.0
+  vm_service: 14.3.1
+  path_provider: ^2.1.5
+  permission_handler: ^10.4.5 # For saving to device
+  #gallery_saver: ^2.3.2 # For saving QR code to gallery
+  #flutter_barcode_scanner: ^2.0.0
+  mobile_scanner: ^6.0.7  # Latest as of now
+  photo_manager: ^2.8.1
 
   intl: any
   rxdart: any
+dependency_overrides:
+   permission_handler: ^10.4.5
+   permission_handler_android: ^12.0.3
+   permission_handler_platform_interface: ^4.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,19 +1,17 @@
 import 'dart:async'; //import for Timer
 import 'package:app_links/app_links.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:uni_hub/components/event.dart';
-import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/events/event_page_loader.dart';
 import 'package:uni_hub/themes/theme_data.dart';
 import 'authentication/start_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:uni_hub/services/deep_link_handler.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -55,30 +53,54 @@ void checkConnectivity() {
     }
   });
 }
+Future<void> addAttendedFieldToRegisteredUsers() async {
+  try {
+    // Get all events
+    final eventsSnapshot =
+    await FirebaseFirestore.instance.collection('events').get();
+
+    // Iterate through each event
+    for (var eventDoc in eventsSnapshot.docs) {
+      final eventId = eventDoc.id;
+
+      // Get all registered users for this event
+      final registeredUsersSnapshot = await FirebaseFirestore.instance
+          .collection('events')
+          .doc(eventId)
+          .collection('registeredUsers')
+          .get();
+
+      // Update each registered user document
+      for (var userDoc in registeredUsersSnapshot.docs) {
+        final userData = userDoc.data();
+        // Check if 'attended' field is missing
+        if (!userData.containsKey('attended')) {
+          await FirebaseFirestore.instance
+              .collection('events')
+              .doc(eventId)
+              .collection('registeredUsers')
+              .doc(userDoc.id)
+              .update({
+            'attended': false, // Add attended field with default false
+            // Optionally add attendedAt as null if you plan to use it
+            'attendedAt': null,
+          });
+          print('Updated registered user ${userDoc.id} in event $eventId');
+        }
+      }
+    }
+    print('Successfully added attended field to all registered users!');
+  } catch (e) {
+    print('Error adding attended field: $e');
+  }
+}
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-
-// Future<void> migrateGoogleFormLinkToLink() async {
-//   final eventsRef = FirebaseFirestore.instance.collection('events');
-//   final querySnapshot = await eventsRef.get();
-//
-//   for (var doc in querySnapshot.docs) {
-//     final data = doc.data() as Map<String, dynamic>;
-//     if (data.containsKey('googleFormLink')) {
-//       // Update the document with the new key 'link'
-//       await eventsRef.doc(doc.id).update({
-//         'link': data['googleFormLink'], // Copy the value to 'link'
-//         'googleFormLink': FieldValue.delete(), // Remove old field
-//       });
-//     }
-//   }
-//   print('Migration completed!');
-// }
-
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  addAttendedFieldToRegisteredUsers();
   //await NotificationService.instance.initialize();
   await dotenv.load(fileName: ".env");
   //checkConnectivity();
@@ -95,7 +117,6 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  final EventCollection _eventCollection = EventCollection();
   final AppLinks _appLinks = AppLinks();
 
   @override

@@ -11,6 +11,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
+import 'package:uni_hub/services/qr_service.dart';
+
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
@@ -210,7 +212,15 @@ class _EventCreationPageState extends State<EventCreationPage> {
     if (!_validateDatesAndTimes(now, maxStartDate)) return;
 
     final eventID = FirebaseFirestore.instance.collection('events').doc().id;
-    final event = _buildEvent(eventID);
+
+    // Generate QR code and upload it
+    final qrCodeUrl = await generateAndUploadQrCode(eventID);
+    if (qrCodeUrl == null) {
+      Fluttertoast.showToast(msg: 'Failed to generate QR code');
+      return;
+    }
+
+    final event = _buildEvent(eventID, qrCodeUrl: qrCodeUrl);
 
     try {
       await EventCollection().eventsRef.doc(eventID).set(event.toMap());
@@ -283,7 +293,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     return true;
   }
 
-  Event _buildEvent(String eventID) {
+  Event _buildEvent(String eventID, {String? qrCodeUrl}) { // Add qrCodeUrl param
     return Event(
       eventID: eventID,
       clubID: widget.clubID,
@@ -296,11 +306,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
       startTime: _isAllDay
           ? null
           : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
-              _eventDate.day, _startTime!.hour, _startTime!.minute)),
+          _eventDate.day, _startTime!.hour, _startTime!.minute)),
       endTime: _isAllDay
           ? null
           : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
-              _eventDate.day, _endTime!.hour, _endTime!.minute)),
+          _eventDate.day, _endTime!.hour, _endTime!.minute)),
       isAllDay: _isAllDay,
       isPublic: _isPublic,
       postedBy: FirebaseAuth.instance.currentUser!.uid,
@@ -310,6 +320,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       eventImgUrl: _eventImgUrl ?? "no image",
       registrationForm: _registrationFormQuestions,
       registrationLimit: _registrationLimit,
+      qrCodeUrl: qrCodeUrl, // Add this
     );
   }
 
@@ -520,26 +531,26 @@ class _EventCreationPageState extends State<EventCreationPage> {
               ),
               // attendance prediction
               const SizedBox(height: 16),
-              Center(
-                child: ElevatedButton(
-                  onPressed: _predictAttendance,
-                  child: const Text('Predict Attendance Probability'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: ElevatedButton(
-                  onPressed: _uploadDummyData,
-                  child: const Text('Upload Dummy Data'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: ElevatedButton(
-                  onPressed: _uploadEventDataForTraining,
-                  child: const Text('Upload event data for training'),
-                ),
-              ),
+              // Center(
+              //   child: ElevatedButton(
+              //     onPressed: _predictAttendance,
+              //     child: const Text('Predict Attendance Probability'),
+              //   ),
+              // ),
+              // const SizedBox(height: 16),
+              // Center(
+              //   child: ElevatedButton(
+              //     onPressed: _uploadDummyData,
+              //     child: const Text('Upload Dummy Data'),
+              //   ),
+              // ),
+              // const SizedBox(height: 16),
+              // Center(
+              //   child: ElevatedButton(
+              //     onPressed: _uploadEventDataForTraining,
+              //     child: const Text('Upload event data for training'),
+              //   ),
+              // ),
             ],
           ),
         ),
@@ -681,83 +692,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     );
   }
 
-  Future<void> _predictAttendance() async {
-    if (_eventDate == null || (_startTime == null && !_isAllDay)) {
-      Fluttertoast.showToast(msg: 'Please select date and time first.');
-      return;
-    }
 
-    final url = Uri.parse('http://192.168.100.240:5000');
-    final headers = {'Content-Type': 'application/json'};
-    final body = jsonEncode({
-      'date': DateFormat('dd-MM-yyyy').format(_eventDate),
-      'start_time': _startTime?.format(context) ?? '',
-      'is_all_day': _isAllDay,
-      'registration_limit': _registrationLimit ?? 0,
-    });
-
-    try {
-      final response = await http.post(url, headers: headers, body: body);
-      if (response.statusCode == 200) {
-        final result = jsonDecode(response.body);
-        Fluttertoast.showToast(msg: 'Estimated Attendance: ${result['estimated_attendance'].toStringAsFixed(0)}');
-      } else {
-        Fluttertoast.showToast(msg: 'Prediction failed: ${response.statusCode}');
-      }
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Error: $e');
-    }
-  }
-  // helper function (temp)
-  // DONT RUN AGAIN ELSE ITLL ADD DUPLICATES
-  // (tho its dummy so maybe it doesnt matter)
-  Future<void> _uploadDummyData() async {
-    try {
-      // Load CSV from assets
-      final csvString = await rootBundle.loadString('assets/dummy_events.csv');
-      final csvData = const CsvToListConverter().convert(csvString);
-
-      // Skip header row
-      for (var row in csvData.skip(1)) {
-        final dateStr = row[0] as String;
-        final startTimeStr = row[1] as String?;
-        final isAllDay = (row[2] as int) == 1;
-        final attendance = row[3] as int;
-        final registrationLimit = row[4] as int;
-
-        final eventDate = DateFormat('dd-MM-yyyy').parse(dateStr);
-        final startTime = startTimeStr != null && startTimeStr.isNotEmpty
-            ? DateFormat('HH:mm').parse(startTimeStr)
-            : null;
-
-        final eventId =
-            FirebaseFirestore.instance.collection('events').doc().id;
-        final eventRef =
-            FirebaseFirestore.instance.collection('events').doc(eventId);
-
-        // Add minimal event data
-        await eventRef.set({
-          'eventDate': Timestamp.fromDate(eventDate),
-          'startTime': startTime != null ? Timestamp.fromDate(startTime) : null,
-          'isAllDay': isAllDay,
-          'happened': true,
-          'registrationLimit': registrationLimit,
-        });
-
-        // Simulate registeredUsers subcollection
-        final batch = FirebaseFirestore.instance.batch();
-        for (int i = 0; i < attendance; i++) {
-          final userDoc = eventRef.collection('registeredUsers').doc('user_$i');
-          batch.set(userDoc, {'registered': true});
-        }
-        await batch.commit();
-      }
-
-      Fluttertoast.showToast(msg: 'Dummy data uploaded successfully!');
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Error uploading dummy data: $e');
-    }
-  }
 }
 
 // to avoid checking time as well when comparing dates
@@ -801,45 +736,5 @@ Future<List<Map<String, dynamic>>> _fetchEventData() async {
   } catch (e) {
     print('Error fetching event data: $e');
     return [];
-  }
-}
-
-// to be placed inside the predict attendance method. separate for now (testing purposes)
-Future<void> _uploadEventDataForTraining() async {
-  final events = await _fetchEventData();
-  if (events.isEmpty) {
-    Fluttertoast.showToast(msg: 'No event data to train on.');
-    return;
-  }
-
-  // Convert DateTime to strings
-  final serializedEvents = events
-      .map((event) => {
-            'date': DateFormat('dd-MM-yyyy').format(event['date'] as DateTime),
-            'start_time': event['start_time'] != null
-                ? DateFormat('HH:mm').format(event['start_time'] as DateTime)
-                : '',
-            'end_time': event['end_time'] != null
-                ? DateFormat('HH:mm').format(event['end_time'] as DateTime)
-                : '',
-            'is_all_day': event['is_all_day'],
-            'attendance': event['attendance'],
-            'registration_limit': event['registration_limit'],
-          })
-      .toList();
-
-  final url = Uri.parse('http://192.168.100.240:5000');
-  final headers = {'Content-Type': 'application/json'};
-  final body = jsonEncode({'events': serializedEvents});
-
-  try {
-    final response = await http.post(url, headers: headers, body: body);
-    if (response.statusCode == 200) {
-      Fluttertoast.showToast(msg: 'Training data uploaded successfully!');
-    } else {
-      Fluttertoast.showToast(msg: 'Upload failed: ${response.statusCode}');
-    }
-  } catch (e) {
-    Fluttertoast.showToast(msg: 'Error uploading data: $e');
   }
 }
