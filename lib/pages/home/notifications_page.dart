@@ -8,7 +8,9 @@ import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
+import 'package:intl/intl.dart';
 
+import '../../authentication/login_page.dart';
 class NotificationsPage extends StatefulWidget {
   @override
   State<NotificationsPage> createState() {
@@ -71,22 +73,52 @@ class NotificationsPageState extends State<NotificationsPage> {
     final theme = Theme.of(context);
     if (currentUserId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Notifications')),
-        body: const Center(child: Text('Please log in to view notifications.')),
+        appBar: AppBar(
+          title: const Text('Notifications'),
+          elevation: 0,
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.notifications_off, size: 80, color: Colors.grey[400]),
+              const SizedBox(height: 24),
+              Text(
+                'Sign in to view your notifications',
+                style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  // Navigate to sign in
+                },
+                child: const Text('Sign In'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-          title:
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('Notifications'),
-        IconButton(
-          onPressed: () async => await deleteAllNotifications(context),
-          icon: Icon(Icons.delete),
-          color: Colors.black,
-        )
-      ])),
+        title: const Text('Notifications'),
+        elevation: 0,
+        actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await deleteAllNotifications(context);
+            },
+            icon: const Icon(Icons.delete_sweep, size: 20),
+            label: const Text('Clear All'),
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<NotificationModel>>(
         stream: NotificationModel.fetchNotifications(currentUserId!),
         builder: (context, snapshot) {
@@ -96,15 +128,87 @@ class NotificationsPageState extends State<NotificationsPage> {
 
           if (snapshot.hasError) {
             debugPrint('Stream error: ${snapshot.error}');
-            return const Center(
-                child: Text('Something went wrong. Please try again later.'));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 56, color: theme.colorScheme.error),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error loading notifications',
+                    style: TextStyle(color: theme.colorScheme.error, fontSize: 16),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      // Refresh action
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
           }
 
           final notifications = snapshot.data;
 
           if (notifications == null || notifications.isEmpty) {
-            return const Center(child: Text('No notifications available.'));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.notifications_none, size: 80, color: Colors.grey[400]),
+                  const SizedBox(height: 24),
+                  Text(
+                    'No notifications yet',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.grey[800]),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'We\'ll notify you when something happens',
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            );
           }
+
+          // Group notifications by day
+          final Map<String, List<NotificationModel>> groupedNotifications = {};
+
+          for (var notification in notifications) {
+            final timestamp = DateTime.parse(notification.timestamp);
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            final yesterday = DateTime(now.year, now.month, now.day - 1);
+            final notificationDate = DateTime(timestamp.year, timestamp.month, timestamp.day);
+
+            String dateKey;
+            if (notificationDate == today) {
+              dateKey = 'Today';
+            } else if (notificationDate == yesterday) {
+              dateKey = 'Yesterday';
+            } else {
+              dateKey = DateFormat('EEEE, MMMM d').format(timestamp); // e.g. "Monday, January 3"
+            }
+
+            if (!groupedNotifications.containsKey(dateKey)) {
+              groupedNotifications[dateKey] = [];
+            }
+
+            groupedNotifications[dateKey]!.add(notification);
+          }
+
+          // Sort groups by date (most recent first)
+          final sortedDates = groupedNotifications.keys.toList()
+            ..sort((a, b) {
+              if (a == 'Today') return -1;
+              if (b == 'Today') return 1;
+              if (a == 'Yesterday') return -1;
+              if (b == 'Yesterday') return 1;
+              // Compare dates as strings (not ideal but works for this format)
+              return b.compareTo(a);
+            });
 
           return ListView.builder(
             itemCount: notifications.length,
@@ -112,8 +216,7 @@ class NotificationsPageState extends State<NotificationsPage> {
               final notification = notifications[index];
               return ListTile(
                 leading: const Icon(Icons.notifications),
-                title: Text(notification.message,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(notification.message),
                 subtitle: Text('Received on ${notification.timestamp}'),
                 tileColor: notification.isRead
                     ? theme.colorScheme.secondary.withOpacity(0.8)
@@ -184,7 +287,8 @@ class NotificationsPageState extends State<NotificationsPage> {
                         debugPrint('Error navigating to chat: $e');
                         Fluttertoast.showToast(msg: 'Failed to load chat.');
                       }
-                    // specific task navigation later ...
+                      break;
+                  // specific task navigation later ...
                     case 'task_assignment':
                       {
                         Navigator.push(
@@ -193,6 +297,7 @@ class NotificationsPageState extends State<NotificationsPage> {
                               builder: (context) => MyTasksPage()),
                         );
                       }
+                      break;
                     default:
                       debugPrint(
                           'Unhandled notification type: ${notification.type}');
@@ -228,4 +333,47 @@ class NotificationsPageState extends State<NotificationsPage> {
       ),
     );
   }
-}
+// Show a customized toast message
+  void _showToast(String message, bool isSuccess) {
+    Fluttertoast.showToast(
+      msg: message,
+      backgroundColor: isSuccess ? Colors.green[700] : Colors.red[700],
+      textColor: Colors.white,
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+    );
+  }
+// Helper method to format timestamp
+  String _getTimeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+
+    if (difference.inDays > 7) {
+      return DateFormat('MMM d, yyyy').format(dateTime);
+    } else if (difference.inDays > 0) {
+      return '${difference.inDays} ${difference.inDays == 1
+          ? 'day'
+          : 'days'} ago';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours} ${difference.inHours == 1
+          ? 'hour'
+          : 'hours'} ago';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes} ${difference.inMinutes == 1
+          ? 'minute'
+          : 'minutes'} ago';
+    } else {
+      return 'Just now';
+    }
+  }
+
+// Show toast message
+  void _showErrorToast(String message) {
+    Fluttertoast.showToast(
+      msg: message,
+      backgroundColor: Colors.red[700],
+      textColor: Colors.white,
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+    );
+  }
+}}

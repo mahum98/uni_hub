@@ -4,6 +4,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/chat_selection_screen.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/home/calendar_page.dart';
@@ -210,11 +211,14 @@ class _FeedPageState extends State<FeedPage> {
       eventTimeDisplay = "All Day";
     } else if (event.startTime != null && event.endTime != null) {
       eventTimeDisplay =
-      "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
+          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
           "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
     } else {
       eventTimeDisplay = "No Time Provided";
     }
+
+    // Generate deep link for the event
+    final deepLink = 'unihub://event/${event.eventID}';
 
     return GestureDetector(
       onTap: () {
@@ -238,52 +242,49 @@ class _FeedPageState extends State<FeedPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Event Image
             ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(15)),
               child: event.eventImgUrl.isNotEmpty
                   ? Image.network(
-                event.eventImgUrl,
-                height: 200,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    height: 200,
-                    color: Colors.grey.shade200,
-                    child: Icon(
-                      Icons.image_not_supported,
-                      color: Colors.grey.shade500,
-                      size: 50,
-                    ),
-                  );
-                },
-              )
+                      event.eventImgUrl,
+                      height: 200,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 200,
+                          color: Colors.grey.shade200,
+                          child: Icon(
+                            Icons.image_not_supported,
+                            color: Colors.grey.shade500,
+                            size: 50,
+                          ),
+                        );
+                      },
+                    )
                   : Container(
-                height: 200,
-                color: Colors.grey.shade200,
-                child: Icon(
-                  Icons.event,
-                  color: Colors.grey.shade500,
-                  size: 50,
-                ),
-              ),
+                      height: 200,
+                      color: Colors.grey.shade200,
+                      child: Icon(
+                        Icons.event,
+                        color: Colors.grey.shade500,
+                        size: 50,
+                      ),
+                    ),
             ),
-
-            // Content Section
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Event Name and Club
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Text(
                           event.eventName,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                             color: Colors.black87,
@@ -292,70 +293,57 @@ class _FeedPageState extends State<FeedPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      SizedBox(width: 8),
-                      // Club Name
+                      const SizedBox(width: 8),
                       FutureBuilder<String>(
                         future: ClubsCollection().getClubName(event.clubID),
                         builder: (context, snapshot) {
                           return Chip(
                             label: Text(
                               snapshot.data ?? "Club",
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 12,
                                 color: Colors.white,
                               ),
                             ),
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                           );
                         },
                       ),
                     ],
                   ),
-                  SizedBox(height: 12),
-
-                  // Event Details
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Icon(Icons.calendar_today,
-                          size: 16,
-                          color: Colors.grey.shade600
-                      ),
-                      SizedBox(width: 8),
+                          size: 16, color: Colors.grey.shade600),
+                      const SizedBox(width: 8),
                       Text(
                         "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
                         style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade700
-                        ),
+                            fontSize: 14, color: Colors.grey.shade700),
                       ),
                     ],
                   ),
-                  SizedBox(height: 8),
-
-                  // Location
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Icon(Icons.location_on,
-                          size: 16,
-                          color: Colors.grey.shade600
-                      ),
-                      SizedBox(width: 8),
+                          size: 16, color: Colors.grey.shade600),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           event.location,
                           style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey.shade700
-                          ),
+                              fontSize: 14, color: Colors.grey.shade700),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 12),
-
-                  // Description
+                  const SizedBox(height: 12),
                   Text(
                     event.description.length > 100
                         ? "${event.description.substring(0, 100)}..."
@@ -371,15 +359,12 @@ class _FeedPageState extends State<FeedPage> {
                 ],
               ),
             ),
-
-            // Engagement Section
             Divider(height: 1, color: Colors.grey.shade300),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Like Section
                   FutureBuilder<bool>(
                     future: EngagementsCollection().isLikedByUser(
                       eventID: event.eventID,
@@ -400,11 +385,12 @@ class _FeedPageState extends State<FeedPage> {
                                 eventID: event.eventID,
                                 userID: userId,
                               );
-                              setState(() {}); // Rebuild to update UI
+                              setState(() {});
                             },
                           ),
                           FutureBuilder<int>(
-                            future: EngagementsCollection().countEngagementsByType(
+                            future:
+                                EngagementsCollection().countEngagementsByType(
                               eventID: event.eventID,
                               engagementType: 'like',
                             ),
@@ -423,8 +409,6 @@ class _FeedPageState extends State<FeedPage> {
                       );
                     },
                   ),
-
-                  // Share Button
                   IconButton(
                     icon: Icon(
                       Icons.share,
@@ -432,7 +416,13 @@ class _FeedPageState extends State<FeedPage> {
                       size: 24,
                     ),
                     onPressed: () {
-                      // Implement share functionality
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              ChatSelectionScreen(deepLink: deepLink),
+                        ),
+                      );
                     },
                   ),
                 ],
