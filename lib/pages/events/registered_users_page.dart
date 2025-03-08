@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/response_page.dart';
 
+import 'package:flutter/material.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/pages/events/response_page.dart';// Import your EventCollection
+
 class RegisteredUsersPage extends StatelessWidget {
   final Event event;
 
@@ -11,7 +15,7 @@ class RegisteredUsersPage extends StatelessWidget {
   // Fetch registered users for an event
   Future<List<Map<String, dynamic>>> _getRegisteredUsers(Event event) async {
     try {
-      QuerySnapshot snapshot = await FirebaseFirestore.instance
+      final snapshot = await FirebaseFirestore.instance
           .collection('events')
           .doc(event.eventID)
           .collection('registeredUsers')
@@ -27,10 +31,9 @@ class RegisteredUsersPage extends StatelessWidget {
   }
 
   // Fetch registration requests for an event
-  Future<List<Map<String, dynamic>>> _getRegistrationRequests(
-      Event event) async {
+  Future<List<Map<String, dynamic>>> _getRegistrationRequests(Event event) async {
     try {
-      QuerySnapshot snapshot = await FirebaseFirestore.instance
+      final snapshot = await FirebaseFirestore.instance
           .collection('events')
           .doc(event.eventID)
           .collection('registrationRequests')
@@ -38,9 +41,9 @@ class RegisteredUsersPage extends StatelessWidget {
 
       return snapshot.docs
           .map((doc) => {
-                ...doc.data() as Map<String, dynamic>,
-                'userID': doc.id, // Include the user ID for navigation
-              })
+        ...doc.data() as Map<String, dynamic>,
+        'userId': doc.id,
+      })
           .toList();
     } catch (e) {
       print("Error fetching registration requests: $e");
@@ -51,14 +54,15 @@ class RegisteredUsersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: event.registrationForm != null ? 2 : 1,
+      length: event.registrationForm != null && event.registrationForm!.isNotEmpty ? 2 : 1,
       child: Scaffold(
         appBar: AppBar(
           title: Text("Users for ${event.eventName}"),
           bottom: TabBar(
             tabs: [
               const Tab(text: "Registered Users"),
-              if (event.registrationForm != null) const Tab(text: "Requests"),
+              if (event.registrationForm != null && event.registrationForm!.isNotEmpty)
+                const Tab(text: "Responses"),
             ],
           ),
         ),
@@ -91,8 +95,8 @@ class RegisteredUsersPage extends StatelessWidget {
                 );
               },
             ),
-            // Tab 2: Registration Requests (if applicable)
-            if (event.registrationForm != null)
+            // Tab 2: Responses or "Not applicable"
+            if (event.registrationForm != null && event.registrationForm!.isNotEmpty)
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _getRegistrationRequests(event),
                 builder: (context, snapshot) {
@@ -104,34 +108,76 @@ class RegisteredUsersPage extends StatelessWidget {
                   }
                   final requests = snapshot.data ?? [];
                   if (requests.isEmpty) {
-                    return const Center(child: Text("No requests yet."));
+                    return const Center(child: Text("No responses yet."));
                   }
                   return ListView.builder(
                     itemCount: requests.length,
                     itemBuilder: (context, index) {
                       final request = requests[index];
-                      return ListTile(
-                        leading: const Icon(Icons.pending_actions),
-                        title: Text(request['userName'] ?? "No name"),
-                        subtitle: Text("Status: ${request['status']}"),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ResponsePage(
-                                event: event,
-                                userID: request['userID'],
-                                userName: request['userName'],
-                                answers: request['answers'],
+                      final userId = request['userId'] as String? ?? 'Unknown User ID';
+                      final userName = request['userName'] as String? ?? 'Unknown User';
+                      final status = request['status'] as String? ?? 'Unknown';
+
+                      return Card(
+                        margin: EdgeInsets.symmetric(vertical: 4),
+                        child: ListTile(
+                          leading: const Icon(Icons.pending_actions),
+                          title: Text(userName),
+                          subtitle: Text("Status: $status"),
+                          trailing: status == 'pending'
+                              ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: Icon(Icons.check, color: Colors.green),
+                                onPressed: () async {
+                                  final eventCollection = EventCollection();
+                                  await eventCollection.approveRequest(
+                                      event.eventID, userId, userName);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content: Text(
+                                            'Approved $userName for ${event.eventName}')),
+                                  );
+                                },
                               ),
-                            ),
-                          );
-                        },
+                              IconButton(
+                                icon: Icon(Icons.close, color: Colors.red),
+                                onPressed: () async {
+                                  final eventCollection = EventCollection();
+                                  await eventCollection.rejectRequest(
+                                      event.eventID, userId);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content: Text(
+                                            'Rejected $userName for ${event.eventName}')),
+                                  );
+                                },
+                              ),
+                            ],
+                          )
+                              : null,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ResponsePage(
+                                  event: event,
+                                  userId: userId,
+                                  userName: userName,
+                                  answers: request['answers'] as Map<String, dynamic>? ?? {},
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       );
                     },
                   );
                 },
-              ),
+              )
+            else
+              Center(child: Text("Not applicable")),
           ],
         ),
       ),

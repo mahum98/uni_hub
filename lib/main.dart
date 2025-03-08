@@ -54,55 +54,22 @@ void checkConnectivity() {
     }
   });
 }
-Future<void> addAttendedFieldToRegisteredUsers() async {
-  try {
-    // Get all events
-    final eventsSnapshot =
-    await FirebaseFirestore.instance.collection('events').get();
-
-    // Iterate through each event
-    for (var eventDoc in eventsSnapshot.docs) {
-      final eventId = eventDoc.id;
-
-      // Get all registered users for this event
-      final registeredUsersSnapshot = await FirebaseFirestore.instance
-          .collection('events')
-          .doc(eventId)
-          .collection('registeredUsers')
-          .get();
-
-      // Update each registered user document
-      for (var userDoc in registeredUsersSnapshot.docs) {
-        final userData = userDoc.data();
-        // Check if 'attended' field is missing
-        if (!userData.containsKey('attended')) {
-          await FirebaseFirestore.instance
-              .collection('events')
-              .doc(eventId)
-              .collection('registeredUsers')
-              .doc(userDoc.id)
-              .update({
-            'attended': false, // Add attended field with default false
-            // Optionally add attendedAt as null if you plan to use it
-            'attendedAt': null,
-          });
-          print('Updated registered user ${userDoc.id} in event $eventId');
-        }
-      }
-    }
-    print('Successfully added attended field to all registered users!');
-  } catch (e) {
-    print('Error adding attended field: $e');
-  }
-}
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  addAttendedFieldToRegisteredUsers();
+
   //await NotificationService.instance.initialize();
+  // Run migrations asynchronously
+  await Future.wait([
+    migrateEvents(),
+    addAttendedFieldToRegisteredUsers(),
+  ]).catchError((e) {
+    print("Migration failed: $e");
+  });
+
   await dotenv.load(fileName: ".env");
   await FirebaseAppCheck.instance.activate(
     androidProvider: AndroidProvider.debug,
@@ -111,6 +78,36 @@ Future<void> main() async {
   //await migrateGoogleFormLinkToLink();
 
   runApp(MyApp());
+}
+Future<void> migrateEvents() async {
+  final snapshot = await FirebaseFirestore.instance.collection('events').get();
+  for (var doc in snapshot.docs) {
+    if (!doc.data().containsKey('attendance')) {
+      await doc.reference.update({'attendance': 0});
+      print("Added 'attendance' field to event ${doc.id}");
+    }
+  }
+  print("Events migration completed");
+}
+
+// Migration function to add 'attended' field to registeredUsers
+Future<void> addAttendedFieldToRegisteredUsers() async {
+  final eventsSnapshot = await FirebaseFirestore.instance.collection('events').get();
+  for (var eventDoc in eventsSnapshot.docs) {
+    final eventId = eventDoc.id;
+    final registeredUsersSnapshot = await FirebaseFirestore.instance
+        .collection('events')
+        .doc(eventId)
+        .collection('registeredUsers')
+        .get();
+    for (var userDoc in registeredUsersSnapshot.docs) {
+      if (!userDoc.data().containsKey('attended')) {
+        await userDoc.reference.update({'attended': false});
+        print("Added 'attended' field to user ${userDoc.id} in event $eventId");
+      }
+    }
+  }
+  print("Registered users migration completed");
 }
 
 class MyApp extends StatefulWidget {
