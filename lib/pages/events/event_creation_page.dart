@@ -819,7 +819,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
         });
         print('all mmbrs notified of event!');
       } on Exception catch (e) {
-        print('failed to notify mmbrs of event');
+        print('failed to notify mmbrs of event: $e');
       }
     }
   }
