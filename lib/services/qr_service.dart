@@ -1,18 +1,10 @@
-import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'dart:typed_data';
 
 Future<String?> generateAndUploadQrCode(String eventID) async {
   try {

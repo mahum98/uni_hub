@@ -11,7 +11,6 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
-import 'package:uni_hub/services/qr_service.dart';
 
 
 class EventCreationPage extends StatefulWidget {
@@ -719,7 +718,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     final url = Uri.parse('http://192.168.1.100:5000/predict');
     final headers = {'Content-Type': 'application/json'};
     final body = jsonEncode({
-      'date': DateFormat('dd-MM-yyyy').format(_eventDate!),
+      'date': DateFormat('dd-MM-yyyy').format(_eventDate),
       'start_time': _startTime?.format(context) ?? '',
       'is_all_day': _isAllDay,
       'registration_limit': _registrationLimit ?? 0,

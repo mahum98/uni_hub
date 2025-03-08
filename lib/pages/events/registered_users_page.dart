@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/response_page.dart';
 
-import 'package:flutter/material.dart';
-import 'package:uni_hub/components/event.dart';
-import 'package:uni_hub/pages/events/response_page.dart';// Import your EventCollection
+// Import your EventCollection
 
 class RegisteredUsersPage extends StatelessWidget {
   final Event event;
@@ -22,7 +20,7 @@ class RegisteredUsersPage extends StatelessWidget {
           .get();
 
       return snapshot.docs
-          .map((doc) => doc.data() as Map<String, dynamic>)
+          .map((doc) => doc.data())
           .toList();
     } catch (e) {
       print("Error fetching registered users: $e");
@@ -41,7 +39,7 @@ class RegisteredUsersPage extends StatelessWidget {
 
       return snapshot.docs
           .map((doc) => {
-        ...doc.data() as Map<String, dynamic>,
+        ...doc.data(),
         'userId': doc.id,
       })
           .toList();

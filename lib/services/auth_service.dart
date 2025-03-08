@@ -4,7 +4,6 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/home/homepage.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/authentication/on_boarding_page.dart';
-import 'package:http/http.dart' as http;
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;

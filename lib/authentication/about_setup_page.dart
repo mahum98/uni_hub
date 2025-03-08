@@ -159,7 +159,7 @@ class _AboutSetupPageState extends State<AboutSetupPage> {
                       ).toList(),
                       onChanged: (value) {
                         setState(() {
-                          selectedDepartment = value as String?;
+                          selectedDepartment = value;
                         });
                       },
 

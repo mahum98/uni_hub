@@ -10,7 +10,6 @@ import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
 import 'package:intl/intl.dart';
 
-import '../../authentication/login_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   @override

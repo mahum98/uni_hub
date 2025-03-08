@@ -5,18 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/chat_selection_screen.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
-import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
 import '../tasks/manage_tasks_page.dart';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 class EventPage extends StatefulWidget {
@@ -842,7 +839,7 @@ class _EventPageState extends State<EventPage> {
           .collection('events')
           .doc(widget.event.eventID)
           .get();
-      final updatedEvent = Event.fromFirestore(eventSnapshot!);
+      final updatedEvent = Event.fromFirestore(eventSnapshot);
       final qrCode = updatedEvent.qrCode;
 
       showDialog(

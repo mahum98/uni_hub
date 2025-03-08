@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Event {
   static const List<String> allowedEventTypes = [
