@@ -319,13 +319,13 @@ class _ProfilePageState extends State<ProfilePage> {
         }
       },
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-        const PopupMenuItem<String>(
-          value: 'my_requests',
-          child: ListTile(
-            leading: Icon(Icons.request_page),
-            title: Text('My Requests'),
-          ),
-        ),
+        // const PopupMenuItem<String>(
+        //   value: 'my_requests',
+        //   child: ListTile(
+        //     leading: Icon(Icons.request_page),
+        //     title: Text('My Requests'),
+        //   ),
+        // ),
         const PopupMenuItem<String>(
           value: 'my_reports',
           child: ListTile(

@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/components/event.dart';
 
 class QrScannerScreen extends StatefulWidget {
   final String eventId;
@@ -48,15 +49,28 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         return;
       }
 
+      // Check if the user has already been marked as attended
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['attended'] == true) {
+        Fluttertoast.showToast(msg: 'Attendance already recorded for this event');
+        return;
+      }
+
+      // Mark the user as attended
       await docRef.update({
         'attended': true,
         'attendedAt': FieldValue.serverTimestamp(),
       });
+
+      // Increment the attendance count in the event document
+      final eventCollection = EventCollection();
+      await eventCollection.incrementAttendance(widget.eventId);
+
+      Fluttertoast.showToast(msg: 'Attendance recorded successfully');
     } catch (e) {
       Fluttertoast.showToast(msg: 'Failed to mark attendance: $e');
     }
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
