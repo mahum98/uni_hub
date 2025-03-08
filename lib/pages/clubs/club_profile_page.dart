@@ -561,7 +561,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 context,
                 MaterialPageRoute(
                     builder: (_) =>
-                        ClubManagementPage(clubID: widget.club.clubID))),
+                        ClubManagementPage(clubId: widget.club.clubID))),
           ),
           _buildAdminActionCard(
             icon: Icons.event_available,

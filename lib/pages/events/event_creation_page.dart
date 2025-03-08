@@ -9,9 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
+import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/components/notification_model.dart';
+import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
-
+import 'package:uni_hub/services/fcm.dart';
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
@@ -226,6 +229,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     try {
       print('Saving event to Firestore with qrCode: $qrCode'); // Debug
       await EventCollection().eventsRef.doc(eventID).set(event.toMap());
+      _sendEventNotification(event.eventName, event.eventID);
       Fluttertoast.showToast(
           msg: 'Event "${event.eventName}" created successfully!');
       Navigator.pop(context, true);
@@ -296,7 +300,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
     return true;
   }
 
-  Event _buildEvent(String eventID, {String? qrCode}) { // Add qrCodeUrl param
+  Event _buildEvent(String eventID, {String? qrCode}) {
+    // Add qrCodeUrl param
     return Event(
       eventID: eventID,
       clubID: widget.clubID,
@@ -789,6 +794,33 @@ class _EventCreationPageState extends State<EventCreationPage> {
       Fluttertoast.showToast(msg: 'Dummy data uploaded successfully!');
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error uploading dummy data: $e');
+    }
+  }
+
+  _sendEventNotification(String eventName, String eventId) async {
+    final members = await ClubsCollection().fetchClubMembersIds(widget.clubID);
+    for (String mId in members) {
+      FirebaseFirestore.instance.collection('notifications').doc().set({
+        'receiverId': mId,
+        'senderId': eventId,
+        'type': 'event',
+        'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+        'message': 'New Event added by $_clubName!',
+        'isRead': false,
+      });
+      final fcmToken = await StudentUsersCollection().getFcmToken(mId);
+      try {
+        await FCMService().sendNotificationViaFCM(
+            fcmToken, 'New Event', 'Event $eventName by $_clubName upcoming!', {
+          'type': 'event',
+          'eventId': eventId,
+          'clubId': widget.clubID,
+          'eventName': eventName,
+        });
+        print('all mmbrs notified of event!');
+      } on Exception catch (e) {
+        print('failed to notify mmbrs of event');
+      }
     }
   }
 }
