@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/authentication/on_boarding_page.dart';
 import 'package:uni_hub/authentication/fields.dart';
+import 'package:uni_hub/services/auth_service.dart';
 import '../components/user.dart';
-import 'auth_utils.dart';
 
 class SignUpPage extends StatefulWidget {
   @override
@@ -13,6 +13,7 @@ class SignUpPage extends StatefulWidget {
 
 class _SignUpPageState extends State<SignUpPage> {
   final FirebaseAuth auth = FirebaseAuth.instance;
+  AuthService authService = AuthService();
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
@@ -24,13 +25,12 @@ class _SignUpPageState extends State<SignUpPage> {
     final username = usernameController.text.trim();
 
     if (username.isEmpty || email.isEmpty || password.isEmpty) {
-      AuthUtils.showToast('Please fill in all fields.', isError: true);
+      showToast('Please fill in all fields.', isError: true);
       return;
     }
 
-    if (!AuthUtils.isUniEmail(email)) {
-      AuthUtils.showToast('Please use a valid "@uni.com" email.',
-          isError: true);
+    if (!authService.isUniEmail(email)) {
+      showToast('Please use a valid "@uni.com" email.', isError: true);
       return;
     }
 
@@ -39,10 +39,10 @@ class _SignUpPageState extends State<SignUpPage> {
       bool isUsernameTaken = await StudentUsersCollection()
           .isUsernameInUsersCollection(username: username);
       if (isUsernameTaken) {
-        AuthUtils.showToast('Username already taken.', isError: true);
+        showToast('Username already taken.', isError: true);
         return;
       }
-
+// !Select department before making new user! here >>
       UserCredential userCredential = await auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
@@ -59,8 +59,8 @@ class _SignUpPageState extends State<SignUpPage> {
         about: 'Hello there',
         interests: [],
       );
-
-      AuthUtils.showToast('Signup successful!');
+// here ^^
+      showToast('Signup successful!');
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => OnboardingPage(userId: userId)),
@@ -68,7 +68,7 @@ class _SignUpPageState extends State<SignUpPage> {
         );
       }
     } on FirebaseAuthException catch (e) {
-      AuthUtils.showToast(
+      showToast(
           e.code == 'email-already-in-use'
               ? 'This email is already registered.'
               : e.code == 'weak-password'
@@ -76,10 +76,19 @@ class _SignUpPageState extends State<SignUpPage> {
                   : 'An error occurred: ${e.message}',
           isError: true);
     } catch (e) {
-      AuthUtils.showToast('An unexpected error occurred: $e', isError: true);
+      showToast('An unexpected error occurred: $e', isError: true);
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
+  }
+
+  void showToast(String message, {bool isError = false}) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_LONG,
+      backgroundColor: isError ? Colors.red : Colors.green,
+      textColor: Colors.white,
+    );
   }
 
   @override

@@ -85,9 +85,9 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
           'isRead': false,
         });
 
-        // Fetch admin's FCM token (assuming a method exists to get it)
+        // Fetch admin's FCM token
         final adminToken = await StudentUsersCollection().getFcmToken(adminId);
-        if (adminToken != null && adminToken.isNotEmpty) {
+        if (adminToken.isNotEmpty) {
           await FCMService().sendNotificationViaFCM(
             adminToken,
             'Task Completed by $currentUserName',
@@ -95,6 +95,7 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
             {
               'type': 'task_completion',
               'taskId': taskId,
+              'eventId': eventId,
               'senderId': currentUser.uid,
             },
           );
