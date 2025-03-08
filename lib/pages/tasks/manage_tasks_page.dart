@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 import 'package:uni_hub/components/task.dart';
 import 'package:uni_hub/components/user.dart';
 
 import '../../components/club.dart';
+import '../../services/fcm.dart';
 
 class ManageTasksPage extends StatefulWidget {
   final String eventId;
@@ -23,13 +25,15 @@ class ManageTasksPage extends StatefulWidget {
 class _ManageTasksPageState extends State<ManageTasksPage> {
   final currentUser = FirebaseAuth.instance.currentUser!;
 
-  Future<void> _assignTask(String description, List<String> assignedTo) async {
+  Future<void> _assignTask(
+      String description, List<String> assignedTo, DateTime deadline) async {
     final task = {
       'description': description,
       'assignedTo': assignedTo,
       'assignedBy': currentUser.uid,
       'eventId': widget.eventId,
       'status': 'to do',
+      'deadline': Timestamp.fromDate(deadline), // Store as Firestore Timestamp
     };
     await TasksCollection.tasksRef.add(task);
 
@@ -39,7 +43,7 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
         'receiverId': userId,
         'senderId': currentUser.uid,
         'message': 'You have been assigned a new task: $description',
-        'timestamp': DateTime.now().toString(),
+        'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
         'isRead': false,
         'type': 'task_assignment',
       });
@@ -52,6 +56,56 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
     await TasksCollection.tasksRef.doc(taskId).update({'status': newStatus});
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text("Task marked as $newStatus.")));
+
+    if (newStatus == 'completed') {
+      try {
+        // Fetch the task document to get assignedBy and description
+        final taskDoc = await TasksCollection.tasksRef.doc(taskId).get();
+        if (!taskDoc.exists) return;
+
+        final taskData = taskDoc.data() as Map<String, dynamic>;
+        final adminId =
+            taskData['assignedBy'] as String; // The admin who assigned the task
+        final taskDescription = taskData['description'] as String;
+        final eventId = taskData['eventId'];
+        final currentUserName =
+            await StudentUsersCollection().getUsername(currentUser.uid);
+
+        // Add notification to Firestore
+        final notificationDocRef =
+            FirebaseFirestore.instance.collection('notifications').doc();
+        await notificationDocRef.set({
+          'notificationID': notificationDocRef.id,
+          'senderId': currentUser.uid,
+          'receiverId': adminId,
+          'type': 'task_completion',
+          'eventId': eventId,
+          'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+          'message': 'Task completed by $currentUserName: $taskDescription',
+          'isRead': false,
+        });
+
+        // Fetch admin's FCM token (assuming a method exists to get it)
+        final adminToken = await StudentUsersCollection().getFcmToken(adminId);
+        if (adminToken != null && adminToken.isNotEmpty) {
+          await FCMService().sendNotificationViaFCM(
+            adminToken,
+            'Task Completed by $currentUserName',
+            taskDescription,
+            {
+              'type': 'task_completion',
+              'taskId': taskId,
+              'senderId': currentUser.uid,
+            },
+          );
+        }
+      } catch (e) {
+        print('Failed to send task completion notification: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to notify admin: $e")),
+        );
+      }
+    }
   }
 
   Future<List<String>> getUsernames(List<String> assignedTo) async {
@@ -80,8 +134,11 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
               final assignedTo = List<String>.from(task['assignedTo']);
               final isAssignedToMe = assignedTo.contains(currentUser.uid);
               final isCompleted = task['status'] == 'completed';
-              //final names = getUsernames(assignedTo);
-              // Expand/collapse state for each task
+              // Check for overdue status
+              final deadline = (task['deadline'] as Timestamp?)?.toDate();
+              final isOverdue = !isCompleted &&
+                  deadline != null &&
+                  deadline.isBefore(DateTime.now());
               bool isExpanded = false;
 
               return StatefulBuilder(
@@ -118,7 +175,12 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
                     child: GestureDetector(
                       onTap: () => setState(() => isExpanded = !isExpanded),
                       child: Card(
-                        color: isCompleted ? Colors.green[100] : null,
+                        // Apply red background for overdue tasks
+                        color: isOverdue
+                            ? Colors.red[100]
+                            : isCompleted
+                                ? Colors.green[100]
+                                : null,
                         child: Column(
                           children: [
                             ListTile(
@@ -127,86 +189,136 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(task['description']),
+                                        Text(
+                                          task['description'],
+                                          style: TextStyle(
+                                            color: isOverdue
+                                                ? Colors.red[900]
+                                                : null,
+                                          ),
+                                        ),
                                         const SizedBox(height: 4),
                                         Text(
                                           'Assigned to:',
                                           style: TextStyle(
-                                              fontWeight: FontWeight.normal),
+                                            fontWeight: FontWeight.normal,
+                                            color: isOverdue
+                                                ? Colors.red[900]
+                                                : null,
+                                          ),
                                         ),
                                         FutureBuilder(
-                                            future: getUsernames(assignedTo),
-                                            builder: (context, snapshot) {
-                                              if (snapshot.connectionState ==
-                                                  ConnectionState.waiting)
-                                                return Text('...');
-                                              return Text(
-                                                  snapshot.data!.join('\n'));
-                                            }),
+                                          future: getUsernames(assignedTo),
+                                          builder: (context, snapshot) {
+                                            if (snapshot.connectionState ==
+                                                ConnectionState.waiting)
+                                              return Text('...');
+                                            return Text(
+                                              snapshot.data!.join('\n'),
+                                              style: TextStyle(
+                                                color: isOverdue
+                                                    ? Colors.red[900]
+                                                    : null,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        if (deadline != null) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Deadline: ${DateFormat('MMM d, yyyy').format(deadline)}',
+                                            style: TextStyle(
+                                              color: isOverdue
+                                                  ? Colors.red[900]
+                                                  : null,
+                                              fontStyle: isOverdue
+                                                  ? FontStyle.italic
+                                                  : null,
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     )
-                                  : Text(task['description'],
+                                  : Text(
+                                      task['description'],
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold)),
-                              subtitle: Text('Status: ${task['status']}'),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color:
+                                            isOverdue ? Colors.red[900] : null,
+                                      ),
+                                    ),
+                              subtitle: Text(
+                                'Status: ${task['status']}',
+                                style: TextStyle(
+                                  color: isOverdue ? Colors.red[900] : null,
+                                ),
+                              ),
                               trailing: isCompleted
                                   ? const Icon(Icons.check_circle,
                                       color: Colors.green)
-                                  : isAssignedToMe
-                                      ? DropdownButton<String>(
-                                          elevation: 5,
-                                          value: task['status'],
-                                          items: [
-                                            'to do',
-                                            'in progress',
-                                            'completed'
-                                          ]
-                                              .map((status) => DropdownMenuItem(
-                                                    value: status,
-                                                    child: Text(status),
-                                                  ))
-                                              .toList(),
-                                          onChanged: (value) async {
-                                            if (value == 'completed') {
-                                              final confirm = await showDialog(
-                                                context: context,
-                                                builder: (context) =>
-                                                    AlertDialog(
-                                                  title: const Text(
-                                                      "Confirm Completion"),
-                                                  content: const Text(
-                                                      "Are you sure you want to mark this task as completed? This action cannot be undone."),
-                                                  actions: [
-                                                    TextButton(
-                                                      onPressed: () =>
-                                                          Navigator.of(context)
-                                                              .pop(false),
-                                                      child:
-                                                          const Text("Cancel"),
+                                  : isOverdue
+                                      ? const Icon(Icons.warning,
+                                          color: Colors.red)
+                                      : isAssignedToMe
+                                          ? DropdownButton<String>(
+                                              elevation: 5,
+                                              value: task['status'],
+                                              items: [
+                                                'to do',
+                                                'in progress',
+                                                'completed'
+                                              ]
+                                                  .map((status) =>
+                                                      DropdownMenuItem(
+                                                        value: status,
+                                                        child: Text(status),
+                                                      ))
+                                                  .toList(),
+                                              onChanged: (value) async {
+                                                if (value == 'completed') {
+                                                  final confirm =
+                                                      await showDialog(
+                                                    context: context,
+                                                    builder: (context) =>
+                                                        AlertDialog(
+                                                      title: const Text(
+                                                          "Confirm Completion"),
+                                                      content: const Text(
+                                                          "Are you sure you want to mark this task as completed? This action cannot be undone."),
+                                                      actions: [
+                                                        TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.of(
+                                                                      context)
+                                                                  .pop(false),
+                                                          child: const Text(
+                                                              "Cancel"),
+                                                        ),
+                                                        TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.of(
+                                                                      context)
+                                                                  .pop(true),
+                                                          child: const Text(
+                                                              "Complete"),
+                                                        ),
+                                                      ],
                                                     ),
-                                                    TextButton(
-                                                      onPressed: () =>
-                                                          Navigator.of(context)
-                                                              .pop(true),
-                                                      child: const Text(
-                                                          "Complete"),
-                                                    ),
-                                                  ],
-                                                ),
-                                              );
+                                                  );
 
-                                              if (confirm) {
-                                                _updateTaskStatus(
-                                                    doc.id, value!);
-                                              }
-                                            } else {
-                                              _updateTaskStatus(doc.id, value!);
-                                            }
-                                          },
-                                        )
-                                      : null,
+                                                  if (confirm) {
+                                                    _updateTaskStatus(
+                                                        doc.id, value!);
+                                                  }
+                                                } else {
+                                                  _updateTaskStatus(
+                                                      doc.id, value!);
+                                                }
+                                              },
+                                            )
+                                          : null,
                             ),
                           ],
                         ),
@@ -233,47 +345,76 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
     List<ClubMember> members =
         await ClubsCollection().fetchClubMembers(widget.clubId);
     ClubMember? selectedMember;
+    DateTime selectedDeadline = DateTime.now(); // Default to current date
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Assign New Task"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: descriptionController,
-              decoration: const InputDecoration(labelText: "Task Description"),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text("Assign New Task"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: descriptionController,
+                decoration:
+                    const InputDecoration(labelText: "Task Description"),
+              ),
+              DropdownButtonFormField<ClubMember>(
+                value: selectedMember,
+                items: members.map((member) {
+                  return DropdownMenuItem(
+                    value: member,
+                    child: Text(member.userName),
+                  );
+                }).toList(),
+                onChanged: (value) => setState(() => selectedMember = value),
+                decoration: const InputDecoration(labelText: "Assign To"),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "Deadline: ${DateFormat('MMM d, yyyy').format(selectedDeadline)}",
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: selectedDeadline,
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        setState(() => selectedDeadline = picked);
+                      }
+                    },
+                    child: const Text("Pick Date"),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel"),
             ),
-            DropdownButtonFormField<ClubMember>(
-              value: selectedMember,
-              items: members.map((member) {
-                return DropdownMenuItem(
-                  value: member,
-                  child: Text(member.userName),
-                );
-              }).toList(),
-              onChanged: (value) => setState(() => selectedMember = value),
-              decoration: const InputDecoration(labelText: "Assign To"),
+            ElevatedButton(
+              onPressed: () {
+                final description = descriptionController.text.trim();
+                if (description.isNotEmpty && selectedMember != null) {
+                  _assignTask(
+                      description, [selectedMember!.userID], selectedDeadline);
+                  Navigator.pop(context);
+                }
+              },
+              child: const Text("Assign"),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final description = descriptionController.text.trim();
-              if (description.isNotEmpty && selectedMember != null) {
-                _assignTask(description, [selectedMember!.userID]);
-                Navigator.pop(context);
-              }
-            },
-            child: const Text("Assign"),
-          ),
-        ],
       ),
     );
   }
