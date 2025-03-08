@@ -5,6 +5,10 @@ import 'package:uni_hub/pages/home/homepage.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/authentication/on_boarding_page.dart';
 
+/**
+ * debug token: 4F4BD9D5-0FDD-46E3-8616-9B1128BA03AD
+ */
+
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final StudentUsersCollection _usersCollection = StudentUsersCollection();

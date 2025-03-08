@@ -1,6 +1,7 @@
-import 'dart:async'; //import for Timer
+import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -103,6 +104,9 @@ Future<void> main() async {
   addAttendedFieldToRegisteredUsers();
   //await NotificationService.instance.initialize();
   await dotenv.load(fileName: ".env");
+  await FirebaseAppCheck.instance.activate(
+    androidProvider: AndroidProvider.debug,
+  );
   //checkConnectivity();
   //await migrateGoogleFormLinkToLink();
 

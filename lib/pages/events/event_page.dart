@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:photo_manager/photo_manager.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +17,8 @@ import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
 import '../tasks/manage_tasks_page.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 class EventPage extends StatefulWidget {
   final Event event;
@@ -34,7 +35,7 @@ class _EventPageState extends State<EventPage> {
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   bool isButtonDisabled = false;
   bool isPast = false;
-  bool isRegistered = false; // Track if user is registered
+  bool isRegistered = false;
   bool isEventHappening = false;
 
   @override
@@ -42,7 +43,6 @@ class _EventPageState extends State<EventPage> {
     super.initState();
     _initializePage();
     _checkEventTiming();
-    //isPast = widget.event.eventDate.toDate().isBefore(DateTime.now());
   }
 
   Future<void> _initializePage() async {
@@ -94,8 +94,7 @@ class _EventPageState extends State<EventPage> {
 
   Future<void> _checkUserRegistrationStatus() async {
     try {
-      bool alreadyRegisteredOrRequested =
-      await EventCollection().isUserAlreadyRegisteredOrRequested(
+      bool alreadyRegisteredOrRequested = await EventCollection().isUserAlreadyRegisteredOrRequested(
         userId,
         widget.event,
       );
@@ -197,10 +196,8 @@ class _EventPageState extends State<EventPage> {
                 SizedBox(height: 16),
                 if (widget.isAdmin) _buildAdminSection(context),
                 SizedBox(height: 16),
-
                 _buildDescriptionSection(),
                 SizedBox(height: 16),
-
                 _buildRegistrationButton(context),
                 SizedBox(height: 16),
                 if (!widget.isAdmin && isRegistered && isEventHappening)
@@ -229,10 +226,7 @@ class _EventPageState extends State<EventPage> {
               builder: (context, snapshot) {
                 return Row(
                   children: [
-                    Icon(Icons.group_work, color: Theme
-                        .of(context)
-                        .colorScheme
-                        .primary),
+                    Icon(Icons.group_work, color: Theme.of(context).colorScheme.primary),
                     SizedBox(width: 8),
                     Text(
                       snapshot.data ?? "Club",
@@ -252,10 +246,7 @@ class _EventPageState extends State<EventPage> {
               builder: (context, snapshot) {
                 return Row(
                   children: [
-                    Icon(Icons.person, color: Theme
-                        .of(context)
-                        .colorScheme
-                        .primary),
+                    Icon(Icons.person, color: Theme.of(context).colorScheme.primary),
                     SizedBox(width: 8),
                     Text(
                       "Organized by ${snapshot.data ?? 'Unknown'}",
@@ -308,8 +299,7 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  Widget _buildEventDetailsCard(String formattedDate, String formattedTime,
-      BuildContext context) {
+  Widget _buildEventDetailsCard(String formattedDate, String formattedTime, BuildContext context) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
@@ -356,10 +346,7 @@ class _EventPageState extends State<EventPage> {
             IconButton(
               icon: Icon(
                 Icons.share_outlined,
-                color: Theme
-                    .of(context)
-                    .colorScheme
-                    .primary,
+                color: Theme.of(context).colorScheme.primary,
                 size: 28,
               ),
               onPressed: () => _shareEvent(context),
@@ -505,13 +492,12 @@ class _EventPageState extends State<EventPage> {
           widget.event.registrationForm!.isNotEmpty) {
         await showDialog(
           context: context,
-          builder: (context) =>
-              RegistrationFormDialog(
-                eventID: widget.event.eventID,
-                registrationForm: widget.event.registrationForm!,
-                userID: userId,
-                userName: userName,
-              ),
+          builder: (context) => RegistrationFormDialog(
+            eventID: widget.event.eventID,
+            registrationForm: widget.event.registrationForm!,
+            userID: userId,
+            userName: userName,
+          ),
         );
       } else {
         await EventCollection().registerUserToEvent(
@@ -523,7 +509,7 @@ class _EventPageState extends State<EventPage> {
           msg: 'Successfully Registered',
           toastLength: Toast.LENGTH_LONG,
         );
-        await _fetchRegisteredUsersCount(); // Refresh the count
+        await _fetchRegisteredUsersCount();
       }
     } catch (e) {
       Fluttertoast.showToast(
@@ -575,53 +561,46 @@ class _EventPageState extends State<EventPage> {
           children: [
             TextButton(
               onPressed: count > 0
-                  ? () =>
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          RegisteredUsersPage(event: widget.event),
-                    ),
-                  )
+                  ? () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => RegisteredUsersPage(event: widget.event),
+                ),
+              )
                   : null,
               child: Text(
                 "Registered Users: $count",
                 style: TextStyle(
                   fontSize: 18,
                   color: count > 0
-                      ? Theme
-                      .of(context)
-                      .colorScheme
-                      .primary
-                      : Theme
-                      .of(context)
-                      .disabledColor,
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).disabledColor,
                 ),
               ),
             ),
             IconButton(
-              onPressed: () =>
-                  Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) =>
-                              ManageTasksPage(
-                                clubId: widget.event.clubID,
-                                eventId: widget.event.eventID,
-                                isAdmin: widget.isAdmin,
-                              ))),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ManageTasksPage(
+                    clubId: widget.event.clubID,
+                    eventId: widget.event.eventID,
+                    isAdmin: widget.isAdmin,
+                  ),
+                ),
+              ),
               icon: Icon(Icons.checklist),
               tooltip: "manage tasks",
             ),
             IconButton(
-                onPressed: () =>
-                    Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) =>
-                                EventCreationPage(
-                                    clubID: widget.event.clubID))),
-                icon: Icon(Icons.edit))
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EventCreationPage(clubID: widget.event.clubID),
+                ),
+              ),
+              icon: Icon(Icons.edit),
+            ),
           ],
         );
       },
@@ -632,10 +611,7 @@ class _EventPageState extends State<EventPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 24, color: Theme
-            .of(context)
-            .colorScheme
-            .primary),
+        Icon(icon, size: 24, color: Theme.of(context).colorScheme.primary),
         SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -647,7 +623,7 @@ class _EventPageState extends State<EventPage> {
                 value,
                 style: TextStyle(color: Colors.grey[700]),
                 overflow: TextOverflow.ellipsis,
-                maxLines: 2, // Prevents overflow by wrapping text to two lines
+                maxLines: 2,
               ),
             ],
           ),
@@ -656,39 +632,89 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  // Show QR Code Dialog for Admins
-  void _showQrCodeDialog() {
-    showDialog(
-      context: context,
-      builder: (context) =>
-          AlertDialog(
-            title: const Text('Attendance QR Code'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                widget.event.qrCodeUrl != null
-                    ? Image.network(
-                    widget.event.qrCodeUrl!, width: 200, height: 200)
-                    : QrImageView(
-                  data: widget.event.eventID,
-                  version: QrVersions.auto,
-                  size: 200.0,
-                ),
-                const SizedBox(height: 10),
-                ElevatedButton(
-                  onPressed: _downloadQrCode,
-                  child: const Text('Download QR Code'),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
+  Future<void> _downloadQrCodeAsPdf(String? qrCode) async {
+    if (qrCode == null) {
+      Fluttertoast.showToast(msg: 'No QR code available for this event');
+      return;
+    }
+
+    try {
+      final pdf = pw.Document();
+      pdf.addPage(
+        pw.Page(
+          build: (pw.Context context) {
+            return pw.Center(
+              child: pw.BarcodeWidget(
+                data: qrCode,
+                barcode: pw.Barcode.qrCode(),
+                width: 100,
+                height: 100,
               ),
-            ],
+            );
+          },
+        ),
+      );
+
+      final directory = await getExternalStorageDirectory();
+      final downloadsDir = Directory('${directory!.path}/Downloads');
+      if (!await downloadsDir.exists()) {
+        await downloadsDir.create(recursive: true);
+      }
+      final filePath = '${downloadsDir.path}/${widget.event.eventID}_qr.pdf';
+      final file = File(filePath);
+      await file.writeAsBytes(await pdf.save());
+
+      Fluttertoast.showToast(msg: 'QR Code saved as PDF to: $filePath');
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Failed to download QR code as PDF: $e');
+    }
+  }
+
+  Future<void> _showQrCodeDialog() async {
+    // Fetch the latest event data from Firestore to ensure qrCode is up-to-date
+    try {
+      final eventSnapshot = await FirebaseFirestore.instance
+          .collection('events')
+          .doc(widget.event.eventID)
+          .get();
+      final updatedEvent = Event.fromFirestore(eventSnapshot!);
+      final qrCode = updatedEvent.qrCode;
+
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('QR Code for ${widget.event.eventName}'),
+          content: SizedBox(
+            width: 300,
+            height: 300,
+            child: qrCode != null
+                ? QrImageView(
+              data: qrCode,
+              version: QrVersions.auto,
+              size: 300.0,
+            )
+                : Center(
+              child: Text('No QR code available for this event'),
+            ),
           ),
-    );
+          actions: [
+            TextButton(
+              onPressed: () {
+                _downloadQrCodeAsPdf(qrCode);
+                Navigator.pop(context);
+              },
+              child: Text('Download as PDF'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Error fetching QR code: $e');
+    }
   }
 
   Widget _buildScanQrCodeButton(BuildContext context) {
@@ -705,52 +731,6 @@ class _EventPageState extends State<EventPage> {
         ),
       ),
     );
-  }
-
-  Future<void> _downloadQrCode() async {
-    try {
-      // Request permissions (photos for Android 13+, storage for older)
-      final permissionState = await PhotoManager.requestPermissionExtend();
-      if (!permissionState.hasAccess) {
-        Fluttertoast.showToast(msg: 'Storage permission denied');
-        return;
-      }
-
-      // Generate QR code
-      final qrValidationResult = QrValidator.validate(
-        data: widget.event.eventID,
-        version: QrVersions.auto,
-        errorCorrectionLevel: QrErrorCorrectLevel.L,
-      );
-      final qrCode = qrValidationResult.qrCode;
-      final painter = QrPainter.withQr(
-        qr: qrCode!,
-        dataModuleStyle: const QrDataModuleStyle(color: Colors.black),
-        eyeStyle: const QrEyeStyle(color: Colors.black),
-      );
-      final picData = await painter.toImageData(200);
-      final qrImage = picData!.buffer.asUint8List();
-
-      // Save to temporary directory
-      final directory = await getTemporaryDirectory();
-      final filePath = '${directory.path}/${widget.event.eventID}_qr.png';
-      final file = File(filePath);
-      await file.writeAsBytes(qrImage);
-
-      // // Save to gallery using photo_manager
-      // final asset = await PhotoManager.editor.saveImage(
-      //   qrImage,
-      //   filename: '${widget.event.eventID}_qr.png',
-      // );
-
-      // if (asset != null) {
-      //   Fluttertoast.showToast(msg: 'QR Code saved to gallery!');
-      // } else {
-      //   Fluttertoast.showToast(msg: 'Failed to save QR code to gallery');
-      // }
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Failed to download QR code: $e');
-    }
   }
 
   void _scanQrCode() {

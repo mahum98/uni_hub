@@ -29,7 +29,7 @@ class Event {
   final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
   final int? registrationLimit;
-    final String? qrCodeUrl;
+  final String? qrCode;
 
   Event({
   required this.eventID,
@@ -51,7 +51,7 @@ class Event {
   required this.eventImgUrl,
   this.registrationForm,
   this.registrationLimit,
-  this.qrCodeUrl, // Add this
+  this.qrCode, // Add this
   }) : assert(
   allowedEventTypes.contains(eventType),
   'Invalid event type. Allowed types: $allowedEventTypes',
@@ -83,7 +83,7 @@ class Event {
       ?.map((e) => Map<String, dynamic>.from(e))
       .toList(),
   registrationLimit: data['registrationLimit'],
-  qrCodeUrl: data['qrCodeUrl'] as String?, // Add this
+  qrCode: data['qrCode'] as String?, // Add this
   );
   }
 
@@ -107,7 +107,7 @@ class Event {
   'eventImgUrl': eventImgUrl,
   'registrationForm': registrationForm,
   'registrationLimit': registrationLimit,
-  'qrCodeUrl': qrCodeUrl,
+  'qrCode': qrCode,
   };
   }
   }

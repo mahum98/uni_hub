@@ -43,6 +43,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   String _clubName = 'Loading...';
   int? _registrationLimit;
   List<Map<String, dynamic>> _registrationFormQuestions = [];
+  bool _enableAttendance = false;
 
   // Constants
   static const _constraints = {
@@ -213,25 +214,27 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
     final eventID = FirebaseFirestore.instance.collection('events').doc().id;
 
-    // Generate QR code and upload it
-    final qrCodeUrl = await generateAndUploadQrCode(eventID);
-    if (qrCodeUrl == null) {
-      Fluttertoast.showToast(msg: 'Failed to generate QR code');
-      return;
+    String? qrCode;
+    if (_enableAttendance) {
+      qrCode = eventID; // Use eventID as the QR code string
+      print('Attendance enabled, qrCode set to: $qrCode');
+    } else {
+      qrCode = null; // No QR code if attendance is disabled
+      print('Attendance disabled, qrCode set to null');
     }
 
-    final event = _buildEvent(eventID, qrCodeUrl: qrCodeUrl);
-
+    final event = _buildEvent(eventID, qrCode: qrCode);
     try {
+      print('Saving event to Firestore with qrCode: $qrCode'); // Debug
       await EventCollection().eventsRef.doc(eventID).set(event.toMap());
       Fluttertoast.showToast(
           msg: 'Event "${event.eventName}" created successfully!');
       Navigator.pop(context, true);
     } catch (e) {
+      print('Error saving event to Firestore: $e'); // Debug
       Fluttertoast.showToast(msg: 'Failed to create event: $e');
     }
   }
-
   bool _validateDatesAndTimes(DateTime now, DateTime maxStartDate) {
     if (_eventDate.isAfter(maxStartDate)) {
       Fluttertoast.showToast(
@@ -293,7 +296,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
     return true;
   }
 
-  Event _buildEvent(String eventID, {String? qrCodeUrl}) { // Add qrCodeUrl param
+  Event _buildEvent(String eventID, {String? qrCode}) { // Add qrCodeUrl param
     return Event(
       eventID: eventID,
       clubID: widget.clubID,
@@ -320,7 +323,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       eventImgUrl: _eventImgUrl ?? "no image",
       registrationForm: _registrationFormQuestions,
       registrationLimit: _registrationLimit,
-      qrCodeUrl: qrCodeUrl, // Add this
+      qrCode: qrCode, // Add this
     );
   }
 
@@ -523,6 +526,20 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   ),
                 ),
               const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Enable Attendance Tracking'),
+                  Switch(
+                    value: _enableAttendance,
+                    onChanged: (value) {
+                      setState(() {
+                        _enableAttendance = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
               Center(
                 child: ElevatedButton(
                   onPressed: _createEvent,
