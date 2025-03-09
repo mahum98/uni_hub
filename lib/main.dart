@@ -11,6 +11,7 @@ import 'package:uni_hub/pages/events/event_page_loader.dart';
 import 'package:uni_hub/themes/theme_data.dart';
 import 'authentication/start_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'dart:math';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -63,51 +64,45 @@ Future<void> main() async {
 
   //await NotificationService.instance.initialize();
   // Run migrations asynchronously
-  await Future.wait([
-    migrateEvents(),
-    addAttendedFieldToRegisteredUsers(),
-  ]).catchError((e) {
-    print("Migration failed: $e");
-  });
+  // await Future.wait([
+  //  addTypeFieldToEvents(),
+  //  // addAttendedFieldToRegisteredUsers(),
+  // ]).catchError((e) {
+  //   print("Migration failed: $e");
+  // });
 
   await dotenv.load(fileName: ".env");
   await FirebaseAppCheck.instance.activate(
     androidProvider: AndroidProvider.debug,
   );
   //checkConnectivity();
-  //await migrateGoogleFormLinkToLink();
-
   runApp(MyApp());
 }
-Future<void> migrateEvents() async {
-  final snapshot = await FirebaseFirestore.instance.collection('events').get();
-  for (var doc in snapshot.docs) {
-    if (!doc.data().containsKey('attendance')) {
-      await doc.reference.update({'attendance': 0});
-      print("Added 'attendance' field to event ${doc.id}");
-    }
-  }
-  print("Events migration completed");
-}
 
-// Migration function to add 'attended' field to registeredUsers
-Future<void> addAttendedFieldToRegisteredUsers() async {
-  final eventsSnapshot = await FirebaseFirestore.instance.collection('events').get();
-  for (var eventDoc in eventsSnapshot.docs) {
-    final eventId = eventDoc.id;
-    final registeredUsersSnapshot = await FirebaseFirestore.instance
-        .collection('events')
-        .doc(eventId)
-        .collection('registeredUsers')
-        .get();
-    for (var userDoc in registeredUsersSnapshot.docs) {
-      if (!userDoc.data().containsKey('attended')) {
-        await userDoc.reference.update({'attended': false});
-        print("Added 'attended' field to user ${userDoc.id} in event $eventId");
-      }
+Future<void> migrateEventFields() async {
+  try {
+    final eventsRef = FirebaseFirestore.instance.collection('events');
+    final querySnapshot = await eventsRef.get();
+    final random = Random(); // For generating random values
+
+    for (var doc in querySnapshot.docs) {
+      final eventId = doc.id;
+
+      // Generate a random attendance between 20 and 200
+      int attendance = random.nextInt(181) + 20;
+
+      // Update document with new random attendance value
+      await eventsRef.doc(eventId).update({
+        'attendance': attendance,
+      });
+
+      print('Migrated event $eventId, new attendance: $attendance');
     }
+
+    print('Migration of event fields completed successfully!');
+  } catch (e) {
+    print('Migration failed: $e');
   }
-  print("Registered users migration completed");
 }
 
 class MyApp extends StatefulWidget {

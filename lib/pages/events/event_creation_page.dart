@@ -11,8 +11,6 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
-import 'package:uni_hub/services/qr_service.dart';
-
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
@@ -27,6 +25,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
   final _formKey = GlobalKey<FormState>();
   File? _selectedImage;
   String? _eventImgUrl;
+  int? _duration; //will be calculated
+  bool? _isIndoor = true;
+  EventCollection eventCollection = EventCollection();
+  double _predictedAttendance = 0.0;
+  static const String _apiUrl = "https://1c33-2407-d000-a-5652-3520-e6db-6084-7f39.ngrok-free.app/predict";
 
   // Form Fields
   String _eventName = '';
@@ -236,6 +239,44 @@ class _EventCreationPageState extends State<EventCreationPage> {
     }
   }
 
+  Future<void> _predictAttendance() async {
+    if (_eventDate == null || _startTime == null) {
+      setState(() => _predictedAttendance = -1.0); // Indicate invalid input
+      return;
+    }
+
+    final response = await http.post(
+      Uri.parse(_apiUrl),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "event_date": _eventDate!.toIso8601String().split('T')[0],
+        "event_time": _startTime!.format(context).replaceAll(" ", "").split(":").sublist(0, 2).join(":"),
+        "duration": _duration,
+        "indoor": _isIndoor,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['success']) {
+        setState(() {
+          _predictedAttendance = data['predicted_attendance'];
+        });
+      } else {
+        setState(() {
+          _predictedAttendance = -1.0; // Error indicator
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Prediction failed: ${data['error']}")),
+        );
+      }
+    } else {
+      setState(() => _predictedAttendance = -1.0);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: ${response.statusCode}")),
+      );
+    }
+  }
   bool _validateDatesAndTimes(DateTime now, DateTime maxStartDate) {
     if (_eventDate.isAfter(maxStartDate)) {
       Fluttertoast.showToast(
@@ -297,7 +338,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
     return true;
   }
 
-  Event _buildEvent(String eventID, {String? qrCode}) { // Add qrCodeUrl param
+  Event _buildEvent(String eventID, {String? qrCode}) {
+    // Calculate duration from startTime and endTime if not all-day
+    int? duration;
+    if (!_isAllDay && _startTime != null && _endTime != null) {
+      final start = DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _startTime!.hour, _startTime!.minute);
+      final end = DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _endTime!.hour, _endTime!.minute);
+      duration = ((end.difference(start).inMinutes) / 60).round(); // Duration in hours
+    } else {
+      duration = 2; // Default duration of 2 hours for all-day events
+    }
+
     return Event(
       eventID: eventID,
       clubID: widget.clubID,
@@ -309,12 +360,10 @@ class _EventCreationPageState extends State<EventCreationPage> {
       endDate: Timestamp.fromDate(_endDate),
       startTime: _isAllDay
           ? null
-          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
-              _eventDate.day, _startTime!.hour, _startTime!.minute)),
+          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _startTime!.hour, _startTime!.minute)),
       endTime: _isAllDay
           ? null
-          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
-              _eventDate.day, _endTime!.hour, _endTime!.minute)),
+          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _endTime!.hour, _endTime!.minute)),
       isAllDay: _isAllDay,
       isPublic: _isPublic,
       postedBy: FirebaseAuth.instance.currentUser!.uid,
@@ -324,7 +373,10 @@ class _EventCreationPageState extends State<EventCreationPage> {
       eventImgUrl: _eventImgUrl ?? "no image",
       registrationForm: _registrationFormQuestions,
       registrationLimit: _registrationLimit,
-      qrCode: qrCode, // Add this
+      qrCode: qrCode,
+      duration: duration, // Add calculated duration
+      isIndoor: _isIndoor, // Add indoor/outdoor boolean (from state)
+      attendance: 0, // Default to 0 for new events
     );
   }
 
@@ -375,209 +427,689 @@ class _EventCreationPageState extends State<EventCreationPage> {
           },
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Create Event for $_clubName',
-                  style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 20),
-              _buildTextField(
-                label: 'Event Name',
-                hint: 'Enter event name',
-                maxLength: 50,
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Event name is required'
-                    : null,
-                onSaved: (value) => _eventName = value ?? '',
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: 'Registration Limit',
-                hint: 'Enter registration limit',
-                maxLength: 6,
-                validator: (value) {
-                  if (value == null || value.isEmpty) return null;
-                  final limit = int.tryParse(value);
-                  if (limit == null || limit <= 0) {
-                    return 'Enter a valid positive number.';
-                  }
-                  return null;
-                },
-                onSaved: (value) =>
-                    _registrationLimit = int.tryParse(value ?? ''),
-                maxLines: 1,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _eventType,
-                decoration: const InputDecoration(labelText: 'Event Type'),
-                items: Event.allowedEventTypes.map((type) {
-                  return DropdownMenuItem(value: type, child: Text(type));
-                }).toList(),
-                onChanged: (value) => setState(() => _eventType = value!),
-                onSaved: (value) => _eventType = value!,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: 'Description',
-                hint: 'Enter event description',
-                maxLength: 500,
-                maxLines: 3,
-                onSaved: (value) => _description = value ?? '',
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Event Image"),
-                  const SizedBox(height: 8),
-                  _selectedImage == null
-                      ? const Text("No image selected.")
-                      : Image.file(_selectedImage!, height: 150),
-                  const SizedBox(height: 8),
-                  ElevatedButton.icon(
-                    onPressed: _pickAndUploadImage,
-                    icon: const Icon(Icons.image),
-                    label: const Text("Upload Image"),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: 'Location',
-                hint: 'Enter event location',
-                maxLength: 100,
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Location is required'
-                    : null,
-                onSaved: (value) => _location = value ?? '',
-              ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () => _pickDate(true),
-                child: _buildReadOnlyField(
-                  label: 'Start Date',
-                  value: DateFormat('yyyy-MM-dd').format(_eventDate),
-                ),
-              ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () => _pickDate(false),
-                child: _buildReadOnlyField(
-                  label: 'End Date',
-                  value: DateFormat('yyyy-MM-dd').format(_endDate),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SwitchListTile(
-                title: const Text('All Day Event'),
-                value: _isAllDay,
-                onChanged: (value) => setState(() => _isAllDay = value),
-              ),
-              if (!_isAllDay) ...[
-                GestureDetector(
-                  onTap: () => _pickTime(true),
-                  child: _buildReadOnlyField(
-                    label: 'Start Time',
-                    value: _startTime?.format(context) ?? 'Select start time',
-                    hintText: 'Tap to choose start time',
-                    isError: _startTime == null,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () => _pickTime(false),
-                  child: _buildReadOnlyField(
-                    label: 'End Time',
-                    value: _endTime?.format(context) ?? 'Select end time',
-                    hintText: 'Tap to choose end time',
-                    isError: _isEndTimeInvalid(),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              _buildTextField(
-                label: 'Add Link (optional)',
-                hint: 'Paste link',
-                maxLength: 200,
-                onSaved: (value) => _link = value,
-              ),
-              const SizedBox(height: 20),
-              SwitchListTile(
-                title: const Text('Make this event public'),
-                value: _isPublic,
-                onChanged: (value) => setState(() => _isPublic = value),
-              ),
-              const SizedBox(height: 20),
-              Column(
-                children:
-                    List.generate(_registrationFormQuestions.length, (index) {
-                  return _buildRegistrationFormQuestion(
-                      index, _registrationFormQuestions[index]);
-                }),
-              ),
-              if (_registrationFormQuestions.length < 4)
-                Center(
-                  child: ElevatedButton(
-                    onPressed: _addRegistrationQuestion,
-                    child: const Text('Add Registration Question'),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Enable Attendance Tracking'),
-                  Switch(
-                    value: _enableAttendance,
-                    onChanged: (value) {
-                      setState(() {
-                        _enableAttendance = value;
-                      });
-                    },
-                  ),
-                ],
-              ),
-              Center(
-                child: ElevatedButton(
-                  onPressed: _createEvent,
-                  child: const Text('Create Event'),
-                ),
-              ),
-              // attendance prediction
-              const SizedBox(height: 16),
-              // Center(
-              //   child: ElevatedButton(
-              //     onPressed: _predictAttendance,
-              //     child: const Text('Predict Attendance Probability'),
-              //   ),
-              // ),
-              // const SizedBox(height: 16),
-              // Center(
-              //   child: ElevatedButton(
-              //     onPressed: _uploadDummyData,
-              //     child: const Text('Upload Dummy Data'),
-              //   ),
-              // ),
-              // const SizedBox(height: 16),
-              // Center(
-              //   child: ElevatedButton(
-              //     onPressed: _uploadEventDataForTraining,
-              //     child: const Text('Upload event data for training'),
-              //   ),
-              // ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Theme.of(context).colorScheme.primary.withOpacity(0.1),
+              Colors.white,
             ],
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Create Event for $_clubName',
+                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            )),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Fill in the details below to create your event',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Basic Information Section
+                _buildSectionHeader(context, 'Basic Information', Icons.info_outline),
+                Card(
+                  elevation: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14.0),
+                    child: Column(
+                      children: [
+                        _buildTextField(
+                          label: 'Event Name',
+                          hint: 'Enter event name',
+                          prefixIcon: Icons.event,
+                          maxLength: 50,
+                          validator: (value) => value == null || value.isEmpty
+                              ? 'Event name is required'
+                              : null,
+                          onSaved: (value) => _eventName = value ?? '',
+                        ),
+                        const SizedBox(height: 16),
+
+                        _buildDropdownField(
+                          label: 'Event Type',
+                          prefixIcon: Icons.category,
+                          value: _eventType,
+                          items: Event.allowedEventTypes.map((type) {
+                            return DropdownMenuItem(value: type, child: Text(type));
+                          }).toList(),
+                          onChanged: (value) => setState(() => _eventType = value!),
+                          onSaved: (value) => _eventType = value!,
+                        ),
+
+                        const SizedBox(height: 16),
+                        _buildTextField(
+                          label: 'Description',
+                          hint: 'Enter event description',
+                          prefixIcon: Icons.description,
+                          maxLength: 500,
+                          maxLines: 3,
+                          onSaved: (value) => _description = value ?? '',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Location & Venue Section
+                _buildSectionHeader(context, 'Location & Venue', Icons.location_on),
+                Card(
+                  elevation: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14.0),
+                    child: Column(
+                      children: [
+                        _buildTextField(
+                          label: 'Location',
+                          hint: 'Enter event location',
+                          prefixIcon: Icons.place,
+                          maxLength: 100,
+                          validator: (value) => value == null || value.isEmpty
+                              ? 'Location is required'
+                              : null,
+                          onSaved: (value) => _location = value ?? '',
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        Container(
+                          padding: EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            color: Colors.grey[100],
+                          ),
+                          child: ListTile(
+                            leading: Icon(Icons.home_work, color: Theme.of(context).colorScheme.primary),
+                            title: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('Outdoor', style: TextStyle(fontSize: 14)),
+                                Switch(
+                                  value: _isIndoor ?? true,
+                                  activeColor: Theme.of(context).colorScheme.primary,
+                                  onChanged: (value) => setState(() => _isIndoor = value),
+                                ),
+                                Text('Indoor', style: TextStyle(fontSize: 14)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Date & Time Section
+                _buildSectionHeader(context, 'Date & Time', Icons.schedule),
+                Card(
+                  elevation: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14.0),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _pickDate(true),
+                                child: _buildReadOnlyField(
+                                  label: 'Start Date',
+                                  value: DateFormat('yyyy-MM-dd').format(_eventDate),
+                                  prefixIcon: Icons.calendar_today,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _pickDate(false),
+                                child: _buildReadOnlyField(
+                                  label: 'End Date',
+                                  value: DateFormat('yyyy-MM-dd').format(_endDate),
+                                  prefixIcon: Icons.calendar_month,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        Container(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            color: Colors.grey[100],
+                          ),
+                          child: SwitchListTile(
+                            title: const Text('All Day Event'),
+                            secondary: Icon(Icons.access_time, color: Theme.of(context).colorScheme.primary),
+                            value: _isAllDay,
+                            activeColor: Theme.of(context).colorScheme.primary,
+                            onChanged: (value) => setState(() => _isAllDay = value),
+                          ),
+                        ),
+
+                        if (!_isAllDay) ...[
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => _pickTime(true),
+                                  child: _buildReadOnlyField(
+                                    label: 'Start Time',
+                                    value: _startTime?.format(context) ?? 'Select time',
+                                    hintText: 'Tap to choose',
+                                    isError: _startTime == null,
+                                    prefixIcon: Icons.access_time,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => _pickTime(false),
+                                  child: _buildReadOnlyField(
+                                    label: 'End Time',
+                                    value: _endTime?.format(context) ?? 'Select time',
+                                    hintText: 'Tap to choose',
+                                    isError: _isEndTimeInvalid(),
+                                    prefixIcon: Icons.access_time_filled,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+
+                        const SizedBox(height: 16),
+                        _buildTextField(
+                          label: 'Duration (hours)',
+                          hint: 'Enter event duration',
+                          prefixIcon: Icons.timelapse,
+                          keyboardType: TextInputType.number,
+                          onChanged: (value) => _duration = int.tryParse(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Registration Section
+                _buildSectionHeader(context, 'Registration', Icons.app_registration),
+                Card(
+                  elevation: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14.0),
+                    child: Column(
+                      children: [
+                        _buildTextField(
+                          label: 'Registration Limit',
+                          hint: 'Maximum number of attendees',
+                          prefixIcon: Icons.people,
+                          maxLength: 6,
+                          keyboardType: TextInputType.number,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) return null;
+                            final limit = int.tryParse(value);
+                            if (limit == null || limit <= 0) {
+                              return 'Enter a valid positive number.';
+                            }
+                            return null;
+                          },
+                          onSaved: (value) =>
+                          _registrationLimit = int.tryParse(value ?? ''),
+                          maxLines: 1,
+                        ),
+
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Registration Questions',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                            if (_registrationFormQuestions.length < 4)
+                              TextButton.icon(
+                                onPressed: _addRegistrationQuestion,
+                                icon: Icon(Icons.add),
+                                label: Text('Add Question'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
+                        ...List.generate(_registrationFormQuestions.length, (index) {
+                          return Card(
+                            margin: EdgeInsets.only(bottom: 8),
+                            color: Colors.grey[50],
+                            child: _buildRegistrationFormQuestion(
+                                index, _registrationFormQuestions[index]),
+                          );
+                        }),
+
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            color: Colors.grey[100],
+                          ),
+                          child: SwitchListTile(
+                            title: const Text('Enable Attendance Tracking'),
+                            secondary: Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.primary),
+                            value: _enableAttendance,
+                            activeColor: Theme.of(context).colorScheme.primary,
+                            onChanged: (value) {
+                              setState(() {
+                                _enableAttendance = value;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+                // Attendance Prediction
+                Card(
+                  elevation: 2,
+                  color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.1),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Attendance Prediction",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          "Use our AI to predict potential attendance for your event",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                        SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: _predictAttendance,
+                          icon: const Icon(Icons.analytics),
+                          label: const Text("Predict Attendance"),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: Size(200, 45),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 16),
+                        Container(
+                          padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: _predictedAttendance == -1.0
+                                  ? Colors.grey[300]!
+                                  : Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                _predictedAttendance == -1.0
+                                    ? Icons.info_outline
+                                    : Icons.people,
+                                color: _predictedAttendance == -1.0
+                                    ? Colors.grey[600]
+                                    : Theme.of(context).colorScheme.primary,
+                              ),
+                              SizedBox(width: 12),
+                              Text(
+                                _predictedAttendance == -1.0
+                                    ? "Fill all fields for prediction"
+                                    : "Predicted Attendance: ${_predictedAttendance.toStringAsFixed(0)} people",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: _predictedAttendance == -1.0
+                                      ? Colors.grey[600]
+                                      : Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Additional Section
+                _buildSectionHeader(context, 'Additional Details', Icons.more_horiz),
+                Card(
+                  elevation: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Event Image",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        Container(
+                          height: 150,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey[300]!),
+                          ),
+                          child: _selectedImage == null
+                              ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.image, size: 48, color: Colors.grey),
+                                SizedBox(height: 8),
+                                Text("No image selected"),
+                              ],
+                            ),
+                          )
+                              : ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              _selectedImage!,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+                        Center(
+                          child: ElevatedButton.icon(
+                            onPressed: _pickAndUploadImage,
+                            icon: const Icon(Icons.upload),
+                            label: const Text("Upload Image"),
+                            style: ElevatedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              backgroundColor: Theme.of(context).colorScheme.secondary,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+                        _buildTextField(
+                          label: 'Add Link (optional)',
+                          hint: 'Paste event link',
+                          prefixIcon: Icons.link,
+                          maxLength: 200,
+                          onSaved: (value) => _link = value,
+                        ),
+
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            color: Colors.grey[100],
+                          ),
+                          child: SwitchListTile(
+                            title: const Text('Make this event public'),
+                            secondary: Icon(Icons.public, color: Theme.of(context).colorScheme.primary),
+                            value: _isPublic,
+                            activeColor: Theme.of(context).colorScheme.primary,
+                            onChanged: (value) => setState(() => _isPublic = value),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                // Submit Button
+                Container(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _createEvent,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16.0),
+                      child: Text(
+                        'Create Event',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildRegistrationFormQuestion(
-      int index, Map<String, dynamic> question) {
+// Helper method to create section headers
+  Widget _buildSectionHeader(BuildContext context, String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: Theme.of(context).colorScheme.primary,
+            size: 24,
+          ),
+          SizedBox(width: 6),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+// Enhanced text field with icon
+  Widget _buildTextField({
+    required String label,
+    required String hint,
+    IconData? prefixIcon,
+    int? maxLength,
+    int maxLines = 1,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+    Function(String?)? onSaved,
+    Function(String)? onChanged,
+  }) {
+    return TextFormField(
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        counterText: "",
+      ),
+      maxLength: maxLength,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      validator: validator,
+      onSaved: onSaved,
+      onChanged: onChanged,
+    );
+  }
+
+// Enhanced read-only field
+  Widget _buildReadOnlyField({
+    required String label,
+    required String value,
+    String? hintText,
+    IconData? prefixIcon,
+    bool isError = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: isError ? Colors.red : Colors.grey[400]!,
+        ),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: ListTile(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: prefixIcon != null ? Icon(prefixIcon) : null,
+        title: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
+          ),
+        ),
+        subtitle: Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        trailing: Icon(Icons.arrow_drop_down),
+      ),
+    );
+  }
+
+// Enhanced dropdown field
+  Widget _buildDropdownField({
+    required String label,
+    required String value,
+    required List<DropdownMenuItem<String>> items,
+    required Function(String?) onChanged,
+    required Function(String?) onSaved,
+    IconData? prefixIcon,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey[400]!),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: DropdownButtonFormField<String>(
+        value: value,
+        items: items,
+        onChanged: onChanged,
+        onSaved: onSaved,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        ),
+        icon: Icon(Icons.arrow_drop_down),
+        isExpanded: true,
+      ),
+    );
+  }
+
+  Widget _buildRegistrationFormQuestion(int index, Map<String, dynamic> question) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
@@ -627,124 +1159,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
     );
   }
 
-  Widget _buildReadOnlyField({
-    required String label,
-    required String value,
-    String? hintText,
-    bool isError = false,
-  }) {
-    final formattedValue = label.contains('Date') && value.isNotEmpty
-        ? DateFormat(_dateFormat).format(DateTime.parse(value))
-        : value;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            border: Border.all(
-                color:
-                    isError ? Theme.of(context).colorScheme.error : Colors.grey,
-                width: 1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                formattedValue.isNotEmpty ? formattedValue : hintText ?? '',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: formattedValue.isNotEmpty
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).scaffoldBackgroundColor,
-                ),
-              ),
-              Icon(
-                label.contains('Time')
-                    ? Icons.access_time
-                    : Icons.calendar_today,
-                color: isError
-                    ? Theme.of(context).colorScheme.error
-                    : Theme.of(context).scaffoldBackgroundColor,
-              ),
-            ],
-          ),
-        ),
-        if (isError)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Invalid or required field',
-              style: TextStyle(
-                  fontSize: 12, color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildTextField({
-    required String label,
-    String? hint,
-    String? Function(String?)? validator,
-    void Function(String?)? onSaved,
-    int maxLines = 1,
-    int? maxLength,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-        TextFormField(
-          decoration: InputDecoration(hintText: hint),
-          validator: validator,
-          onSaved: onSaved,
-          maxLines: maxLines,
-          maxLength: maxLength,
-        ),
-      ],
-    );
-  }
-
-  Future<void> _predictAttendance() async {
-    if ((_startTime == null && !_isAllDay)) {
-      Fluttertoast.showToast(msg: 'Please select date and time first.');
-      return;
-    }
-
-    final url = Uri.parse('http://192.168.1.100:5000/predict');
-    final headers = {'Content-Type': 'application/json'};
-    final body = jsonEncode({
-      'date': DateFormat('dd-MM-yyyy').format(_eventDate!),
-      'start_time': _startTime?.format(context) ?? '',
-      'is_all_day': _isAllDay,
-      'registration_limit': _registrationLimit ?? 0,
-      'event_type': _eventType,
-      'duration': 1, // Add to form if variable
-    });
-
-    try {
-      final response = await http.post(url, headers: headers, body: body);
-      if (response.statusCode == 200) {
-        final result = jsonDecode(response.body);
-        Fluttertoast.showToast(
-            msg:
-                'Estimated Attendance: ${result['estimated_attendance'].toStringAsFixed(0)}');
-      } else {
-        Fluttertoast.showToast(
-            msg: 'Prediction failed: ${response.statusCode}');
-      }
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Error: $e');
-    }
-  } // helper function (temp)
-
-  // DONT RUN AGAIN ELSE ITLL ADD DUPLICATES
-  // (tho its dummy so maybe it doesnt matter)
+// helper function (temp)
   Future<void> _uploadDummyData() async {
     try {
       // Load CSV from assets

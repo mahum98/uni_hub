@@ -376,4 +376,4 @@ class NotificationsPageState extends State<NotificationsPage> {
       gravity: ToastGravity.BOTTOM,
     );
   }
-}}
+}

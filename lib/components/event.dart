@@ -2,13 +2,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class Event {
   static const List<String> allowedEventTypes = [
     'Workshop',
     'Seminar',
     'Meetup',
+    'Fair'
     'Competition',
+    'Activity',
     'Other',
   ];
 
@@ -19,11 +24,13 @@ class Event {
   final Timestamp? endDate; // New field for multi-day events
   final Timestamp? startTime;
   final Timestamp? endTime;
+  final int? duration;
   final bool isAllDay;
   final String eventName;
   final String eventType;
   final bool isPublic;
   final String location;
+  final bool? isIndoor;// true = indoor, false = outdoor
   final Timestamp postedAt;
   final String postedBy;
   final String? link;
@@ -42,11 +49,13 @@ class Event {
     this.endDate,
     this.startTime,
     this.endTime,
+    this.duration = 0,
     required this.isAllDay,
     required this.eventName,
     required this.eventType,
     required this.isPublic,
     required this.location,
+    required this.isIndoor,
     required this.postedAt,
     required this.postedBy,
     this.link,
@@ -71,6 +80,7 @@ class Event {
       endDate: data['endDate'] as Timestamp?,
       startTime: data['startTime'] as Timestamp?,
       endTime: data['endTime'] as Timestamp?,
+      duration: data['duration'] as int?,
       isAllDay: data['isAllDay'] as bool? ?? false,
       eventName: data['eventName'] ?? '',
       eventType: allowedEventTypes.contains(data['eventType'])
@@ -78,6 +88,7 @@ class Event {
           : 'Other',
       isPublic: data['isPublic'] as bool? ?? false,
       location: data['location'] ?? '',
+      isIndoor: data['isOutdoor'] as bool?,
       postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
       postedBy: data['postedBy'] ?? '',
       link: data['link'] as String?,
@@ -100,11 +111,13 @@ class Event {
       'endDate': endDate,
       'startTime': startTime,
       'endTime': endTime,
+      'duration': duration,
       'isAllDay': isAllDay,
       'eventName': eventName,
       'eventType': eventType,
       'isPublic': isPublic,
       'location': location,
+      'isOutdoor':isIndoor,
       'postedAt': postedAt,
       'postedBy': postedBy,
       'link': link,
@@ -423,4 +436,52 @@ class EventCollection {
       throw Exception('Failed to increment attendance: $e');
     }
   }
+
+  Future<int> predictAttendance() async {
+    final firestore = FirebaseFirestore.instance;
+
+    // Fetch events
+    final eventsSnapshot = await firestore.collection('events').get();
+    final events = eventsSnapshot.docs.map((doc) => doc.data()).toList();
+
+    // Fetch users
+    final usersSnapshot = await firestore.collection('users').get();
+    final users = usersSnapshot.docs.map((doc) => doc.data()).toList();
+
+    // Fetch semester calendar
+    final calendarSnapshot = await firestore.collection('semester_calendar').get();
+    final semesterCalendar = calendarSnapshot.docs.isNotEmpty ? calendarSnapshot.docs.first.data() : {"holidays": [], "examPeriods": []};
+
+    // The event to predict
+    final eventData = {
+      "eventDate": "2025-04-07T00:00:00Z",
+      "startTime": "2025-04-07T14:00:00Z",
+      "duration": 2,
+      "eventType": "Workshop",
+      "indoorOutdoor": true
+    };
+
+    // Combine data to send to backend
+    final payload = {
+      "eventData": eventData,
+      "events": events,
+      "users": users,
+      "semester_calendar": semesterCalendar,
+    };
+
+    // Send to backend
+    final response = await http.post(
+      Uri.parse('http://localhost:5000/predict_attendance'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(payload),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['predictedAttendance'];
+    } else {
+      throw Exception('Failed to predict attendance: ${response.body}');
+    }
+  }
+
 }
