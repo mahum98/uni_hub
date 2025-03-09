@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/clubs/club_management_page.dart';
+import 'package:uni_hub/pages/events/event_management_page.dart';
+import 'package:uni_hub/pages/tasks/manage_tasks_page.dart';
 import '../main.dart';
 import '../pages/chats/chat_screen.dart';
 import '../pages/home/searched_profile.dart';
@@ -173,30 +176,89 @@ class NotificationService {
   Future<void> _handleBackgroundMessage(RemoteMessage message) async {
     final data = message.data;
 
-    if (data['type'] == 'friend_request') {
-      final String senderId = data['senderId'];
-      final userRef =
-          await StudentUsersCollection().usersCollection.doc(senderId);
-      final user = StudentUser.fromFirestore(
-          userRef as Map<String, dynamic>, userRef.id);
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (context) => SearchedProfile(user: user),
-        ),
-      );
-    } else if (data['type'] == 'text_message') {
-      final String chatId = data['chatId'];
-      final String otherUsername =
-          await StudentUsersCollection().getUsername(data['senderId']);
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (context) => ChatScreen(
-            chatId: chatId,
-            otherUsername: otherUsername,
-            otherUserId: data['senderId'],
-          ),
-        ),
-      );
+    switch (data['type']) {
+      case ('friend_request'):
+        {
+          final String senderId = data['senderId'];
+          final userRef =
+              await StudentUsersCollection().usersCollection.doc(senderId);
+          final user = StudentUser.fromFirestore(
+              userRef as Map<String, dynamic>, userRef.id);
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => SearchedProfile(user: user),
+            ),
+          );
+        }
+        break;
+      case ('text_message'):
+        {
+          final String otherUsername =
+              await StudentUsersCollection().getUsername(data['senderId']);
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => ChatScreen(
+                chatId: data['chatId'],
+                otherUsername: otherUsername,
+                otherUserId: data['senderId'],
+              ),
+            ),
+          );
+        }
+        break;
+      case ('task_assignment'):
+        {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => ManageTasksPage(
+                clubId: data['clubId'],
+                eventId: data['eventId'],
+                isAdmin: data['isAdmin'] ?? false,
+              ),
+            ),
+          );
+        }
+        break;
+      case ('task_completion'):
+        {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => ManageTasksPage(
+                clubId: data['clubId'],
+                eventId: data['eventId'],
+                isAdmin: data['isAdmin'] ?? true,
+              ),
+            ),
+          );
+        }
+        break;
+      case ('event'):
+        {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => EventDetailsPage(eventId: data['eventId']),
+            ),
+          );
+        }
+        break;
+      case ('join_request'):
+        {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => ClubManagementPage(clubId: data['clubId']),
+            ),
+          );
+        }
+        break;
+      case (''):
+        {}
+        break;
+      case (' '):
+        {}
+        break;
+      case ('  '):
+        {}
+        break;
     }
   }
 }

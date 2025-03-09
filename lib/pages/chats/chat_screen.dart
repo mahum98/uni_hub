@@ -8,7 +8,6 @@ import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/services/fcm.dart';
-import 'package:flutter_linkify/flutter_linkify.dart';
 import '../events/event_page_loader.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -62,6 +61,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+// room for DRY
   void _sendNotification(String text) async {
     if (!_canSendMessage) return; // Prevent notifications if user can’t send
     try {
@@ -292,8 +292,10 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildMessageBubble(BuildContext context, String text, DateTime? timestamp, bool isMe, String msgId, String? senderName) {
-    final displayName = senderName?.replaceFirst('App Manager-', '') ?? senderName ?? 'Unknown';
+  Widget _buildMessageBubble(BuildContext context, String text,
+      DateTime? timestamp, bool isMe, String msgId, String? senderName) {
+    final displayName =
+        senderName?.replaceFirst('App Manager-', '') ?? senderName ?? 'Unknown';
     final isAppManager = senderName?.startsWith('App Manager-') ?? false;
 
     // Regex to detect unihub://event/[eventID]
@@ -309,10 +311,10 @@ class _ChatScreenState extends State<ChatScreen> {
       messageContent = RichText(
         text: TextSpan(
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: isMe
-                ? Theme.of(context).colorScheme.onPrimary
-                : Theme.of(context).colorScheme.onSurface,
-          ),
+                color: isMe
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.onSurface,
+              ),
           children: [
             TextSpan(text: beforeLink),
             TextSpan(
@@ -326,7 +328,9 @@ class _ChatScreenState extends State<ChatScreen> {
               recognizer: TapGestureRecognizer()
                 ..onTap = () {
                   final uri = Uri.parse(linkText);
-                  final eventId = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : null;
+                  final eventId = uri.pathSegments.isNotEmpty
+                      ? uri.pathSegments.last
+                      : null;
                   if (eventId != null) {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -344,10 +348,10 @@ class _ChatScreenState extends State<ChatScreen> {
       messageContent = Text(
         text,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: isMe
-              ? Theme.of(context).colorScheme.onPrimary
-              : Theme.of(context).colorScheme.onSurface,
-        ),
+              color: isMe
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.onSurface,
+            ),
       );
     }
 
@@ -364,7 +368,9 @@ class _ChatScreenState extends State<ChatScreen> {
             decoration: BoxDecoration(
               color: isMe
                   ? Theme.of(context).colorScheme.primary
-                  : isAppManager ? Colors.orange[100]! : Theme.of(context).colorScheme.secondary,
+                  : isAppManager
+                      ? Colors.orange[100]!
+                      : Theme.of(context).colorScheme.secondary,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(12),
                 topRight: const Radius.circular(12),
@@ -380,14 +386,17 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
             child: Column(
-              crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 if (!isMe)
                   Text(
                     displayName,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: isAppManager ? Colors.orange : Theme.of(context).disabledColor,
+                      color: isAppManager
+                          ? Colors.orange
+                          : Theme.of(context).disabledColor,
                     ),
                   ),
                 messageContent, // Use the RichText or Text widget here
@@ -396,10 +405,16 @@ class _ChatScreenState extends State<ChatScreen> {
                   Text(
                     DateFormat('hh:mm a').format(timestamp),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: isMe
-                          ? Theme.of(context).colorScheme.onPrimary.withOpacity(0.7)
-                          : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                    ),
+                          color: isMe
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary
+                                  .withOpacity(0.7)
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.7),
+                        ),
                   ),
               ],
             ),
@@ -410,18 +425,18 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return isMe
         ? Dismissible(
-      key: Key(msgId),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Colors.red,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
-      onDismissed: (_) {},
-      child: msgBubble,
-    )
+            key: Key(msgId),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+            confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
+            onDismissed: (_) {},
+            child: msgBubble,
+          )
         : msgBubble;
   }
 

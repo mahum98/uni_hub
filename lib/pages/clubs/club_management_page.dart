@@ -8,10 +8,9 @@ import '../../components/user.dart';
 import '../../themes/custom_scaffold.dart';
 import 'package:intl/src/intl/date_format.dart';
 
-
 class ClubManagementPage extends StatefulWidget {
-  final String clubID;
-  const ClubManagementPage({Key? key, required this.clubID}) : super(key: key);
+  final String clubId;
+  const ClubManagementPage({Key? key, required this.clubId}) : super(key: key);
 
   @override
   State<ClubManagementPage> createState() {
@@ -53,7 +52,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
           ],
         ),
         floatingActionButton: FloatingActionButton(
-          onPressed: () => _createAnnouncementDialog(context, widget.clubID)
+          onPressed: () => _createAnnouncementDialog(context, widget.clubId)
               .then((value) => {if (value == true) setState(() {})}),
           child: const Icon(Icons.add),
         ),
@@ -124,14 +123,14 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                             icon: const Icon(Icons.edit, color: Colors.blue),
                             onPressed: () => _createAnnouncementDialog(
                               context,
-                              widget.clubID,
+                              widget.clubId,
                               announcements[index],
                             ),
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete, color: Colors.red),
                             onPressed: () => _deleteAnnouncement(
-                                widget.clubID, announcements[index]['title']),
+                                widget.clubId, announcements[index]['title']),
                           ),
                         ],
                       ),
@@ -149,7 +148,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
   }
 
   Future<List<Map<String, dynamic>>>? _loadAnnouncements() {
-    return ClubsCollection().getAnnouncements(widget.clubID);
+    return ClubsCollection().getAnnouncements(widget.clubId);
   }
 
   Future _createAnnouncementDialog(BuildContext context, String clubID,
@@ -603,7 +602,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: FutureBuilder<List<StudentUser>>(
-              future: JoinRequest().getPendingRequests(widget.clubID),
+              future: JoinRequest().getPendingRequests(widget.clubId),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -623,7 +622,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                       onPressed: () {
                         for (var user in requests) {
                           JoinRequest()
-                              .approveRequest(widget.clubID, user.userID);
+                              .approveRequest(widget.clubId, user.userID);
                         }
                         setState(() {});
                         Fluttertoast.showToast(
@@ -635,7 +634,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                       label: const Text("Deny All"),
                       onPressed: () {
                         for (var user in requests) {
-                          JoinRequest().denyRequest(widget.clubID, user.userID);
+                          JoinRequest().denyRequest(widget.clubId, user.userID);
                         }
                         setState(() {});
                         Fluttertoast.showToast(
@@ -667,7 +666,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                                   onPressed: () {
                                     JoinRequest()
                                         .approveRequest(
-                                            widget.clubID, user.userID)
+                                            widget.clubId, user.userID)
                                         .then((value) {
                                       if (value == true) {
                                         Fluttertoast.showToast(
@@ -685,7 +684,7 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                                       color: Colors.red),
                                   onPressed: () {
                                     JoinRequest()
-                                        .denyRequest(widget.clubID, user.userID)
+                                        .denyRequest(widget.clubId, user.userID)
                                         .then((value) {
                                       if (value == true) {
                                         Fluttertoast.showToast(

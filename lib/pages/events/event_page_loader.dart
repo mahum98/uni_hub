@@ -4,7 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/club.dart'; // Adjust import if needed
 import 'package:uni_hub/pages/events/event_page.dart';
-import 'package:uni_hub/pages/events/event_page.dart';
 
 class EventPageLoader extends StatelessWidget {
   final String eventId;

@@ -26,8 +26,7 @@ class Club {
       required this.clubImageUrl,
       required this.isPublic,
       required this.status,
-        this.rejectionReason
-      });
+      this.rejectionReason});
 
   factory Club.fromFirestore(Map<String, dynamic> data, String clubID) {
     DateTime parsedDate;
@@ -53,18 +52,17 @@ class Club {
     }
 
     return Club(
-      clubID: clubID,
-      clubName: data['clubName'] ?? 'Unknown Club',
-      clubCreatorId: data['clubCreatorId'] ?? 'Unknown Creator',
-      clubDescription: data['clubDescription'] ?? 'No description available',
-      createdAt: parsedDate,
-      memberCount: data['memberCount'] ?? 0,
-      clubImageUrl: data['clubImageUrl'] ??
-          "https://placeholder.com/default-club-image.png",
-      isPublic: data['isPublic'] ?? false,
-      status: data['status'] ?? 'pending',
-      rejectionReason: data['rejectionReason'] as String?
-    );
+        clubID: clubID,
+        clubName: data['clubName'] ?? 'Unknown Club',
+        clubCreatorId: data['clubCreatorId'] ?? 'Unknown Creator',
+        clubDescription: data['clubDescription'] ?? 'No description available',
+        createdAt: parsedDate,
+        memberCount: data['memberCount'] ?? 0,
+        clubImageUrl: data['clubImageUrl'] ??
+            "https://placeholder.com/default-club-image.png",
+        isPublic: data['isPublic'] ?? false,
+        status: data['status'] ?? 'pending',
+        rejectionReason: data['rejectionReason'] as String?);
   }
 
   /// Converts a Club instance to a Firestore-compatible map
@@ -78,9 +76,22 @@ class Club {
       'clubImageUrl': clubImageUrl,
       'isPublic': isPublic,
       'status': status,
-      'rejectionReason':rejectionReason
-
+      'rejectionReason': rejectionReason
     };
+  }
+
+  Future<bool> updateStatus(String newStatus) async {
+    try {
+      if (newStatus == this.status) return false;
+      await ClubsCollection()
+          .clubsCollection
+          .doc(this.clubID)
+          .update({'status', newStatus} as Map<Object, Object?>);
+      return true;
+    } catch (e) {
+      print('error updating club status: $e');
+      return false;
+    }
   }
 }
 
@@ -214,7 +225,7 @@ class ClubsCollection {
       await clubRef.set(newClub.toFirestore());
       await addUserToClub(
         userID: clubCreatorId,
-          clubID: clubId,
+        clubID: clubId,
         userName: await StudentUsersCollection().getUsername(clubCreatorId),
         role: 'admin',
       );
@@ -268,7 +279,11 @@ class ClubsCollection {
   }
 
   /// Change the role of a user in a club
-  Future<void> changeUserRole({required String userID, required String clubID, required String newRole,}) async {
+  Future<void> changeUserRole({
+    required String userID,
+    required String clubID,
+    required String newRole,
+  }) async {
     if (!['admin', 'member'].contains(newRole)) {
       throw ArgumentError("Invalid role: $newRole");
     }
@@ -287,7 +302,12 @@ class ClubsCollection {
   }
 
   /// Add a user to the club with a specific role
-  Future<void> addUserToClub({required String userID, required String clubID, required String userName, required String role,}) async {
+  Future<void> addUserToClub({
+    required String userID,
+    required String clubID,
+    required String userName,
+    required String role,
+  }) async {
     try {
       DocumentReference clubRef = clubsCollection.doc(clubID);
       DocumentReference memberRef =
@@ -320,7 +340,10 @@ class ClubsCollection {
   }
 
   /// Remove a user from a club
-  Future<bool> removeUserFromClub({required String userID, required String clubID,}) async {
+  Future<bool> removeUserFromClub({
+    required String userID,
+    required String clubID,
+  }) async {
     try {
       DocumentReference clubRef = clubsCollection.doc(clubID);
       DocumentReference memberRef =

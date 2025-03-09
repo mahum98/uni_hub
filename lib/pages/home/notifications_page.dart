@@ -10,7 +10,7 @@ import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
 import 'package:intl/intl.dart';
 
-import '../../authentication/login_page.dart';
+
 class NotificationsPage extends StatefulWidget {
   @override
   State<NotificationsPage> createState() {
@@ -94,7 +94,8 @@ class NotificationsPageState extends State<NotificationsPage> {
                 },
                 child: const Text('Sign In'),
                 style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                 ),
               ),
             ],
@@ -132,17 +133,17 @@ class NotificationsPageState extends State<NotificationsPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.error_outline, size: 56, color: theme.colorScheme.error),
+                  Icon(Icons.error_outline,
+                      size: 56, color: theme.colorScheme.error),
                   const SizedBox(height: 16),
                   Text(
                     'Error loading notifications',
-                    style: TextStyle(color: theme.colorScheme.error, fontSize: 16),
+                    style:
+                        TextStyle(color: theme.colorScheme.error, fontSize: 16),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton(
-                    onPressed: () {
-                      // Refresh action
-                    },
+                    onPressed: () => setState(() {}), // refresh
                     child: const Text('Retry'),
                   ),
                 ],
@@ -157,11 +158,15 @@ class NotificationsPageState extends State<NotificationsPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.notifications_none, size: 80, color: Colors.grey[400]),
+                  Icon(Icons.notifications_none,
+                      size: 80, color: Colors.grey[400]),
                   const SizedBox(height: 24),
                   Text(
                     'No notifications yet',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.grey[800]),
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey[800]),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -181,7 +186,8 @@ class NotificationsPageState extends State<NotificationsPage> {
             final now = DateTime.now();
             final today = DateTime(now.year, now.month, now.day);
             final yesterday = DateTime(now.year, now.month, now.day - 1);
-            final notificationDate = DateTime(timestamp.year, timestamp.month, timestamp.day);
+            final notificationDate =
+                DateTime(timestamp.year, timestamp.month, timestamp.day);
 
             String dateKey;
             if (notificationDate == today) {
@@ -189,7 +195,8 @@ class NotificationsPageState extends State<NotificationsPage> {
             } else if (notificationDate == yesterday) {
               dateKey = 'Yesterday';
             } else {
-              dateKey = DateFormat('EEEE, MMMM d').format(timestamp); // e.g. "Monday, January 3"
+              dateKey = DateFormat('EEEE, MMMM d')
+                  .format(timestamp); // e.g. "Monday, January 3"
             }
 
             if (!groupedNotifications.containsKey(dateKey)) {
@@ -288,7 +295,7 @@ class NotificationsPageState extends State<NotificationsPage> {
                         Fluttertoast.showToast(msg: 'Failed to load chat.');
                       }
                       break;
-                  // specific task navigation later ...
+                    // specific task navigation later (we need to fetch notifications as map for that)
                     case 'task_assignment':
                       {
                         Navigator.push(
@@ -333,6 +340,7 @@ class NotificationsPageState extends State<NotificationsPage> {
       ),
     );
   }
+
 // Show a customized toast message
   void _showToast(String message, bool isSuccess) {
     Fluttertoast.showToast(
@@ -350,17 +358,11 @@ class NotificationsPageState extends State<NotificationsPage> {
     if (difference.inDays > 7) {
       return DateFormat('MMM d, yyyy').format(dateTime);
     } else if (difference.inDays > 0) {
-      return '${difference.inDays} ${difference.inDays == 1
-          ? 'day'
-          : 'days'} ago';
+      return '${difference.inDays} ${difference.inDays == 1 ? 'day' : 'days'} ago';
     } else if (difference.inHours > 0) {
-      return '${difference.inHours} ${difference.inHours == 1
-          ? 'hour'
-          : 'hours'} ago';
+      return '${difference.inHours} ${difference.inHours == 1 ? 'hour' : 'hours'} ago';
     } else if (difference.inMinutes > 0) {
-      return '${difference.inMinutes} ${difference.inMinutes == 1
-          ? 'minute'
-          : 'minutes'} ago';
+      return '${difference.inMinutes} ${difference.inMinutes == 1 ? 'minute' : 'minutes'} ago';
     } else {
       return 'Just now';
     }

@@ -34,23 +34,34 @@ class _SearchedProfileState extends State<SearchedProfile> {
 
   final TextEditingController _descriptionController = TextEditingController();
 
-  Future<void> sendFriendRequestNotification({
-    required String senderId,
-    required String receiverId,
-    required String senderName,
-  }) async {
+  Future<void> sendFriendRequestNotification({required status}) async {
     try {
       final receiverToken =
-          await StudentUsersCollection().getFcmToken(receiverId);
+          await StudentUsersCollection().getFcmToken(widget.user.userID);
 
+      final senderName =
+          await StudentUsersCollection().getUsername(currentUserId!);
+      await FirebaseFirestore.instance.collection('notifications').doc().set({
+        'notificationID': FieldPath.documentId,
+        'senderId': currentUserId,
+        'receiverId': widget.user.userID,
+        'type': 'friend_request',
+        'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+        'message': status == 'pending'
+            ? '$senderName has sent you friend request'
+            : '$senderName has accepted your friend request',
+        'isRead': false,
+      });
       await FCMService().sendNotificationViaFCM(
         receiverToken,
         'Friend Request',
-        '$senderName has sent you a friend request!',
+        status == 'pending'
+            ? '$senderName has sent you a friend request!'
+            : '$senderName has accepted your friend request!',
         {
           'type': 'friend_request',
-          'senderId': senderId,
-          'receiverId': receiverId,
+          'senderId': currentUserId,
+          'receiverId': widget.user.userID,
         },
       );
     } catch (e) {
@@ -142,32 +153,27 @@ class _SearchedProfileState extends State<SearchedProfile> {
         return;
       }
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        final friendshipDocRef = await friendships.doc();
-        transaction.set(friendshipDocRef, {
-          'userId1': currentUserId,
-          'userId2': widget.user.userID,
-          'status': 'pending',
-          'timestamp': Timestamp.now(),
-        });
+        final query = await FirebaseFirestore.instance
+            .collection('friendships')
+            .where('userId1', isEqualTo: currentUserId)
+            .where('userId2', isEqualTo: widget.user.userID)
+            .get();
 
-        final currentUsername =
-            await StudentUsersCollection().getUsername(currentUserId!);
-        final notificationDocRef =
-            await FirebaseFirestore.instance.collection('notifications').doc();
-        transaction.set(notificationDocRef, {
-          'notificationID': notificationDocRef.id,
-          'senderId': currentUserId,
-          'receiverId': widget.user.userID,
-          'type': 'friend_request',
-          'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
-          'message': '$currentUsername has sent you friend request',
-          'isRead': false,
-        });
-        await sendFriendRequestNotification(
-          senderId: currentUserId ?? '',
-          receiverId: widget.user.userID,
-          senderName: await currentUsername,
-        );
+        if (query.docs.isEmpty) {
+          final friendshipDocRef =
+              FirebaseFirestore.instance.collection('friendships').doc();
+          transaction.set(friendshipDocRef, {
+            'userId1': currentUserId,
+            'userId2': widget.user.userID,
+            'status': 'pending',
+            'timestamp': Timestamp.now(),
+          });
+          await sendFriendRequestNotification(status: 'pending');
+        } else
+          Fluttertoast.showToast(
+            msg: 'Friend request already sent',
+            toastLength: Toast.LENGTH_LONG,
+          );
       });
 
       setState(() {
@@ -299,6 +305,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
           msg: 'Friend request $status',
           toastLength: Toast.LENGTH_SHORT,
         );
+        if (status == 'accepted') {
+          sendFriendRequestNotification(status: 'accepted');
+        }
         int fc1 =
             await FriendshipsCollection().getFriendCount(widget.user.userID);
         int fc2 = await FriendshipsCollection().getFriendCount(currentUserId!);
@@ -315,9 +324,9 @@ class _SearchedProfileState extends State<SearchedProfile> {
         });
       }
     } catch (e) {
-      print("Error accepting friend request: $e");
+      print("Error $status friend request: $e");
       Fluttertoast.showToast(
-        msg: 'Failed to accept friend request. Please try again.',
+        msg: 'Failed to $status friend request. Please try again.',
         toastLength: Toast.LENGTH_SHORT,
         backgroundColor: Theme.of(context).colorScheme.errorContainer,
       );

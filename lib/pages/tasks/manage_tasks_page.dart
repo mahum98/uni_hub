@@ -36,7 +36,7 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
       'deadline': Timestamp.fromDate(deadline), // Store as Firestore Timestamp
     };
     await TasksCollection.tasksRef.add(task);
-
+// needs to DRY
     for (var userId in assignedTo) {
       FirebaseFirestore.instance.collection('notifications').add({
         'notificationID': FieldPath.documentId,
@@ -45,6 +45,13 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
         'message': 'You have been assigned a new task: $description',
         'timestamp': DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
         'isRead': false,
+        'type': 'task_assignment',
+      });
+      final receiverToken = await StudentUsersCollection().getFcmToken(userId);
+      await FCMService().sendNotificationViaFCM(receiverToken, 'New Task',
+          'you have been assigned a new task: $description', {
+        'senderId': currentUser.uid,
+        'eventId': widget.eventId,
         'type': 'task_assignment',
       });
     }
@@ -85,9 +92,9 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
           'isRead': false,
         });
 
-        // Fetch admin's FCM token (assuming a method exists to get it)
+        // Fetch admin's FCM token
         final adminToken = await StudentUsersCollection().getFcmToken(adminId);
-        if (adminToken != null && adminToken.isNotEmpty) {
+        if (adminToken.isNotEmpty) {
           await FCMService().sendNotificationViaFCM(
             adminToken,
             'Task Completed by $currentUserName',
@@ -95,6 +102,7 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
             {
               'type': 'task_completion',
               'taskId': taskId,
+              'eventId': eventId,
               'senderId': currentUser.uid,
             },
           );
