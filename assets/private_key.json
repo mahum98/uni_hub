@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "unihub-7590d",
+  "private_key_id": "3c220694402417d7ed711919e3ff895e32d0b80f",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQDKNjEHWycjOk1o\nOxrQuP510XCZEckJQ3rIYa3TGThoTRNCkiPY2uzXb/ucuCdYSItfqOJUpukcMkj1\nAZkdnAirv5hTHqLv6+RfoIIlQ/O8SIU2+43NAbG4FBqj/nP18TuS7DwDhUgwWhB2\nJ+K+D0u75Y1aV9iIdPCGTE7/RRIMeZmQTzNeFjBWbhDsvyaGYjf7yvgsL1aktkrg\nqmF8n5BQesX53rVfLUXANcKs8yRisimcQAuTeFwxuGZSN3m/BcTLNEjcujidB23q\ndE/i5dJAmIOvTYxBnFKm5TbcPyYueueJjVDU2XuSbrig2iQnOyWhryvtytWjoCCh\nBKdc6QMBAgMBAAECgf8l3vRbvlScImUw6jDhemQdyLXf1Rbjp0Gtma2mZYjM7/J1\ne00/ZfEJgC2Ncmfb/uorZkPNOt1ZrIlBaaU1iG2PTPjISGqXqIRC7JqzRAC3+JUK\ncR5jkLeqFAnRQOyS2TUhFSFAP4v/kj6XAm1SzyaN8DYC/4TMOap6XHxHDraMozu+\nE5Nts+VReYlIpGU7/aC/VPnotyNYwwXgDCqR1RN/2k4VraCaoyUxdt9PE44zqB6R\n4WYB8JQyrRu/SAupSd/UJ7iaWmdOxkDP2YT6YkPAD/s2DML7mXGKF9qmGWarZALH\ngqgizYhqec9Rdjjbs0ccGwLzCL3nlSLT8O24WAECgYEA/pstWmA/H0j0v/hLZ8Bk\nAMWVxRPB1vYtKXExu2akzpcDRUKrelCvQGPJjcF2K34A1bvapC2MJqd7AARpNJSb\nm1du2/DP0CtbD2HS7OHvRpfpX8K41OfKJ2ck0mZB8NbrFGyFjb8pPoJcx6cr39nS\nURQSgPW10Xi/MkfXJjOLzwECgYEAy1GVyBzDsJ9fT/3i39g+8NHkFNE90XGVYZx6\n43KM+ppvfra0n0pQzmkk5qpFVy8P+PCKSBWnAJ7HFt85yioXNfdDgvyfPv9NWlwy\nqPXiBPT8KO3f58YEyUWlWJ1zHkyeVnCNzBCF1NxMTcNLhcuXkzMsTz0VdJ9H/43I\n0ERRNAECgYAeTmhanqRE3BFOHIcVRYBh2yMVv2FObiU4DqJF1VT+xlj8UJBK0fna\nZ0ZhmkqvqKL+zgqbilRpcXwhp2TCfoH7PrASfBqwg8imDxXlXot10rVT0cDgjuqw\nQAXRCZ0Fxv9aggRvt/Z321qh5VNCpRH01rfRI+5NjdrsaELC6FXXAQKBgB3rR4tH\nEFTxXuk6hyRBgiGWAWY+1EX53O2cRUkrFivahgWzhSjbmsCFIHUBIWsO9d7AJtks\ntoKU2t82wh5Jy1iZpkmkOxreHtfpMVtDs5rfIiwztPs6XIHxyb8cjFAtHi/CKFub\nItaMBH58+qQZrZhvs1mFt56Nwd6NUruzEfABAoGBAMtcD+44z6k9FjiQwdWBXpcJ\nZ58Scuy9GfdYjCqlGKqrP7DLkpvIAUq5Hbzc86xEiJsMVW7J7dgG/ya2Fg+ieV3Y\nRvILmTzZ13Lm1eHpdByYq1Q7nxWd2N8hlE5hY3BCU9Afrcb47IXUzA0FJZqRIQE+\nzEunqvIEStzFBamgIoqp\n-----END PRIVATE KEY-----\n",
+  "client_email": "unihub-7590d@appspot.gserviceaccount.com",
+  "client_id": "115342938245383704433",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/unihub-7590d%40appspot.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

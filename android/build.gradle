@@ -3,12 +3,13 @@ buildscript{
     repositories {
         google()
         jcenter()
+        mavenCentral()
     }
     dependencies{
         classpath 'com.google.gms:google-services:4.4.2'
-        classpath 'com.android.tools.build:gradle:8.2.0' // or latest compatible version
+        classpath 'com.android.tools.build:gradle:8.2.0'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.22"
-
+        classpath "com.google.firebase:firebase-crashlytics-gradle:3.0.3"
     }
 }
 allprojects {
@@ -29,4 +30,5 @@ subprojects {
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
+
 
