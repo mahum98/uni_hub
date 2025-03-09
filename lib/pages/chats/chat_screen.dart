@@ -31,18 +31,26 @@ class _ChatScreenState extends State<ChatScreen> {
   final ValueNotifier<bool> _isLoading = ValueNotifier(false);
   final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
   final ChatCollection chatCollection = ChatCollection();
+  final ValueNotifier<String?> _lastDate =
+      ValueNotifier<String?>(null); // Persist last date
 
-  bool _canSendMessage = true; // Flag to determine if user can send messages
+  bool _canSendMessage = true;
 
   @override
   void initState() {
     super.initState();
-    _checkCanSendMessage(); // Check if user can send messages in this chat
+    _checkCanSendMessage();
     _markAsRead();
+    _scrollController.addListener(() {
+      if (_scrollController.position.atEdge) {
+        if (_scrollController.position.pixels == 0) {
+          _scrollToLatestMessage();
+        }
+      }
+    });
   }
 
   Future<void> _checkCanSendMessage() async {
-    // Fetch the chat to check participants
     final chatDoc =
         await chatCollection.chatCollection.doc(widget.chatId).get();
     if (!chatDoc.exists) return;
@@ -50,46 +58,66 @@ class _ChatScreenState extends State<ChatScreen> {
     final participants = List<String>.from(chatDoc['participants'])..sort();
     final otherUserId = participants.firstWhere((id) => id != currentUserId);
 
-    // Query appManagers to check if the other participant is an App Manager
     final appManagersSnapshot =
         await FirebaseFirestore.instance.collection('appManagers').get();
     final appManagerIds = appManagersSnapshot.docs.map((doc) => doc.id).toSet();
 
     setState(() {
-      _canSendMessage = !appManagerIds.contains(
-          otherUserId); // Disable sending if otherUserId is an App Manager
+      _canSendMessage = !appManagerIds.contains(otherUserId);
     });
   }
 
-// room for DRY
   void _sendNotification(String text) async {
-    if (!_canSendMessage) return; // Prevent notifications if user can’t send
+    if (!_canSendMessage) return;
     try {
-      final receiverId =
-          await chatCollection.getReceiverId(widget.chatId, currentUserId);
-      final currentUserName =
-          await StudentUsersCollection().getUsername(currentUserId);
+      // Get list of receiver IDs
+      final receiverIds =
+          await chatCollection.getReceiverIds(widget.chatId, currentUserId);
+      if (receiverIds.isEmpty) {
+        print('No receivers found for notification');
+        return;
+      }
+      // Check if this is a group chat (chatId corresponds to a club)
+      String notificationTitle;
+      final clubDoc = await FirebaseFirestore.instance
+          .collection('clubs')
+          .doc(widget.chatId)
+          .get();
+      if (clubDoc.exists) {
+        final clubName = clubDoc.data()?['clubName'] ?? 'Unknown Club';
+        notificationTitle =
+            'You have received a text message in $clubName group';
+      } else {
+        final currentUserName =
+            await StudentUsersCollection().getUsername(currentUserId);
+        notificationTitle = 'Message from $currentUserName';
+      }
 
-      final notificationDocRef =
-          FirebaseFirestore.instance.collection('notifications').doc();
-      NotificationModel.addNotification(
-        NotificationModel(
-          notificationID: notificationDocRef.id,
-          senderId: currentUserId,
-          receiverId: receiverId,
-          type: 'text_message',
-          timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
-          message: 'Message from $currentUserName',
-          isRead: false,
-        ),
-      );
+      // Send notifications to each receiver
+      for (final receiverId in receiverIds) {
+        final notificationDocRef =
+            FirebaseFirestore.instance.collection('notifications').doc();
+        await NotificationModel.addNotification(
+          NotificationModel(
+            notificationID: notificationDocRef.id,
+            senderId: currentUserId,
+            receiverId: receiverId,
+            type: 'text_message',
+            timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+            message: notificationTitle,
+            isRead: false,
+          ),
+        );
+      }
 
-      final receiverToken = await chatCollection.getReceiverFcmToken(
+      // Send FCM notifications
+      final receiverTokens = await chatCollection.getReceiverFcmTokens(
           widget.chatId, currentUserId);
-      if (receiverToken.isNotEmpty) {
+      for (final receiverId in receiverTokens.keys) {
+        final receiverToken = receiverTokens[receiverId]!;
         await FCMService().sendNotificationViaFCM(
           receiverToken,
-          'Message from $currentUserName',
+          notificationTitle,
           text,
           {
             'type': 'text_message',
@@ -121,13 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
         text: text,
       );
       _sendNotification(text);
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.minScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
+      _scrollToLatestMessage();
     } catch (e) {
       _showErrorMessage('Failed to send message');
     } finally {
@@ -147,6 +169,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _messageController.dispose();
     _scrollController.dispose();
     _isLoading.dispose();
+    _lastDate.dispose();
     _markAsRead();
     super.dispose();
   }
@@ -154,6 +177,16 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _markAsRead() async {
     await NotificationModel.deleteMessageNotifications(
         currentUserId, widget.otherUserId ?? '');
+  }
+
+  void _scrollToLatestMessage() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0.0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   @override
@@ -174,62 +207,71 @@ class _ChatScreenState extends State<ChatScreen> {
                   }
 
                   final messages = snapshot.data ?? [];
-                  String? lastDate;
+                  return ValueListenableBuilder<String?>(
+                    valueListenable: _lastDate,
+                    builder: (context, lastDate, child) {
+                      return ListView.builder(
+                        reverse: true,
+                        controller: _scrollController,
+                        itemCount: messages.length,
+                        itemBuilder: (context, index) {
+                          final message = messages[index];
+                          final isMe = message.senderId == currentUserId;
+                          final messageDate = DateFormat('MMM dd, yyyy')
+                              .format(message.timestamp);
+                          final showDateHeader =
+                              lastDate == null || lastDate != messageDate;
 
-                  return ListView.builder(
-                    reverse: true,
-                    controller: _scrollController,
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      final message = messages[index];
-                      final isMe = message.senderId == currentUserId;
-                      final messageDate =
-                          DateFormat('MMM dd, yyyy').format(message.timestamp);
-                      bool showDateHeader = lastDate != messageDate;
-                      lastDate = messageDate;
+                          // Update lastDate only if it's a new date
+                          if (showDateHeader) _lastDate.value = messageDate;
 
-                      return Column(
-                        children: [
-                          if (showDateHeader)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Center(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        Theme.of(context).colorScheme.surface,
-                                    borderRadius: const BorderRadius.all(
-                                        Radius.circular(10)),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.1),
-                                        blurRadius: 4,
-                                        offset: const Offset(2, 2),
+                          return Column(
+                            children: [
+                              if (showDateHeader)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                  child: Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .surface,
+                                        borderRadius: const BorderRadius.all(
+                                            Radius.circular(10)),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color:
+                                                Colors.black.withOpacity(0.1),
+                                            blurRadius: 4,
+                                            offset: const Offset(2, 2),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                  child: Text(
-                                    messageDate,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.grey,
+                                      child: Text(
+                                        messageDate,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
+                              _buildMessageBubble(
+                                context,
+                                message.text,
+                                message.timestamp,
+                                isMe,
+                                message.msgId,
+                                message.senderName,
                               ),
-                            ),
-                          _buildMessageBubble(
-                            context,
-                            message.text,
-                            message.timestamp,
-                            isMe,
-                            message.msgId,
-                            message.senderName,
-                          ),
-                        ],
+                            ],
+                          );
+                        },
                       );
                     },
                   );
@@ -298,7 +340,6 @@ class _ChatScreenState extends State<ChatScreen> {
         senderName?.replaceFirst('App Manager-', '') ?? senderName ?? 'Unknown';
     final isAppManager = senderName?.startsWith('App Manager-') ?? false;
 
-    // Regex to detect unihub://event/[eventID]
     final linkPattern = RegExp(r'unihub://event/[^\s]+');
     final linkMatch = linkPattern.firstMatch(text);
 
@@ -399,7 +440,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           : Theme.of(context).disabledColor,
                     ),
                   ),
-                messageContent, // Use the RichText or Text widget here
+                messageContent,
                 const SizedBox(height: 4),
                 if (timestamp != null)
                   Text(
@@ -449,12 +490,12 @@ class _ChatScreenState extends State<ChatScreen> {
           content: const Text("Are you sure you want to delete this message?"),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false), // Cancel
+              onPressed: () => Navigator.of(context).pop(false),
               child: const Text("Cancel"),
             ),
             TextButton(
               onPressed: () async {
-                Navigator.of(context).pop(true); // Close the dialog
+                Navigator.of(context).pop(true);
                 await chatCollection.deleteMessage(
                     chatId: widget.chatId, messageId: msgId);
                 print('msg deleted');

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -25,14 +28,14 @@ class _FeedPageState extends State<FeedPage> {
   late String userId;
   List<Event> events = [];
   bool isLoading = true;
-  String sortOrder = "Latest First"; // Default sorting order
-
+  String sortOrder = "Latest First";
+  DocumentSnapshot? _lastDocument; // For pagination
   @override
   void initState() {
     super.initState();
     _getUserId();
     _fetchEvents();
-    _listenForUnreadNotifications();
+    _checkNotificationsPeriodically();
   }
 
   // Fetch the current user's ID from Firebase Auth
@@ -46,33 +49,34 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Future<void> _fetchEvents() async {
+    if (isLoading) return;
+    setState(() => isLoading = true);
     try {
       await EventCollection().updateEventStatus();
-      print("Fetching not happened events from Firestore...");
-
-      // Fetch only events where 'happened' is false using getNotHappened
-      List<Event> fetchedEvents = await EventCollection().getUpcomingEvents();
-
-      print("Fetched ${fetchedEvents.length} not happened events.");
-
-      // Sort events based on the selected order
+      List<Event> fetchedEvents = await EventCollection().getUpcomingEvents(
+        limit: 10,
+        startAfter: _lastDocument,
+      );
+      if (fetchedEvents.isNotEmpty) {
+        _lastDocument = await FirebaseFirestore.instance
+            .collection('events')
+            .doc(fetchedEvents.last.eventID)
+            .get()
+            .then((doc) => doc);
+      }
       if (sortOrder == "Latest First") {
         fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
       } else {
         fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
       }
-
       setState(() {
-        events = fetchedEvents;
+        events.addAll(fetchedEvents);
         isLoading = false;
       });
     } catch (e) {
-      print(
-          "Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
-      setState(() {
-        isLoading = false;
-        events = [];
-      });
+      print("Error fetching events: $e");
+      setState(() => isLoading = false);
+      _showErrorToast("Failed to load events: $e");
     }
   }
 
@@ -245,30 +249,28 @@ class _FeedPageState extends State<FeedPage> {
             ClipRRect(
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(15)),
-              child: event.eventImgUrl.isNotEmpty
-                  ? Image.network(
-                      event.eventImgUrl,
+              child: event.eventImgUrl.isNotEmpty &&
+                      Uri.parse(event.eventImgUrl).isAbsolute
+                  ? CachedNetworkImage(
+                      imageUrl: event.eventImgUrl,
                       height: 200,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          height: 200,
-                          color: Colors.grey.shade200,
-                          child: Icon(
-                            Icons.image_not_supported,
-                            color: Colors.grey.shade500,
-                            size: 50,
-                          ),
-                        );
-                      },
+                      placeholder: (context, url) =>
+                          Center(child: CircularProgressIndicator()),
+                      errorWidget: (context, url, error) => Container(
+                        height: 200,
+                        color: Colors.grey.shade200,
+                        child: const Icon(Icons.image_not_supported,
+                            color: Colors.grey, size: 50),
+                      ),
                     )
                   : Container(
                       height: 200,
                       color: Colors.grey.shade200,
-                      child: Icon(
+                      child: const Icon(
                         Icons.event,
-                        color: Colors.grey.shade500,
+                        color: Colors.grey,
                         size: 50,
                       ),
                     ),
@@ -365,45 +367,47 @@ class _FeedPageState extends State<FeedPage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  FutureBuilder<bool>(
-                    future: EngagementsCollection().isLikedByUser(
+                  FutureBuilder<int>(
+                    future: EngagementsCollection().countEngagementsByType(
                       eventID: event.eventID,
-                      userID: userId,
+                      engagementType: 'like',
                     ),
                     builder: (context, snapshot) {
-                      bool isLiked = snapshot.data ?? false;
+                      int likesCount = snapshot.data ?? 0;
                       return Row(
                         children: [
-                          IconButton(
-                            icon: Icon(
-                              isLiked ? Icons.favorite : Icons.favorite_border,
-                              color: isLiked ? Colors.pink : Colors.grey,
-                              size: 24,
+                          FutureBuilder<bool>(
+                            future: EngagementsCollection().isLikedByUser(
+                              eventID: event.eventID,
+                              userID: userId,
                             ),
-                            onPressed: () async {
-                              await EngagementsCollection().toggleLike(
-                                eventID: event.eventID,
-                                userID: userId,
+                            builder: (context, likeSnapshot) {
+                              bool isLiked = likeSnapshot.data ?? false;
+                              return IconButton(
+                                icon: Icon(
+                                  isLiked
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                  color: isLiked ? Colors.pink : Colors.grey,
+                                  size: 24,
+                                ),
+                                onPressed: () async {
+                                  await EngagementsCollection().toggleLike(
+                                    eventID: event.eventID,
+                                    userID: userId,
+                                  );
+                                  setState(() {}); // Refresh the card
+                                },
                               );
-                              setState(() {});
                             },
                           ),
-                          FutureBuilder<int>(
-                            future:
-                                EngagementsCollection().countEngagementsByType(
-                              eventID: event.eventID,
-                              engagementType: 'like',
+                          const SizedBox(width: 8),
+                          Text(
+                            "$likesCount Likes",
+                            style: TextStyle(
+                              color: Colors.grey.shade700,
+                              fontSize: 14,
                             ),
-                            builder: (context, snapshot) {
-                              int likesCount = snapshot.data ?? 0;
-                              return Text(
-                                "$likesCount Likes",
-                                style: TextStyle(
-                                  color: Colors.grey.shade700,
-                                  fontSize: 14,
-                                ),
-                              );
-                            },
                           ),
                         ],
                       );
@@ -454,6 +458,17 @@ class _FeedPageState extends State<FeedPage> {
         );
       },
     );
+  }
+
+  void _checkNotificationsPeriodically() {
+    Timer.periodic(Duration(seconds: 30), (timer) async {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('receiverId', isEqualTo: userId)
+          .where('isRead', isEqualTo: false)
+          .get();
+      setState(() => hasUnreadNotifications = snapshot.docs.isNotEmpty);
+    });
   }
 
   void _listenForUnreadNotifications() {
