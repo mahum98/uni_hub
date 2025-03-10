@@ -35,25 +35,21 @@ class PredictionService {
       };
       print("Request Payload: $data");
 
-      final response = await http
-          .post(
-            Uri.parse('$apiUrl/predict'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(data),
-          )
-          .timeout(const Duration(seconds: 10)); // Add timeout
+      final response = await http.post(
+        Uri.parse('$_apiUrl/predict'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      ).timeout(const Duration(seconds: 10)); // Add timeout
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
-        if (result is Map<String, dynamic> &&
-            result.containsKey('predicted_attendance')) {
+        if (result is Map<String, dynamic> && result.containsKey('predicted_attendance')) {
           return result;
         } else {
           throw Exception('Invalid response format: ${response.body}');
         }
       } else {
-        throw Exception(
-            'Failed to get prediction: ${response.statusCode} - ${response.body}');
+        throw Exception('Failed to get prediction: ${response.statusCode} - ${response.body}');
       }
     } catch (e) {
       throw Exception('Failed to make prediction: $e');
@@ -74,8 +70,7 @@ class PredictionService {
       }
 
       final data = {
-        'eventDate':
-            eventDate ?? DateTime.now().toIso8601String().split('T')[0],
+        'eventDate': eventDate ?? DateTime.now().toIso8601String().split('T')[0],
         'eventTime': eventTime ?? "00:00:00",
         'duration': duration,
         'indoor': indoor,
@@ -83,13 +78,11 @@ class PredictionService {
         'registrationLimit': registrationLimit,
       };
 
-      final response = await http
-          .post(
-            Uri.parse('$apiUrl/suggest'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(data),
-          )
-          .timeout(const Duration(seconds: 10));
+      final response = await http.post(
+        Uri.parse('$_apiUrl/suggest'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
@@ -99,11 +92,10 @@ class PredictionService {
           return []; // Return empty list for invalid response
         }
       } else {
-        throw Exception(
-            'Failed to suggest timeslot: ${response.statusCode} - ${response.body}');
+        throw Exception('Failed to suggest timeslot: ${response.statusCode} - ${response.body}');
       }
     } catch (e) {
       throw Exception('Failed to suggest timeslot: $e');
     }
   }
-}
+  }
