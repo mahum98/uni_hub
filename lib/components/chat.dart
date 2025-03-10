@@ -151,33 +151,56 @@ class ChatCollection {
     }
   }
 
-  Future<String> getReceiverFcmToken(String chatId, String userId) async {
-    try {
-      final chat = await chatCollection.doc(chatId).get();
-      if (!chat.exists) {
-        throw Exception('Chat document does not exist.');
-      }
-      final data = chat.data() as Map<String, dynamic>?;
+// Updated to support multiple receivers
+  Future<Map<String, String>> getReceiverFcmTokens(
+      String chatId, String userId) async {
+    final receiverIds = await getReceiverIds(chatId, userId);
+    final fcmTokens = <String, String>{};
 
-      if (data == null || !data.containsKey('participants')) {
-        throw Exception('Invalid chat data or missing participants.');
+    for (final receiverId in receiverIds) {
+      try {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(receiverId)
+            .get();
+        if (userDoc.exists && userDoc.data() != null) {
+          final fcmToken = userDoc.data()!['fcmToken'] as String? ?? '';
+          if (fcmToken.isNotEmpty) {
+            fcmTokens[receiverId] = fcmToken;
+          }
+        }
+      } catch (e) {
+        print('Error fetching FCM token for $receiverId: $e');
       }
-      final participants = data['participants'] as List<dynamic>;
-      final receiver =
-          participants.firstWhere((p) => p != userId, orElse: () => null);
-      if (receiver == null) {
-        throw Exception('Receiver not found.');
-      }
-      final token = await StudentUsersCollection().getFcmToken(receiver);
-      return token;
-    } catch (e) {
-      print('Error fetching FCM token: $e');
-      return '';
     }
+    return fcmTokens;
   }
 
-  Future<String> getReceiverId(String chatId, String userId) async {
+  Future<List<String>> getReceiverIds(String chatId, String userId) async {
     try {
+      // Check if chatId corresponds to a club
+      final clubDoc = await FirebaseFirestore.instance
+          .collection('clubs')
+          .doc(chatId)
+          .get();
+      if (clubDoc.exists) {
+        // Group chat: fetch all member IDs from the club's members subcollection
+        final membersSnapshot = await FirebaseFirestore.instance
+            .collection('clubs')
+            .doc(chatId)
+            .collection('members')
+            .get();
+        final memberIds = membersSnapshot.docs
+            .map((doc) => doc.data()['userID'] as String)
+            .where((id) => id != userId) // Exclude the sender
+            .toList();
+        if (memberIds.isEmpty) {
+          throw Exception('No other members found in the club.');
+        }
+        return memberIds;
+      }
+
+      // One-on-one chat: proceed as before
       final chat = await chatCollection.doc(chatId).get();
       if (!chat.exists) {
         throw Exception('Chat document does not exist.');
@@ -193,10 +216,10 @@ class ChatCollection {
       if (receiver == null) {
         throw Exception('Receiver not found.');
       }
-      return receiver;
+      return [receiver]; // Return as a list for consistency
     } catch (e) {
-      print('Error fetching Receiver id: $e');
-      return '';
+      print('Error fetching receiver IDs: $e');
+      return [];
     }
   }
 

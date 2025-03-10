@@ -35,16 +35,43 @@ class _EventPageState extends State<EventPage> {
   bool isEventHappening = false;
   bool attended = false;
 
+  late ValueNotifier<int> _likeCount;
+  late ValueNotifier<bool> _isLiked;
+
   @override
   void initState() {
     super.initState();
+    _likeCount = ValueNotifier<int>(0);
+    _isLiked = ValueNotifier<bool>(false);
     _initializePage();
     _checkEventTiming();
+    _fetchEngagementData(); // Fetch like data asynchronously
+  }
+
+  @override
+  void dispose() {
+    _likeCount.dispose();
+    _isLiked.dispose();
+    super.dispose();
   }
 
   Future<void> _initializePage() async {
     await _fetchRegisteredUsersCount();
     await _checkUserRegistrationStatus();
+  }
+
+  Future<void> _fetchEngagementData() async {
+    final likeCount = await EngagementsCollection().countEngagementsByType(
+      eventID: widget.event.eventID,
+      engagementType: 'like',
+    );
+    final isLiked = await EngagementsCollection().isLikedByUser(
+      eventID: widget.event.eventID,
+      userID: userId,
+    );
+
+    _likeCount.value = likeCount;
+    _isLiked.value = isLiked;
   }
 
   void _checkEventTiming() {
@@ -78,6 +105,7 @@ class _EventPageState extends State<EventPage> {
       print("isEventHappening: $isEventHappening, isPast: $isPast");
     });
   }
+
   Future<void> _fetchRegisteredUsersCount() async {
     try {
       registeredUsersCount = await _getRegisteredUsersCount();
@@ -115,7 +143,8 @@ class _EventPageState extends State<EventPage> {
           .get();
       final isUserRegistered = registeredSnapshot.exists;
       final attended = registeredSnapshot.exists
-          ? (registeredSnapshot.data() as Map<String, dynamic>)['attended'] ?? false
+          ? (registeredSnapshot.data() as Map<String, dynamic>)['attended'] ??
+              false
           : false;
 
       // Check if the user has a pending request or is registered
@@ -144,7 +173,9 @@ class _EventPageState extends State<EventPage> {
     String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
     String formattedTime = widget.event.isAllDay
         ? "All Day"
-        : DateFormat('h:mm a').format(eventDateTime);
+        : widget.event.startTime != null
+            ? DateFormat('h:mm a').format(widget.event.startTime!.toDate())
+            : "N/A";
 
     return Scaffold(
       body: CustomScrollView(
@@ -176,22 +207,22 @@ class _EventPageState extends State<EventPage> {
                 children: [
                   widget.event.eventImgUrl.isNotEmpty
                       ? Image.network(
-                    widget.event.eventImgUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Center(
-                        child: Icon(
-                          Icons.broken_image,
-                          size: 50,
-                          color: Colors.white54,
-                        ),
-                      );
-                    },
-                  )
+                          widget.event.eventImgUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                size: 50,
+                                color: Colors.white54,
+                              ),
+                            );
+                          },
+                        )
                       : Image.asset(
-                    'assets/pink_circle.png',
-                    fit: BoxFit.cover,
-                  ),
+                          'assets/pink_circle.png',
+                          fit: BoxFit.cover,
+                        ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -236,6 +267,7 @@ class _EventPageState extends State<EventPage> {
       ),
     );
   }
+
   Widget _buildClubAndOrganizerSection(BuildContext context) {
     return Card(
       elevation: 4,
@@ -353,8 +385,7 @@ class _EventPageState extends State<EventPage> {
                   ? "$registeredUsersCount / ${widget.event.registrationLimit}"
                   : "$registeredUsersCount (No Limit)",
             ),
-            if (isPast)
-              Divider(height: 24, color: Colors.grey.shade300),
+            if (isPast) Divider(height: 24, color: Colors.grey.shade300),
             if (isPast)
               _detailRow(
                 Icons.check_circle,
@@ -394,48 +425,40 @@ class _EventPageState extends State<EventPage> {
   }
 
   Widget _buildLikeSection() {
-    return FutureBuilder<bool>(
-      future: EngagementsCollection().isLikedByUser(
-        eventID: widget.event.eventID,
-        userID: userId,
-      ),
-      builder: (context, snapshot) {
-        bool isLiked = snapshot.data ?? false;
-        return Row(
-          children: [
-            IconButton(
+    return Row(
+      children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: _isLiked,
+          builder: (context, isLiked, child) {
+            return IconButton(
               icon: Icon(
                 isLiked ? Icons.favorite : Icons.favorite_border,
                 color: isLiked ? Colors.pink : Colors.grey,
                 size: 28,
               ),
               onPressed: () async {
-                await EngagementsCollection().toggleLike(
-                  eventID: widget.event.eventID,
-                  userID: userId,
-                );
-                setState(() {});
+                // Update backend
+                await EngagementsCollection()
+                    .toggleLike(userID: userId, eventID: widget.event.eventID);
+                // Refresh data
+                await _fetchEngagementData();
               },
-            ),
-            FutureBuilder<int>(
-              future: EngagementsCollection().countEngagementsByType(
-                eventID: widget.event.eventID,
-                engagementType: 'like',
+            );
+          },
+        ),
+        ValueListenableBuilder<int>(
+          valueListenable: _likeCount,
+          builder: (context, likeCount, child) {
+            return Text(
+              "$likeCount Likes",
+              style: TextStyle(
+                color: Colors.grey[700],
+                fontSize: 16,
               ),
-              builder: (context, snapshot) {
-                int likesCount = snapshot.data ?? 0;
-                return Text(
-                  "$likesCount Likes",
-                  style: TextStyle(
-                    color: Colors.grey[700],
-                    fontSize: 16,
-                  ),
-                );
-              },
-            ),
-          ],
-        );
-      },
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -573,8 +596,8 @@ class _EventPageState extends State<EventPage> {
       onPressed: isButtonDisabled || isPast
           ? null
           : () async {
-        await _handleRegistration();
-      },
+              await _handleRegistration();
+            },
       style: ElevatedButton.styleFrom(
         minimumSize: Size(double.infinity, 50),
         shape: RoundedRectangleBorder(
@@ -590,6 +613,7 @@ class _EventPageState extends State<EventPage> {
       ),
     );
   }
+
   Widget _buildFeedbackButton(BuildContext context) {
     return ElevatedButton(
       onPressed: () {
@@ -623,6 +647,7 @@ class _EventPageState extends State<EventPage> {
       ),
     );
   }
+
   void _shareEvent(BuildContext context) {
     final deepLink = 'unihub://event/${widget.event.eventID}';
     Navigator.push(
@@ -848,13 +873,13 @@ class _EventPageState extends State<EventPage> {
             height: 300,
             child: qrCode != null
                 ? QrImageView(
-              data: qrCode,
-              version: QrVersions.auto,
-              size: 300.0,
-            )
+                    data: qrCode,
+                    version: QrVersions.auto,
+                    size: 300.0,
+                  )
                 : Center(
-              child: Text('No QR code available for this event'),
-            ),
+                    child: Text('No QR code available for this event'),
+                  ),
           ),
           actions: [
             TextButton(
@@ -908,7 +933,7 @@ class _EventPageState extends State<EventPage> {
   }
 }
 
-  class RegistrationFormDialog extends StatefulWidget {
+class RegistrationFormDialog extends StatefulWidget {
   final String eventID;
   final List<Map<String, dynamic>> registrationForm;
   final String userID;

@@ -109,14 +109,20 @@ class AuthService {
     }
 
     try {
-      await _auth.signInWithEmailAndPassword(
+      final u = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const Homepage()),
-      );
+      final sus = await StudentUsersCollection().isSuspended(u.user!.uid);
+      if (!sus)
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const Homepage()),
+        );
+      else
+        Fluttertoast.showToast(
+            msg: 'this account is suspended. contact support',
+            toastLength: Toast.LENGTH_LONG);
     } on FirebaseAuthException catch (e) {
       String message;
       switch (e.code) {
