@@ -94,6 +94,11 @@ class StudentUsersCollection {
     return username;
   }
 
+  Future<bool> isSuspended(String uid) async {
+    final u = await usersCollection.doc(uid).get();
+    return u['isSuspended'] ?? false;
+  }
+
   Future<String> getFcmToken(String userId) async {
     final userDoc = await usersCollection.doc(userId).get();
     final data = userDoc.data() as Map<String, dynamic>?; // Explicit casting

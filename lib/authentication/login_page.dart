@@ -172,16 +172,15 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     try {
-      // Add timeout to ensure PER-3 (2 seconds for 95% of requests)
-      await _authService
-          .login(
+      await _authService.login(
         email: email,
         password: password,
         context: context,
       )
-          .timeout(const Duration(seconds: 2), onTimeout: () {
-        throw TimeoutException("Login timed out after 2 seconds");
-      });
+          /*.timeout(const Duration(seconds: 2), onTimeout: () {
+        throw TimeoutException("Login timed out after 2 seconds"); // perf nfr
+      })*/
+          ;
 
       // Reset failed attempts on successful login
       _resetLockout();
@@ -313,7 +312,9 @@ class _LoginPageState extends State<LoginPage> {
                                 MediaQuery.of(context).size.width * 0.8, 50),
                           ),
                           child: Text(
-                            _isLocked ? "Account Locked" : "Login",
+                            _isLocked
+                                ? "Account Locked. Try again later..."
+                                : "Login",
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onPrimary,
                             ),

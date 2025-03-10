@@ -14,8 +14,9 @@ import 'package:uni_hub/services/cloudinary_service.dart';
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
-
-  const EventCreationPage({Key? key, required this.clubID}) : super(key: key);
+  final Event? event;
+  const EventCreationPage({Key? key, this.event, required this.clubID})
+      : super(key: key);
 
   @override
   _EventCreationPageState createState() => _EventCreationPageState();
