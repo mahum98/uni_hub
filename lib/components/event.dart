@@ -30,7 +30,7 @@ class Event {
   final String eventType;
   final bool isPublic;
   final String location;
-  final bool? isIndoor;// true = indoor, false = outdoor
+  final bool? isIndoor; // true = indoor, false = outdoor
   final Timestamp postedAt;
   final String postedBy;
   final String? link;
@@ -66,9 +66,9 @@ class Event {
     this.qrCode,
     this.attendance = 0, // Default to 0
   }) : assert(
-  allowedEventTypes.contains(eventType),
-  'Invalid event type. Allowed types: $allowedEventTypes',
-  );
+          allowedEventTypes.contains(eventType),
+          'Invalid event type. Allowed types: $allowedEventTypes',
+        );
 
   factory Event.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
@@ -117,7 +117,7 @@ class Event {
       'eventType': eventType,
       'isPublic': isPublic,
       'location': location,
-      'isOutdoor':isIndoor,
+      'isOutdoor': isIndoor,
       'postedAt': postedAt,
       'postedBy': postedBy,
       'link': link,
@@ -131,10 +131,9 @@ class Event {
   }
 }
 
-
 class EventCollection {
   final CollectionReference eventsRef =
-  FirebaseFirestore.instance.collection('events');
+      FirebaseFirestore.instance.collection('events');
 
   // Add new event with a specific eventId
   Future<String> addEvent(Event event) async {
@@ -202,7 +201,7 @@ class EventCollection {
   Future<List<Event>> getEventsByClub(String clubID) async {
     try {
       final querySnapshot =
-      await eventsRef.where('clubID', isEqualTo: clubID).get();
+          await eventsRef.where('clubID', isEqualTo: clubID).get();
       return querySnapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
     } catch (e) {
       print("Failed to fetch events by club: $e");
@@ -211,8 +210,8 @@ class EventCollection {
   }
 
   // Submit registration request with answers and status
-  Future<void> submitRegistrationRequest(
-      String eventId, String userId, String userName, Map<String, dynamic> answers) async {
+  Future<void> submitRegistrationRequest(String eventId, String userId,
+      String userName, Map<String, dynamic> answers) async {
     try {
       if (!await hasSpaceForRegistration(eventId)) {
         throw Exception("Registration limit reached for event $eventId");
@@ -263,7 +262,8 @@ class EventCollection {
   }
 
   // Register user to event and add to calendar
-  Future<void> registerUserToEvent(String eventId, String userId, String userName) async {
+  Future<void> registerUserToEvent(
+      String eventId, String userId, String userName) async {
     try {
       if (!await hasSpaceForRegistration(eventId)) {
         throw Exception("Registration limit reached for event $eventId!");
@@ -284,7 +284,8 @@ class EventCollection {
       if (eventDoc.exists) {
         final event = Event.fromFirestore(eventDoc);
         await StudentUsersCollection().addEventToUserCalendar(userId, event);
-        print("User $userId registered and event $eventId added to calendar successfully!");
+        print(
+            "User $userId registered and event $eventId added to calendar successfully!");
       } else {
         print("Event not found: $eventId");
       }
@@ -306,7 +307,8 @@ class EventCollection {
   }
 
   // Approve a registration request
-  Future<void> approveRequest(String eventId, String userId, String userName) async {
+  Future<void> approveRequest(
+      String eventId, String userId, String userName) async {
     try {
       await registerUserToEvent(eventId, userId, userName);
       await eventsRef
@@ -337,7 +339,8 @@ class EventCollection {
   }
 
   // Method to check if the user is already registered or has requested registration
-  Future<bool> isUserAlreadyRegisteredOrRequested(String userId, Event event) async {
+  Future<bool> isUserAlreadyRegisteredOrRequested(
+      String userId, Event event) async {
     try {
       // Check if the user is already registered
       final registeredSnapshot = await eventsRef
@@ -354,7 +357,8 @@ class EventCollection {
           .doc(userId)
           .get();
       if (requestSnapshot.exists) {
-        final status = (requestSnapshot.data() as Map<String, dynamic>)['status'] as String;
+        final status = (requestSnapshot.data()
+            as Map<String, dynamic>)['status'] as String;
         return status == 'pending' || status == 'approved';
       }
 
@@ -404,7 +408,7 @@ class EventCollection {
   Future<List<Event>> getPastEvents() async {
     try {
       QuerySnapshot querySnapshot =
-      await eventsRef.where('happened', isEqualTo: true).get();
+          await eventsRef.where('happened', isEqualTo: true).get();
       return querySnapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
     } catch (e) {
       print("Failed to fetch happened events: $e");
@@ -413,15 +417,18 @@ class EventCollection {
   }
 
   // Fetch events that have not happened (where 'happened' is false)
-  Future<List<Event>> getUpcomingEvents() async {
-    try {
-      QuerySnapshot querySnapshot =
-      await eventsRef.where('happened', isEqualTo: false).get();
-      return querySnapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
-    } catch (e) {
-      print("Failed to fetch happened events: $e");
-      return [];
+  Future<List<Event>> getUpcomingEvents(
+      {int limit = 10, DocumentSnapshot? startAfter}) async {
+    Query query = FirebaseFirestore.instance
+        .collection('events')
+        .where('happened', isEqualTo: false)
+        .orderBy('postedAt', descending: true)
+        .limit(limit);
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
     }
+    final snapshot = await query.get();
+    return snapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
   }
 
   // Method to increment the attendance count for an event
@@ -449,8 +456,11 @@ class EventCollection {
     final users = usersSnapshot.docs.map((doc) => doc.data()).toList();
 
     // Fetch semester calendar
-    final calendarSnapshot = await firestore.collection('semester_calendar').get();
-    final semesterCalendar = calendarSnapshot.docs.isNotEmpty ? calendarSnapshot.docs.first.data() : {"holidays": [], "examPeriods": []};
+    final calendarSnapshot =
+        await firestore.collection('semester_calendar').get();
+    final semesterCalendar = calendarSnapshot.docs.isNotEmpty
+        ? calendarSnapshot.docs.first.data()
+        : {"holidays": [], "examPeriods": []};
 
     // The event to predict
     final eventData = {
@@ -483,5 +493,4 @@ class EventCollection {
       throw Exception('Failed to predict attendance: ${response.body}');
     }
   }
-
 }
