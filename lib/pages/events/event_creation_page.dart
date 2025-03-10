@@ -35,9 +35,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
   bool _isLoading = false;
   List<Map<String, dynamic>> _suggestedTimeslots = [];
   EventCollection eventCollection = EventCollection();
-  static const String _apiUrl =
-      "https://a816-2407-d000-a-5652-e479-9948-2b3-2319.ngrok-free.app";
-
   // Form Fields
   String _eventName = '';
   String _eventType = Event.allowedEventTypes.first;
@@ -256,11 +253,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
       );
       return;
     }
-
     setState(() => _isLoading = true); // Add loading state
     try {
-      final eventDate = _eventDate!.toIso8601String().split('T')[0];
-      final eventTime = "${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}:00";
+      final eventDate = _eventDate.toIso8601String().split('T')[0];
+      final eventTime =
+          "${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}:00";
       print("Event Date: $eventDate, Event Time: $eventTime");
 
       final predictionService = PredictionService();
@@ -277,14 +274,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
       setState(() {
         _predictedAttendance = (predictionResult['predicted_attendance'] is List
-            ? (predictionResult['predicted_attendance'][0] as num)
-            : (predictionResult['predicted_attendance'] as num)).toDouble();
+                ? (predictionResult['predicted_attendance'][0] as num)
+                : (predictionResult['predicted_attendance'] as num))
+            .toDouble();
         _isLoading = false;
         print("Updated _predictedAttendance to $_predictedAttendance");
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Predicted Attendance: ${_predictedAttendance.toStringAsFixed(0)}')),
+        SnackBar(
+            content: Text(
+                'Predicted Attendance: ${_predictedAttendance.toStringAsFixed(0)}')),
       );
     } catch (e) {
       print("Error in _predictAttendance: $e");
@@ -300,7 +300,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
   Future<void> _suggestTimeslot() async {
     print("Starting _suggestTimeslot");
-    if (_eventDate == null || _startTime == null) {
+    if (_startTime == null) {
       print("Missing date or time, clearing _suggestedTimeslots");
       setState(() => _suggestedTimeslots = []);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -312,7 +312,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
     setState(() => _isLoading = true);
     try {
       final eventDate = _eventDate!.toIso8601String().split('T')[0];
-      final eventTime = "${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}:00";
+      final eventTime =
+          "${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}:00";
       print("Event Date: $eventDate, Event Time: $eventTime");
 
       final predictionService = PredictionService();
@@ -334,7 +335,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Suggested ${suggestionResult.length} timeslot(s)')),
+        SnackBar(
+            content: Text('Suggested ${suggestionResult.length} timeslot(s)')),
       );
     } catch (e) {
       print("Error in _suggestTimeslot: $e");
@@ -1480,7 +1482,7 @@ Future<void> _uploadEventDataForTraining() async {
           })
       .toList();
 
-  final url = Uri.parse('http://127.0.0.1:5000/train');
+  final url = Uri.parse('${PredictionService.apiUrl}/train');
   final headers = {'Content-Type': 'application/json'};
   final body = jsonEncode({'events': serializedEvents});
 

@@ -124,13 +124,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // Validate password format (SEC-4)
-  bool _validatePassword(String password) {
-    final passwordRegex = RegExp(
-        r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$');
-    return passwordRegex.hasMatch(password);
-  }
-
   // Login Function with attempt limit
   void _login() async {
     if (_isLocked) {
@@ -152,17 +145,6 @@ class _LoginPageState extends State<LoginPage> {
     if (!_authService.isUniEmail(email)) {
       Fluttertoast.showToast(
         msg: 'Use a "@uni.com" email to log in',
-        toastLength: Toast.LENGTH_LONG,
-        backgroundColor: Colors.black,
-        textColor: Colors.white,
-        fontSize: 14.0,
-      );
-      return;
-    }
-
-    if (!_validatePassword(password)) {
-      Fluttertoast.showToast(
-        msg: 'Password must be 8+ chars with upper, lower, digit, special',
         toastLength: Toast.LENGTH_LONG,
         backgroundColor: Colors.black,
         textColor: Colors.white,

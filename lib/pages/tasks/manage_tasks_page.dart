@@ -266,9 +266,9 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
                               trailing: isCompleted
                                   ? const Icon(Icons.check_circle,
                                       color: Colors.green)
-                                  : isOverdue
+                                  /*: isOverdue
                                       ? const Icon(Icons.warning,
-                                          color: Colors.red)
+                                          color: Colors.red)*/
                                       : isAssignedToMe
                                           ? DropdownButton<String>(
                                               elevation: 5,

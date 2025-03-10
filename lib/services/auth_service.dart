@@ -164,6 +164,15 @@ class AuthService {
     return emailRegex.hasMatch(email);
   }
 
+
+  // Validate password format (SEC-4)
+  bool validatePassword(String password) {
+    final passwordRegex = RegExp(
+        r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$');
+    return passwordRegex.hasMatch(password);
+  }
+
+
   Future<void> sendAccountLockEmail(String email) async {
     try {
       // ideally use firebase to send a custom email (requires Cloud Functions setup)

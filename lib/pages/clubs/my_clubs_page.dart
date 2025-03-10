@@ -568,9 +568,9 @@ class _MyClubsPageState extends State<MyClubsPage> {
                               Text(
                                 club.status == 'pending'
                                     ? 'club creation pending approval...'
-                                    : club.status == 'active'
-                                        ? club.clubDescription
-                                        : 'club disabled',
+                                    : club.status == 'suspended'
+                                        ?'club suspended': club.clubDescription
+                                        ,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.grey),
@@ -581,7 +581,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    club.status == 'active'
+                    club.status != 'suspended'
                         ? Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
@@ -595,7 +595,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                                 label: Text("Discuss",
                                     style: TextStyle(
                                         color: Colors.black, fontSize: 12)),
-                                onPressed: () => club.status == 'active'
+                                onPressed: () => club.status != 'suspended'
                                     ? _openGroupDiscussions(context, club)
                                     : null,
                                 style: ElevatedButton.styleFrom(
@@ -618,7 +618,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                                   style: TextStyle(
                                       color: Colors.black, fontSize: 12),
                                 ),
-                                onPressed: () => club.status == 'active'
+                                onPressed: () => club.status != 'suspended'
                                     ? _navigateToClubProfile(context, club)
                                     : null,
                                 style: OutlinedButton.styleFrom(
