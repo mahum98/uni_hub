@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class PredictionService {
-  static const String _apiUrl = 'https://e9bd-2407-d000-a-5652-e479-9948-2b3-2319.ngrok-free.app';
+  static const String _apiUrl = 'https://4810-2407-d000-a-5652-f1d0-a523-db4f-e77.ngrok-free.app';
 
   Future<Map<String, dynamic>> makePrediction({
     required String eventDate,

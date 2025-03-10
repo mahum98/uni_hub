@@ -443,54 +443,54 @@ class EventCollection {
       throw Exception('Failed to increment attendance: $e');
     }
   }
-
-  Future<int> predictAttendance() async {
-    final firestore = FirebaseFirestore.instance;
-
-    // Fetch events
-    final eventsSnapshot = await firestore.collection('events').get();
-    final events = eventsSnapshot.docs.map((doc) => doc.data()).toList();
-
-    // Fetch users
-    final usersSnapshot = await firestore.collection('users').get();
-    final users = usersSnapshot.docs.map((doc) => doc.data()).toList();
-
-    // Fetch semester calendar
-    final calendarSnapshot =
-        await firestore.collection('semester_calendar').get();
-    final semesterCalendar = calendarSnapshot.docs.isNotEmpty
-        ? calendarSnapshot.docs.first.data()
-        : {"holidays": [], "examPeriods": []};
-
-    // The event to predict
-    final eventData = {
-      "eventDate": "2025-04-07T00:00:00Z",
-      "startTime": "2025-04-07T14:00:00Z",
-      "duration": 2,
-      "eventType": "Workshop",
-      "indoorOutdoor": true
-    };
-
-    // Combine data to send to backend
-    final payload = {
-      "eventData": eventData,
-      "events": events,
-      "users": users,
-      "semester_calendar": semesterCalendar,
-    };
-
-    // Send to backend
-    final response = await http.post(
-      Uri.parse('http://localhost:5000/predict_attendance'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(payload),
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return data['predictedAttendance'];
-    } else {
-      throw Exception('Failed to predict attendance: ${response.body}');
-    }
-  }
+  //
+  // Future<int> predictAttendance() async {
+  //   final firestore = FirebaseFirestore.instance;
+  //
+  //   // Fetch events
+  //   final eventsSnapshot = await firestore.collection('events').get();
+  //   final events = eventsSnapshot.docs.map((doc) => doc.data()).toList();
+  //
+  //   // Fetch users
+  //   final usersSnapshot = await firestore.collection('users').get();
+  //   final users = usersSnapshot.docs.map((doc) => doc.data()).toList();
+  //
+  //   // Fetch semester calendar
+  //   final calendarSnapshot =
+  //       await firestore.collection('semester_calendar').get();
+  //   final semesterCalendar = calendarSnapshot.docs.isNotEmpty
+  //       ? calendarSnapshot.docs.first.data()
+  //       : {"holidays": [], "examPeriods": []};
+  //
+  //   // The event to predict
+  //   final eventData = {
+  //     "eventDate": "2025-04-07T00:00:00Z",
+  //     "startTime": "2025-04-07T14:00:00Z",
+  //     "duration": 2,
+  //     "eventType": "Workshop",
+  //     "indoorOutdoor": true
+  //   };
+  //
+  //   // Combine data to send to backend
+  //   final payload = {
+  //     "eventData": eventData,
+  //     "events": events,
+  //     "users": users,
+  //     "semester_calendar": semesterCalendar,
+  //   };
+  //
+  //   // Send to backend
+  //   final response = await http.post(
+  //     Uri.parse('http://localhost:5000/predict_attendance'),
+  //     headers: {'Content-Type': 'application/json'},
+  //     body: jsonEncode(payload),
+  //   );
+  //
+  //   if (response.statusCode == 200) {
+  //     final data = jsonDecode(response.body);
+  //     return data['predictedAttendance'];
+  //   } else {
+  //     throw Exception('Failed to predict attendance: ${response.body}');
+  //   }
+  // }
 }

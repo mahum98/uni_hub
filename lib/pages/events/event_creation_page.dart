@@ -36,7 +36,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   List<Map<String, dynamic>> _suggestedTimeslots = [];
   EventCollection eventCollection = EventCollection();
   static const String _apiUrl =
-      "https://a816-2407-d000-a-5652-e479-9948-2b3-2319.ngrok-free.app";
+      "https://1677-111-68-99-41.ngrok-free.app";
 
   // Form Fields
   String _eventName = '';

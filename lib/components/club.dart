@@ -86,7 +86,7 @@ class Club {
       await ClubsCollection()
           .clubsCollection
           .doc(this.clubID)
-          .update({'status', newStatus} as Map<Object, Object?>);
+          .update({'status':newStatus} as Map<Object, Object?>);
       return true;
     } catch (e) {
       print('error updating club status: $e');
