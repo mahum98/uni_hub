@@ -327,8 +327,7 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  Widget _buildEventDetailsCard(
-      String formattedDate, String formattedTime, BuildContext context) {
+  Widget _buildEventDetailsCard(String formattedDate, String formattedTime, BuildContext context) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
@@ -766,8 +765,6 @@ class _EventPageState extends State<EventPage> {
       },
     );
   }
-
-
 
   Widget _detailRow(IconData icon, String label, String value) {
     return Row(

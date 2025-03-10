@@ -11,7 +11,7 @@ class Event {
     'Workshop',
     'Seminar',
     'Meetup',
-    'Fair'
+    'Fair',
     'Competition',
     'Activity',
     'Other',

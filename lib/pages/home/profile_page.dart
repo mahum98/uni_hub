@@ -307,9 +307,9 @@ class _ProfilePageState extends State<ProfilePage> {
       icon: const Icon(Icons.menu), // Dropdown icon
       onSelected: (String value) {
         switch (value) {
-          case 'my_requests':
-            _navigateToRequests();
-            break;
+          // case 'my_requests':
+          //   _navigateToRequests();
+          //   break;
           case 'my_reports':
             _navigateToReports();
             break;

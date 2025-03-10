@@ -11,6 +11,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
+import 'package:uni_hub/services/prediction_service.dart';
 
 class EventCreationPage extends StatefulWidget {
   final String clubID;
@@ -25,11 +26,17 @@ class _EventCreationPageState extends State<EventCreationPage> {
   final _formKey = GlobalKey<FormState>();
   File? _selectedImage;
   String? _eventImgUrl;
-  int? _duration; //will be calculated
-  bool? _isIndoor = true;
+  double _duration = 2.0; // Default duration
+  bool _isIndoor = false;
+  double _predictedAttendance = -1.0;
+  String? _optimalSlot;
+  double? _maxAttendance;
+  String? _recommendation;
+  bool _isLoading = false;
+  List<Map<String, dynamic>> _suggestedTimeslots = [];
   EventCollection eventCollection = EventCollection();
-  double _predictedAttendance = 0.0;
-  static const String _apiUrl = "https://1c33-2407-d000-a-5652-3520-e6db-6084-7f39.ngrok-free.app/predict";
+  static const String _apiUrl =
+      "https://a816-2407-d000-a-5652-e479-9948-2b3-2319.ngrok-free.app";
 
   // Form Fields
   String _eventName = '';
@@ -240,43 +247,107 @@ class _EventCreationPageState extends State<EventCreationPage> {
   }
 
   Future<void> _predictAttendance() async {
+    print("Starting _predictAttendance");
     if (_eventDate == null || _startTime == null) {
-      setState(() => _predictedAttendance = -1.0); // Indicate invalid input
+      print("Missing date or time, setting _predictedAttendance to -1.0");
+      setState(() => _predictedAttendance = -1.0);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please select a date and time')),
+      );
       return;
     }
 
-    final response = await http.post(
-      Uri.parse(_apiUrl),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "event_date": _eventDate!.toIso8601String().split('T')[0],
-        "event_time": _startTime!.format(context).replaceAll(" ", "").split(":").sublist(0, 2).join(":"),
-        "duration": _duration,
-        "indoor": _isIndoor,
-      }),
-    );
+    setState(() => _isLoading = true); // Add loading state
+    try {
+      final eventDate = _eventDate!.toIso8601String().split('T')[0];
+      final eventTime = "${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}:00";
+      print("Event Date: $eventDate, Event Time: $eventTime");
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['success']) {
-        setState(() {
-          _predictedAttendance = data['predicted_attendance'];
-        });
-      } else {
-        setState(() {
-          _predictedAttendance = -1.0; // Error indicator
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Prediction failed: ${data['error']}")),
-        );
-      }
-    } else {
-      setState(() => _predictedAttendance = -1.0);
+      final predictionService = PredictionService();
+      print("Making prediction request");
+      final predictionResult = await predictionService.makePrediction(
+        eventDate: eventDate,
+        eventTime: eventTime,
+        duration: _duration,
+        indoor: _isIndoor,
+        eventType: _eventType ?? 'default',
+        registrationLimit: _registrationLimit,
+      );
+      print("Prediction Result: $predictionResult");
+
+      setState(() {
+        _predictedAttendance = (predictionResult['predicted_attendance'] is List
+            ? (predictionResult['predicted_attendance'][0] as num)
+            : (predictionResult['predicted_attendance'] as num)).toDouble();
+        _isLoading = false;
+        print("Updated _predictedAttendance to $_predictedAttendance");
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: ${response.statusCode}")),
+        SnackBar(content: Text('Predicted Attendance: ${_predictedAttendance.toStringAsFixed(0)}')),
+      );
+    } catch (e) {
+      print("Error in _predictAttendance: $e");
+      setState(() {
+        _predictedAttendance = -1.0;
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Prediction failed. Please try again.')),
       );
     }
   }
+
+  Future<void> _suggestTimeslot() async {
+    print("Starting _suggestTimeslot");
+    if (_eventDate == null || _startTime == null) {
+      print("Missing date or time, clearing _suggestedTimeslots");
+      setState(() => _suggestedTimeslots = []);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please select a date and time')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final eventDate = _eventDate!.toIso8601String().split('T')[0];
+      final eventTime = "${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}:00";
+      print("Event Date: $eventDate, Event Time: $eventTime");
+
+      final predictionService = PredictionService();
+      print("Making suggestion request");
+      final suggestionResult = await predictionService.suggestTimeslot(
+        eventDate: eventDate,
+        eventTime: eventTime,
+        duration: _duration,
+        indoor: _isIndoor,
+        eventType: _eventType ?? 'default',
+        registrationLimit: _registrationLimit,
+      );
+      print("Suggestion Result: $suggestionResult");
+
+      setState(() {
+        _suggestedTimeslots = suggestionResult;
+        _isLoading = false;
+        print("Updated _suggestedTimeslots to $_suggestedTimeslots");
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Suggested ${suggestionResult.length} timeslot(s)')),
+      );
+    } catch (e) {
+      print("Error in _suggestTimeslot: $e");
+      setState(() {
+        _suggestedTimeslots = [];
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Suggestion failed. Please try again.')),
+      );
+    }
+  }
+
   bool _validateDatesAndTimes(DateTime now, DateTime maxStartDate) {
     if (_eventDate.isAfter(maxStartDate)) {
       Fluttertoast.showToast(
@@ -342,9 +413,12 @@ class _EventCreationPageState extends State<EventCreationPage> {
     // Calculate duration from startTime and endTime if not all-day
     int? duration;
     if (!_isAllDay && _startTime != null && _endTime != null) {
-      final start = DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _startTime!.hour, _startTime!.minute);
-      final end = DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _endTime!.hour, _endTime!.minute);
-      duration = ((end.difference(start).inMinutes) / 60).round(); // Duration in hours
+      final start = DateTime(_eventDate.year, _eventDate.month, _eventDate.day,
+          _startTime!.hour, _startTime!.minute);
+      final end = DateTime(_eventDate.year, _eventDate.month, _eventDate.day,
+          _endTime!.hour, _endTime!.minute);
+      duration =
+          ((end.difference(start).inMinutes) / 60).round(); // Duration in hours
     } else {
       duration = 2; // Default duration of 2 hours for all-day events
     }
@@ -360,10 +434,12 @@ class _EventCreationPageState extends State<EventCreationPage> {
       endDate: Timestamp.fromDate(_endDate),
       startTime: _isAllDay
           ? null
-          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _startTime!.hour, _startTime!.minute)),
+          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
+              _eventDate.day, _startTime!.hour, _startTime!.minute)),
       endTime: _isAllDay
           ? null
-          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month, _eventDate.day, _endTime!.hour, _endTime!.minute)),
+          : Timestamp.fromDate(DateTime(_eventDate.year, _eventDate.month,
+              _eventDate.day, _endTime!.hour, _endTime!.minute)),
       isAllDay: _isAllDay,
       isPublic: _isPublic,
       postedBy: FirebaseAuth.instance.currentUser!.uid,
@@ -450,7 +526,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
@@ -458,16 +533,20 @@ class _EventCreationPageState extends State<EventCreationPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Create Event for $_clubName',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.primary,
-                            )),
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                )),
                         const SizedBox(height: 8),
                         Text(
                           'Fill in the details below to create your event',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey[600],
-                          ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Colors.grey[600],
+                                  ),
                         ),
                       ],
                     ),
@@ -477,7 +556,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 const SizedBox(height: 24),
 
                 // Basic Information Section
-                _buildSectionHeader(context, 'Basic Information', Icons.info_outline),
+                _buildSectionHeader(
+                    context, 'Basic Information', Icons.info_outline),
                 Card(
                   elevation: 1,
                   margin: const EdgeInsets.symmetric(vertical: 8),
@@ -499,18 +579,18 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           onSaved: (value) => _eventName = value ?? '',
                         ),
                         const SizedBox(height: 16),
-
                         _buildDropdownField(
                           label: 'Event Type',
                           prefixIcon: Icons.category,
                           value: _eventType,
                           items: Event.allowedEventTypes.map((type) {
-                            return DropdownMenuItem(value: type, child: Text(type));
+                            return DropdownMenuItem(
+                                value: type, child: Text(type));
                           }).toList(),
-                          onChanged: (value) => setState(() => _eventType = value!),
+                          onChanged: (value) =>
+                              setState(() => _eventType = value!),
                           onSaved: (value) => _eventType = value!,
                         ),
-
                         const SizedBox(height: 16),
                         _buildTextField(
                           label: 'Description',
@@ -528,7 +608,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 const SizedBox(height: 16),
 
                 // Location & Venue Section
-                _buildSectionHeader(context, 'Location & Venue', Icons.location_on),
+                _buildSectionHeader(
+                    context, 'Location & Venue', Icons.location_on),
                 Card(
                   elevation: 1,
                   margin: const EdgeInsets.symmetric(vertical: 8),
@@ -549,9 +630,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                               : null,
                           onSaved: (value) => _location = value ?? '',
                         ),
-
                         const SizedBox(height: 16),
-
                         Container(
                           padding: EdgeInsets.symmetric(vertical: 4),
                           decoration: BoxDecoration(
@@ -559,15 +638,18 @@ class _EventCreationPageState extends State<EventCreationPage> {
                             color: Colors.grey[100],
                           ),
                           child: ListTile(
-                            leading: Icon(Icons.home_work, color: Theme.of(context).colorScheme.primary),
+                            leading: Icon(Icons.home_work,
+                                color: Theme.of(context).colorScheme.primary),
                             title: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text('Outdoor', style: TextStyle(fontSize: 14)),
                                 Switch(
                                   value: _isIndoor ?? true,
-                                  activeColor: Theme.of(context).colorScheme.primary,
-                                  onChanged: (value) => setState(() => _isIndoor = value),
+                                  activeColor:
+                                      Theme.of(context).colorScheme.primary,
+                                  onChanged: (value) =>
+                                      setState(() => _isIndoor = value),
                                 ),
                                 Text('Indoor', style: TextStyle(fontSize: 14)),
                               ],
@@ -600,7 +682,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                                 onTap: () => _pickDate(true),
                                 child: _buildReadOnlyField(
                                   label: 'Start Date',
-                                  value: DateFormat('yyyy-MM-dd').format(_eventDate),
+                                  value: DateFormat('yyyy-MM-dd')
+                                      .format(_eventDate),
                                   prefixIcon: Icons.calendar_today,
                                 ),
                               ),
@@ -611,16 +694,15 @@ class _EventCreationPageState extends State<EventCreationPage> {
                                 onTap: () => _pickDate(false),
                                 child: _buildReadOnlyField(
                                   label: 'End Date',
-                                  value: DateFormat('yyyy-MM-dd').format(_endDate),
+                                  value:
+                                      DateFormat('yyyy-MM-dd').format(_endDate),
                                   prefixIcon: Icons.calendar_month,
                                 ),
                               ),
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 16),
-
                         Container(
                           padding: EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
@@ -629,13 +711,14 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           ),
                           child: SwitchListTile(
                             title: const Text('All Day Event'),
-                            secondary: Icon(Icons.access_time, color: Theme.of(context).colorScheme.primary),
+                            secondary: Icon(Icons.access_time,
+                                color: Theme.of(context).colorScheme.primary),
                             value: _isAllDay,
                             activeColor: Theme.of(context).colorScheme.primary,
-                            onChanged: (value) => setState(() => _isAllDay = value),
+                            onChanged: (value) =>
+                                setState(() => _isAllDay = value),
                           ),
                         ),
-
                         if (!_isAllDay) ...[
                           const SizedBox(height: 16),
                           Row(
@@ -645,7 +728,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                                   onTap: () => _pickTime(true),
                                   child: _buildReadOnlyField(
                                     label: 'Start Time',
-                                    value: _startTime?.format(context) ?? 'Select time',
+                                    value: _startTime?.format(context) ??
+                                        'Select time',
                                     hintText: 'Tap to choose',
                                     isError: _startTime == null,
                                     prefixIcon: Icons.access_time,
@@ -658,7 +742,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                                   onTap: () => _pickTime(false),
                                   child: _buildReadOnlyField(
                                     label: 'End Time',
-                                    value: _endTime?.format(context) ?? 'Select time',
+                                    value: _endTime?.format(context) ??
+                                        'Select time',
                                     hintText: 'Tap to choose',
                                     isError: _isEndTimeInvalid(),
                                     prefixIcon: Icons.access_time_filled,
@@ -668,14 +753,19 @@ class _EventCreationPageState extends State<EventCreationPage> {
                             ],
                           ),
                         ],
-
                         const SizedBox(height: 16),
                         _buildTextField(
                           label: 'Duration (hours)',
                           hint: 'Enter event duration',
                           prefixIcon: Icons.timelapse,
-                          keyboardType: TextInputType.number,
-                          onChanged: (value) => _duration = int.tryParse(value),
+                          keyboardType: TextInputType.numberWithOptions(
+                              decimal: true), // Allow decimals
+                          onChanged: (value) {
+                            setState(() {
+                              _duration = double.tryParse(value) ??
+                                  1.0; // Default to 1.0 if invalid
+                            });
+                          },
                         ),
                       ],
                     ),
@@ -685,7 +775,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 const SizedBox(height: 16),
 
                 // Registration Section
-                _buildSectionHeader(context, 'Registration', Icons.app_registration),
+                _buildSectionHeader(
+                    context, 'Registration', Icons.app_registration),
                 Card(
                   elevation: 1,
                   margin: const EdgeInsets.symmetric(vertical: 8),
@@ -711,10 +802,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
                             return null;
                           },
                           onSaved: (value) =>
-                          _registrationLimit = int.tryParse(value ?? ''),
+                              _registrationLimit = int.tryParse(value ?? ''),
                           maxLines: 1,
                         ),
-
                         const SizedBox(height: 16),
                         Row(
                           children: [
@@ -737,8 +827,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           ],
                         ),
                         const SizedBox(height: 8),
-
-                        ...List.generate(_registrationFormQuestions.length, (index) {
+                        ...List.generate(_registrationFormQuestions.length,
+                            (index) {
                           return Card(
                             margin: EdgeInsets.only(bottom: 8),
                             color: Colors.grey[50],
@@ -746,7 +836,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
                                 index, _registrationFormQuestions[index]),
                           );
                         }),
-
                         const SizedBox(height: 16),
                         Container(
                           padding: EdgeInsets.symmetric(vertical: 8),
@@ -756,7 +845,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           ),
                           child: SwitchListTile(
                             title: const Text('Enable Attendance Tracking'),
-                            secondary: Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.primary),
+                            secondary: Icon(Icons.check_circle_outline,
+                                color: Theme.of(context).colorScheme.primary),
                             value: _enableAttendance,
                             activeColor: Theme.of(context).colorScheme.primary,
                             onChanged: (value) {
@@ -775,7 +865,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 // Attendance Prediction
                 Card(
                   elevation: 2,
-                  color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.1),
+                  color:
+                      Theme.of(context).colorScheme.onPrimary.withOpacity(0.1),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -796,13 +887,14 @@ class _EventCreationPageState extends State<EventCreationPage> {
                         Text(
                           "Use our AI to predict potential attendance for your event",
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.grey[700],
-                          ),
+                          style: TextStyle(color: Colors.grey[700]),
                         ),
                         SizedBox(height: 16),
                         ElevatedButton.icon(
-                          onPressed: _predictAttendance,
+                          onPressed: () {
+                            print("Predict Attendance button pressed");
+                            _predictAttendance();
+                          },
                           icon: const Icon(Icons.analytics),
                           label: const Text("Predict Attendance"),
                           style: ElevatedButton.styleFrom(
@@ -814,7 +906,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                         ),
                         SizedBox(height: 16),
                         Container(
-                          padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          padding: EdgeInsets.symmetric(
+                              vertical: 12, horizontal: 16),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
@@ -855,11 +948,119 @@ class _EventCreationPageState extends State<EventCreationPage> {
                     ),
                   ),
                 ),
+                SizedBox(height: 16),
+                Card(
+                  elevation: 2,
+                  color:
+                      Theme.of(context).colorScheme.onPrimary.withOpacity(0.1),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Suggest Optimal Timeslot",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          "Find the best timeslot for your event in the next 7 days",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey[700]),
+                        ),
+                        SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            print("Suggest Timeslot button pressed");
+                            _suggestTimeslot();
+                          },
+                          icon: const Icon(Icons.schedule),
+                          label: const Text("Suggest Timeslot"),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: Size(200, 45),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 16),
+                        if (_suggestedTimeslots.isNotEmpty) ...[
+                          Text(
+                            "Suggested Timeslots:",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                          SizedBox(height: 8),
+                          ..._suggestedTimeslots
+                              .map((timeslot) => Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 4.0),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                          vertical: 8, horizontal: 12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            "${timeslot['event_date']} at ${timeslot['event_time']}",
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                            ),
+                                          ),
+                                          Text(
+                                            "${timeslot['predicted_attendance']} people",
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ] else
+                          Text(
+                            "Press the button to see suggestions",
+                            style: TextStyle(
+                                fontSize: 14, color: Colors.grey[600]),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
 
                 const SizedBox(height: 24),
 
                 // Additional Section
-                _buildSectionHeader(context, 'Additional Details', Icons.more_horiz),
+                _buildSectionHeader(
+                    context, 'Additional Details', Icons.more_horiz),
                 Card(
                   elevation: 1,
                   margin: const EdgeInsets.symmetric(vertical: 8),
@@ -879,7 +1080,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           ),
                         ),
                         const SizedBox(height: 12),
-
                         Container(
                           height: 150,
                           width: double.infinity,
@@ -890,24 +1090,24 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           ),
                           child: _selectedImage == null
                               ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.image, size: 48, color: Colors.grey),
-                                SizedBox(height: 8),
-                                Text("No image selected"),
-                              ],
-                            ),
-                          )
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.image,
+                                          size: 48, color: Colors.grey),
+                                      SizedBox(height: 8),
+                                      Text("No image selected"),
+                                    ],
+                                  ),
+                                )
                               : ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.file(
-                              _selectedImage!,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.file(
+                                    _selectedImage!,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
                         ),
-
                         const SizedBox(height: 12),
                         Center(
                           child: ElevatedButton.icon(
@@ -916,11 +1116,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
                             label: const Text("Upload Image"),
                             style: ElevatedButton.styleFrom(
                               foregroundColor: Colors.white,
-                              backgroundColor: Theme.of(context).colorScheme.secondary,
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.secondary,
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 24),
                         _buildTextField(
                           label: 'Add Link (optional)',
@@ -929,7 +1129,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           maxLength: 200,
                           onSaved: (value) => _link = value,
                         ),
-
                         const SizedBox(height: 16),
                         Container(
                           padding: EdgeInsets.symmetric(vertical: 8),
@@ -939,10 +1138,12 @@ class _EventCreationPageState extends State<EventCreationPage> {
                           ),
                           child: SwitchListTile(
                             title: const Text('Make this event public'),
-                            secondary: Icon(Icons.public, color: Theme.of(context).colorScheme.primary),
+                            secondary: Icon(Icons.public,
+                                color: Theme.of(context).colorScheme.primary),
                             value: _isPublic,
                             activeColor: Theme.of(context).colorScheme.primary,
-                            onChanged: (value) => setState(() => _isPublic = value),
+                            onChanged: (value) =>
+                                setState(() => _isPublic = value),
                           ),
                         ),
                       ],
@@ -985,7 +1186,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
   }
 
 // Helper method to create section headers
-  Widget _buildSectionHeader(BuildContext context, String title, IconData icon) {
+  Widget _buildSectionHeader(
+      BuildContext context, String title, IconData icon) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -1109,7 +1311,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
     );
   }
 
-  Widget _buildRegistrationFormQuestion(int index, Map<String, dynamic> question) {
+  Widget _buildRegistrationFormQuestion(
+      int index, Map<String, dynamic> question) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
@@ -1158,7 +1361,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
       ),
     );
   }
-
 
 // helper function (temp)
   Future<void> _uploadDummyData() async {
