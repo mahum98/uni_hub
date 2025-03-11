@@ -9,9 +9,9 @@ class PredictionService {
     required String eventDate,
     required String eventTime,
     required double duration,
-    required bool indoor,
+    required bool indoorOutdoor,
     required String eventType,
-    int? registrationLimit,
+    int? registrationLimit, // Optional, can be null
   }) async {
     try {
       // Validate inputs
@@ -25,13 +25,17 @@ class PredictionService {
         throw Exception('Duration must be positive.');
       }
 
+      // Handle registrationLimit with default if null or invalid
+      final effectiveRegistrationLimit = registrationLimit ?? 500; // Default to 500 if null
+      print("Effective Registration Limit: $effectiveRegistrationLimit");
+
       final data = {
         'eventDate': eventDate,
         'eventTime': eventTime,
         'duration': duration,
-        'indoor': indoor,
+        'indoorOutdoor': indoorOutdoor,
         'eventType': eventType,
-        'registrationLimit': registrationLimit,
+        'registrationLimit': effectiveRegistrationLimit, // Always send a valid integer
       };
       print("Request Payload: $data");
 
@@ -56,9 +60,10 @@ class PredictionService {
     }
   }
 
+
   Future<List<Map<String, dynamic>>> suggestTimeslot({
     required double duration,
-    required bool indoor,
+    required bool indoorOutdoor,
     required String eventType,
     int? registrationLimit,
     String? eventDate,
@@ -73,7 +78,7 @@ class PredictionService {
         'eventDate': eventDate ?? DateTime.now().toIso8601String().split('T')[0],
         'eventTime': eventTime ?? "00:00:00",
         'duration': duration,
-        'indoor': indoor,
+        'indoorOutdoor': indoorOutdoor,
         'eventType': eventType,
         'registrationLimit': registrationLimit,
       };
