@@ -18,7 +18,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   bool isLoading = false;
-
+// this method should be in authService class for consistency with login
   Future<void> signUp({required String selectedAvatar}) async {
     final email = emailController.text.trim();
     final password = passwordController.text.trim();
@@ -31,6 +31,17 @@ class _SignUpPageState extends State<SignUpPage> {
 
     if (!authService.isUniEmail(email)) {
       showToast('Please use a valid "@uni.com" email.', isError: true);
+      return;
+    }
+
+    if (!authService.validatePassword(password)) {
+      Fluttertoast.showToast(
+        msg: 'Password must be 8+ chars with upper, lower, digit, special',
+        toastLength: Toast.LENGTH_LONG,
+        backgroundColor: Colors.black,
+        textColor: Colors.white,
+        fontSize: 14.0,
+      );
       return;
     }
 

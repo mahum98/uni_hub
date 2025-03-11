@@ -39,7 +39,7 @@ class _SearchPageState extends State<SearchPage> {
       final clubFuture = _clubsCollection.searchClubsByName(query);
 
       final results = await Future.wait([userFuture, clubFuture]).timeout(
-        const Duration(seconds: 10),
+        const Duration(seconds: 5),
         onTimeout: () {
           Fluttertoast.showToast(msg: "Search timed out. Please try again.");
           return [];

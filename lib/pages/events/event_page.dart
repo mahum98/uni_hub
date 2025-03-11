@@ -468,13 +468,13 @@ class _EventPageState extends State<EventPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
+      child: Expanded(
+        //padding: const EdgeInsets.all(12.0),
         child: Column(
           children: [
             _buildRegisteredUsersSection(),
             SizedBox(height: 12),
-            Row(
+           !widget.event.happened?Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 ElevatedButton(
@@ -505,7 +505,7 @@ class _EventPageState extends State<EventPage> {
                   child: Text("Show QR Code"),
                 ),
               ],
-            ),
+            ):SizedBox.shrink(),
           ],
         ),
       ),

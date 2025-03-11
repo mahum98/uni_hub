@@ -127,9 +127,7 @@ class EmailField extends StatelessWidget {
       validator: validator ??
           (value) {
             if (value == null || value.isEmpty) return 'Email is required';
-            final emailRegex = RegExp(r'^[\w-\.]+@uni\.com$');
-            if (!emailRegex.hasMatch(value)) return 'Must use a @uni.com email';
-            return null;
+             return null;
           },
       enabled: enabled ?? true,
       maxLength: 50,

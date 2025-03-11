@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 
 class PredictionService {
   static const String _apiUrl = 'https://4810-2407-d000-a-5652-f1d0-a523-db4f-e77.ngrok-free.app';
+  //static const String apiUrl = 'https://event-prediction-ae08e22489ca.herokuapp.com/';
 
   Future<Map<String, dynamic>> makePrediction({
     required String eventDate,
