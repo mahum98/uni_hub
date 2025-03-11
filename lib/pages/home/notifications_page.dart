@@ -182,8 +182,7 @@ class NotificationsPageState extends State<NotificationsPage> {
           final Map<String, List<NotificationModel>> groupedNotifications = {};
 
           for (var notification in notifications) {
-            final timestamp = DateTime.parse(notification.timestamp);
-            final now = DateTime.now();
+            final timestamp = DateFormat('MMM d, yyyy, h:mm a').parse(notification.timestamp);            final now = DateTime.now();
             final today = DateTime(now.year, now.month, now.day);
             final yesterday = DateTime(now.year, now.month, now.day - 1);
             final notificationDate =

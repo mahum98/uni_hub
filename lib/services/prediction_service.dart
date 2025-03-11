@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class PredictionService {
-  static const String _apiUrl = 'https://4810-2407-d000-a-5652-f1d0-a523-db4f-e77.ngrok-free.app';
-  //static const String apiUrl = 'https://event-prediction-ae08e22489ca.herokuapp.com/';
+  //static const String _apiUrl = 'https://4810-2407-d000-a-5652-f1d0-a523-db4f-e77.ngrok-free.app';
+  static const String apiUrl = 'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
   Future<Map<String, dynamic>> makePrediction({
     required String eventDate,
@@ -36,7 +36,7 @@ class PredictionService {
       print("Request Payload: $data");
 
       final response = await http.post(
-        Uri.parse('$_apiUrl/predict'),
+        Uri.parse('$apiUrl/predict'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       ).timeout(const Duration(seconds: 10)); // Add timeout
@@ -79,7 +79,7 @@ class PredictionService {
       };
 
       final response = await http.post(
-        Uri.parse('$_apiUrl/suggest'),
+        Uri.parse('$apiUrl/suggest'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       ).timeout(const Duration(seconds: 10));

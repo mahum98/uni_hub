@@ -1480,7 +1480,7 @@ Future<void> _uploadEventDataForTraining() async {
           })
       .toList();
 
-  final url = Uri.parse('http://127.0.0.1:5000/train');
+  final url = Uri.parse('${PredictionService.apiUrl}/train');
   final headers = {'Content-Type': 'application/json'};
   final body = jsonEncode({'events': serializedEvents});
 

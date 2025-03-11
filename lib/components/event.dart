@@ -88,7 +88,7 @@ class Event {
           : 'Other',
       isPublic: data['isPublic'] as bool? ?? false,
       location: data['location'] ?? '',
-      isIndoor: data['isOutdoor'] as bool?,
+      isIndoor: data['isIndoor'] as bool?,
       postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
       postedBy: data['postedBy'] ?? '',
       link: data['link'] as String?,
@@ -117,7 +117,7 @@ class Event {
       'eventType': eventType,
       'isPublic': isPublic,
       'location': location,
-      'isOutdoor': isIndoor,
+      'isIndoor': isIndoor,
       'postedAt': postedAt,
       'postedBy': postedBy,
       'link': link,
@@ -383,11 +383,11 @@ class EventCollection {
 
         // Check if the event is an all-day event and the date has passed
         if (event.isAllDay) {
-          DateTime eventDate = event.eventDate.toDate();
-          if (now.isAfter(eventDate)) {
+          if (now.isAfter(event.eventDate.toDate())) {
             await eventsRef.doc(doc.id).update({'happened': true});
-            print("All-day event '${event.eventName}' marked as happened.");
           }
+        } else if (event.endTime != null && now.isAfter(event.endTime!.toDate())) {
+          await eventsRef.doc(doc.id).update({'happened': true});
         }
 
         // Check if the event is time-based and the end time has passed
@@ -434,12 +434,13 @@ class EventCollection {
   // Method to increment the attendance count for an event
   Future<void> incrementAttendance(String eventId) async {
     try {
-      await eventsRef.doc(eventId).update({
-        'attendance': FieldValue.increment(1),
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        DocumentSnapshot snapshot = await transaction.get(eventsRef.doc(eventId));
+        int currentAttendance = snapshot['attendance'] ?? 0;
+        transaction.update(eventsRef.doc(eventId), {'attendance': currentAttendance + 1});
       });
-      print("Attendance count incremented for event $eventId");
     } catch (e) {
-      print("Failed to increment attendance for event $eventId: $e");
+      print("Failed to increment attendance: $e");
       throw Exception('Failed to increment attendance: $e');
     }
   }
