@@ -1,22 +1,22 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/components/club.dart';
+import 'package:intl/intl.dart';
 import 'package:uni_hub/components/announcement.dart';
+import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/components/event.dart';
+import 'package:uni_hub/components/join_request.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/event_creation_page.dart';
-import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
-import 'package:uni_hub/components/join_request.dart';
+
 import '../../components/notification_model.dart';
 import '../../services/fcm.dart';
-import '../events/event_management_page.dart';
 import 'club_management_page.dart';
 import 'members_list_page.dart';
-import 'package:intl/intl.dart';
 
 class ClubProfilePage extends StatefulWidget {
   final Club club;
@@ -563,6 +563,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     builder: (_) =>
                         ClubManagementPage(clubId: widget.club.clubID))),
           ),
+          /*
           _buildAdminActionCard(
             icon: Icons.event_available,
             label: 'Manage Events',
@@ -571,7 +572,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 MaterialPageRoute(
                     builder: (_) =>
                         EventManagementPage(clubID: widget.club.clubID))),
-          ),
+          ),*/
           _buildAdminActionCard(
             icon: Icons.event,
             label: 'Add an Event',

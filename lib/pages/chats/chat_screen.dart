@@ -4,16 +4,18 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
+import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/services/fcm.dart';
+
 import '../events/event_page_loader.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
   final String otherUsername;
   final String? otherUserId;
+
   const ChatScreen({
     Key? key,
     required this.chatId,
@@ -205,7 +207,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
-
+                  if (snapshot.hasError)
+                    return const Text("error loading messages");
                   final messages = snapshot.data ?? [];
                   return ValueListenableBuilder<String?>(
                     valueListenable: _lastDate,

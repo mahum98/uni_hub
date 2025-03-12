@@ -1,11 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/user.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-
 class Event {
   static const List<String> allowedEventTypes = [
     'Workshop',
@@ -387,7 +382,8 @@ class EventCollection {
           if (now.isAfter(event.eventDate.toDate())) {
             await eventsRef.doc(doc.id).update({'happened': true});
           }
-        } else if (event.endTime != null && now.isAfter(event.endTime!.toDate())) {
+        } else if (event.endTime != null &&
+            now.isAfter(event.endTime!.toDate())) {
           await eventsRef.doc(doc.id).update({'happened': true});
         }
 
@@ -418,27 +414,26 @@ class EventCollection {
   }
 
   // Fetch events that have not happened (where 'happened' is false)
-  Future<List<Event>> getUpcomingEvents(
-      {int limit = 10, DocumentSnapshot? startAfter}) async {
-    Query query = FirebaseFirestore.instance
-        .collection('events')
-        .where('happened', isEqualTo: false)
-        .orderBy('postedAt', descending: true)
-        .limit(limit);
-    if (startAfter != null) {
-      query = query.startAfterDocument(startAfter);
+  Future<List<Event>> getUpcomingEvents() async {
+    try {
+      QuerySnapshot querySnapshot =
+          await eventsRef.where('happened', isEqualTo: false).get();
+      return querySnapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
+    } catch (e) {
+      print("Failed to fetch happened events: $e");
+      return [];
     }
-    final snapshot = await query.get();
-    return snapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
   }
 
   // Method to increment the attendance count for an event
   Future<void> incrementAttendance(String eventId) async {
     try {
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        DocumentSnapshot snapshot = await transaction.get(eventsRef.doc(eventId));
+        DocumentSnapshot snapshot =
+            await transaction.get(eventsRef.doc(eventId));
         int currentAttendance = snapshot['attendance'] ?? 0;
-        transaction.update(eventsRef.doc(eventId), {'attendance': currentAttendance + 1});
+        transaction.update(
+            eventsRef.doc(eventId), {'attendance': currentAttendance + 1});
       });
     } catch (e) {
       print("Failed to increment attendance: $e");
