@@ -1,15 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:intl/intl.dart';
 import 'package:uni_hub/components/chat.dart';
+import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
+import 'package:uni_hub/pages/home/Reports_page.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
-import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
-import 'package:intl/intl.dart';
-
 
 class NotificationsPage extends StatefulWidget {
   @override
@@ -182,7 +182,9 @@ class NotificationsPageState extends State<NotificationsPage> {
           final Map<String, List<NotificationModel>> groupedNotifications = {};
 
           for (var notification in notifications) {
-            final timestamp = DateFormat('MMM d, yyyy, h:mm a').parse(notification.timestamp);            final now = DateTime.now();
+            final timestamp =
+                DateFormat('MMM d, yyyy, h:mm a').parse(notification.timestamp);
+            final now = DateTime.now();
             final today = DateTime(now.year, now.month, now.day);
             final yesterday = DateTime(now.year, now.month, now.day - 1);
             final notificationDate =
@@ -260,7 +262,6 @@ class NotificationsPageState extends State<NotificationsPage> {
                         Fluttertoast.showToast(
                             msg: 'Failed to load user profile.');
                       }
-                      break;
                     case 'text_message':
                       try {
                         final chat = await ChatCollection()
@@ -293,17 +294,28 @@ class NotificationsPageState extends State<NotificationsPage> {
                         debugPrint('Error navigating to chat: $e');
                         Fluttertoast.showToast(msg: 'Failed to load chat.');
                       }
-                      break;
                     // specific task navigation later (we need to fetch notifications as map for that)
                     case 'task_assignment':
-                      {
+                      try {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                               builder: (context) => MyTasksPage()),
                         );
+                      } catch (e) {
+                        debugPrint('error navigating to tasks: $e');
                       }
-                      break;
+                    case 'report':
+                      try {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  ReportsPage(userId: currentUserId!)),
+                        );
+                      } catch (e) {
+                        debugPrint('failed to load reports: $e');
+                      }
                     default:
                       debugPrint(
                           'Unhandled notification type: ${notification.type}');
@@ -350,6 +362,7 @@ class NotificationsPageState extends State<NotificationsPage> {
       gravity: ToastGravity.BOTTOM,
     );
   }
+
 // Helper method to format timestamp
   String _getTimeAgo(DateTime dateTime) {
     final difference = DateTime.now().difference(dateTime);

@@ -17,145 +17,149 @@ class ChatScreen extends StatefulWidget {
   final String? otherUserId;
 
   const ChatScreen({
-    Key? key,
+    super.key,
     required this.chatId,
     required this.otherUsername,
     this.otherUserId,
-  }) : super(key: key);
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final TextEditingController _messageController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
-  final ValueNotifier<bool> _isLoading = ValueNotifier(false);
-  final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
-  final ChatCollection chatCollection = ChatCollection();
-  final ValueNotifier<String?> _lastDate =
-      ValueNotifier<String?>(null); // Persist last date
-
+  late final TextEditingController _messageController;
+  late final ScrollController _scrollController;
+  late final ValueNotifier<bool> _isLoading;
+  final String _currentUserId = FirebaseAuth.instance.currentUser!.uid;
+  final ChatCollection _chatCollection = ChatCollection();
   bool _canSendMessage = true;
+  List<Map<String, dynamic>> _messages = [];
+  static const int _batchSize = 20;
+  bool _isFetchingMore = false;
+  DocumentSnapshot? _lastDoc;
 
   @override
   void initState() {
     super.initState();
+    _messageController = TextEditingController();
+    _scrollController = ScrollController();
+    _isLoading = ValueNotifier(false);
+    _scrollController.addListener(_scrollListener);
+    _initializeChat();
+  }
+
+  void _initializeChat() {
     _checkCanSendMessage();
     _markAsRead();
-    _scrollController.addListener(() {
-      if (_scrollController.position.atEdge) {
-        if (_scrollController.position.pixels == 0) {
-          _scrollToLatestMessage();
-        }
-      }
-    });
+    _scrollToBottom();
+  }
+
+  void _scrollListener() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isFetchingMore) {
+      _fetchMoreMessages();
+    }
   }
 
   Future<void> _checkCanSendMessage() async {
-    final chatDoc =
-        await chatCollection.chatCollection.doc(widget.chatId).get();
-    if (!chatDoc.exists) return;
+    try {
+      final chatDoc =
+          await _chatCollection.chatCollection.doc(widget.chatId).get();
+      if (!chatDoc.exists) return;
 
-    final participants = List<String>.from(chatDoc['participants'])..sort();
-    final otherUserId = participants.firstWhere((id) => id != currentUserId);
+      final participants = List<String>.from(chatDoc['participants'])..sort();
+      final otherUserId = participants.firstWhere((id) => id != _currentUserId);
 
-    final appManagersSnapshot =
-        await FirebaseFirestore.instance.collection('appManagers').get();
-    final appManagerIds = appManagersSnapshot.docs.map((doc) => doc.id).toSet();
+      final appManagersSnapshot =
+          await FirebaseFirestore.instance.collection('appManagers').get();
+      final appManagerIds =
+          appManagersSnapshot.docs.map((doc) => doc.id).toSet();
 
-    setState(() {
-      _canSendMessage = !appManagerIds.contains(otherUserId);
-    });
+      setState(() => _canSendMessage = !appManagerIds.contains(otherUserId));
+    } catch (e) {
+      debugPrint('Error checking send permission: $e');
+    }
   }
 
-  void _sendNotification(String text) async {
+  Future<void> _sendMessage() async {
+    final text = _messageController.text.trim();
+    if (!_canSendMessage || text.isEmpty || _isLoading.value) return;
+
+    _isLoading.value = true;
+    try {
+      _messageController.clear();
+      final senderName =
+          await StudentUsersCollection().getUsername(_currentUserId);
+      await _chatCollection.sendMessage(
+        chatId: widget.chatId,
+        senderId: _currentUserId,
+        senderName: senderName,
+        text: text,
+      );
+      await _sendNotification(text);
+      _scrollToBottom();
+    } catch (e) {
+      _showErrorMessage('Failed to send message');
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  Future<void> _sendNotification(String text) async {
     if (!_canSendMessage) return;
     try {
-      // Get list of receiver IDs
       final receiverIds =
-          await chatCollection.getReceiverIds(widget.chatId, currentUserId);
-      if (receiverIds.isEmpty) {
-        print('No receivers found for notification');
-        return;
-      }
-      // Check if this is a group chat (chatId corresponds to a club)
-      String notificationTitle;
+          await _chatCollection.getReceiverIds(widget.chatId, _currentUserId);
+      if (receiverIds.isEmpty) return;
+
       final clubDoc = await FirebaseFirestore.instance
           .collection('clubs')
           .doc(widget.chatId)
           .get();
-      if (clubDoc.exists) {
-        final clubName = clubDoc.data()?['clubName'] ?? 'Unknown Club';
-        notificationTitle =
-            'You have received a text message in $clubName group';
-      } else {
-        final currentUserName =
-            await StudentUsersCollection().getUsername(currentUserId);
-        notificationTitle = 'Message from $currentUserName';
-      }
+      final isGroupChat = clubDoc.exists;
+      final notificationTitle = isGroupChat
+          ? 'You have received a text message in ${clubDoc.data()?['clubName'] ?? 'Unknown Club'} group'
+          : 'Message from ${await StudentUsersCollection().getUsername(_currentUserId)}';
 
-      // Send notifications to each receiver
+      final notificationTasks = <Future>[];
+      final fcmTasks = <Future>[];
+      final receiverTokens = await _chatCollection.getReceiverFcmTokens(
+          widget.chatId, _currentUserId);
+
       for (final receiverId in receiverIds) {
         final notificationDocRef =
             FirebaseFirestore.instance.collection('notifications').doc();
-        await NotificationModel.addNotification(
+        notificationTasks.add(NotificationModel.addNotification(
           NotificationModel(
             notificationID: notificationDocRef.id,
-            senderId: currentUserId,
+            senderId: _currentUserId,
             receiverId: receiverId,
             type: 'text_message',
             timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
             message: notificationTitle,
             isRead: false,
           ),
-        );
+        ));
+
+        if (receiverTokens.containsKey(receiverId)) {
+          fcmTasks.add(FCMService().sendNotificationViaFCM(
+            receiverTokens[receiverId]!,
+            notificationTitle,
+            text,
+            {
+              'type': 'text_message',
+              'chatId': widget.chatId,
+              'senderId': _currentUserId
+            },
+          ));
+        }
       }
 
-      // Send FCM notifications
-      final receiverTokens = await chatCollection.getReceiverFcmTokens(
-          widget.chatId, currentUserId);
-      for (final receiverId in receiverTokens.keys) {
-        final receiverToken = receiverTokens[receiverId]!;
-        await FCMService().sendNotificationViaFCM(
-          receiverToken,
-          notificationTitle,
-          text,
-          {
-            'type': 'text_message',
-            'chatId': widget.chatId,
-            'senderId': currentUserId,
-          },
-        );
-      }
+      await Future.wait([...notificationTasks, ...fcmTasks]);
     } catch (e) {
-      print('Failed to send notification: $e');
-    }
-  }
-
-  void _sendMessage() async {
-    if (!_canSendMessage ||
-        _messageController.text.trim().isEmpty ||
-        _isLoading.value) return;
-
-    _isLoading.value = true;
-    try {
-      final text = _messageController.text.trim();
-      _messageController.clear();
-      final senderName =
-          await StudentUsersCollection().getUsername(currentUserId);
-      await chatCollection.sendMessage(
-        chatId: widget.chatId,
-        senderId: currentUserId,
-        senderName: senderName,
-        text: text,
-      );
-      _sendNotification(text);
-      _scrollToLatestMessage();
-    } catch (e) {
-      _showErrorMessage('Failed to send message');
-    } finally {
-      _isLoading.value = false;
+      debugPrint('Failed to send notification: $e');
     }
   }
 
@@ -166,247 +170,262 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Future<void> _markAsRead() async {
+    try {
+      await NotificationModel.deleteMessageNotifications(
+          _currentUserId, widget.otherUserId ?? '');
+    } catch (e) {
+      debugPrint('Error marking as read: $e');
+    }
+  }
+
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollController.animateTo(
+          0.0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
+  Future<void> _fetchMoreMessages() async {
+    if (_isFetchingMore || _lastDoc == null) return;
+    _isFetchingMore = true;
+
+    try {
+      final query = _chatCollection.chatCollection
+          .doc(widget.chatId)
+          .collection('messages')
+          .orderBy('timestamp', descending: true)
+          .startAfterDocument(_lastDoc!)
+          .limit(_batchSize);
+
+      final snapshot = await query.get();
+      final newDocs = snapshot.docs;
+
+      if (newDocs.isNotEmpty) {
+        final newMessages = newDocs.map((doc) {
+          final data = doc.data();
+          data['msgId'] = doc.id;
+          return data;
+        }).toList();
+
+        setState(() {
+          _messages.addAll(newMessages);
+          _lastDoc = newDocs.last;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching more messages: $e');
+    } finally {
+      _isFetchingMore = false;
+    }
+  }
+
+  void _updateMessages(List<QueryDocumentSnapshot> newDocs) {
+    final newMessages = newDocs.map((doc) {
+      final data = doc.data() as Map<String, dynamic>;
+      data['msgId'] = doc.id;
+      return data;
+    }).toList();
+
+    final uniqueMessages = newMessages
+        .where((msg) => !_messages.any((m) => m['msgId'] == msg['msgId']))
+        .toList();
+    if (uniqueMessages.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        setState(() {
+          _messages = [...uniqueMessages, ..._messages]..sort((a, b) =>
+              (b['timestamp'] as Timestamp)
+                  .compareTo(a['timestamp'] as Timestamp));
+          _lastDoc = newDocs.last; // Update _lastDoc for pagination
+        });
+      });
+    }
+  }
+
   @override
   void dispose() {
     _messageController.dispose();
+    _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();
     _isLoading.dispose();
-    _lastDate.dispose();
     _markAsRead();
     super.dispose();
-  }
-
-  Future<void> _markAsRead() async {
-    await NotificationModel.deleteMessageNotifications(
-        currentUserId, widget.otherUserId ?? '');
-  }
-
-  void _scrollToLatestMessage() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        0.0,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.otherUsername),
-      ),
+      appBar: AppBar(title: Text(widget.otherUsername)),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
-              child: StreamBuilder<List<TextMessage>>(
-                stream: chatCollection.getMessages(widget.chatId),
+              child: StreamBuilder<QuerySnapshot>(
+                stream: _chatCollection.chatCollection
+                    .doc(widget.chatId)
+                    .collection('messages')
+                    .orderBy('timestamp', descending: true)
+                    .limit(_batchSize)
+                    .snapshots(),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      _messages.isEmpty) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  if (snapshot.hasError)
-                    return const Text("error loading messages");
-                  final messages = snapshot.data ?? [];
-                  return ValueListenableBuilder<String?>(
-                    valueListenable: _lastDate,
-                    builder: (context, lastDate, child) {
-                      return ListView.builder(
-                        reverse: true,
-                        controller: _scrollController,
-                        itemCount: messages.length,
-                        itemBuilder: (context, index) {
-                          final message = messages[index];
-                          final isMe = message.senderId == currentUserId;
-                          final messageDate = DateFormat('MMM dd, yyyy')
-                              .format(message.timestamp);
-                          final showDateHeader =
-                              lastDate == null || lastDate != messageDate;
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return const Center(child: Text('No messages yet'));
+                  }
 
-                          // Update lastDate only if it's a new date
-                          if (showDateHeader) _lastDate.value = messageDate;
+                  if (snapshot.hasData) {
+                    if (_messages.isEmpty) {
+                      _messages = snapshot.data!.docs.map((doc) {
+                        final data = doc.data() as Map<String, dynamic>;
+                        data['msgId'] = doc.id;
+                        return data;
+                      }).toList();
+                      _lastDoc = snapshot.data!.docs.last;
+                    } else {
+                      _updateMessages(snapshot.data!.docs);
+                    }
+                  }
 
-                          return Column(
-                            children: [
-                              if (showDateHeader)
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  child: Center(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .surface,
-                                        borderRadius: const BorderRadius.all(
-                                            Radius.circular(10)),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color:
-                                                Colors.black.withOpacity(0.1),
-                                            blurRadius: 4,
-                                            offset: const Offset(2, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Text(
-                                        messageDate,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                  return ListView.builder(
+                    reverse: true,
+                    controller: _scrollController,
+                    itemCount: _messages.length + (_isFetchingMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _messages.length) {
+                        return const Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+
+                      final message = _messages[index];
+                      final isMe = message['senderId'] == _currentUserId;
+                      final timestamp =
+                          (message['timestamp'] as Timestamp?)?.toDate();
+                      final text = message['text'] ?? '';
+                      final senderName = message['senderName'] ?? 'Unknown';
+                      final msgId = message['msgId'] as String;
+
+                      // Determine if date header should be shown (like WhatsApp)
+                      bool showDateHeader = false;
+                      if (index == _messages.length - 1) {
+                        showDateHeader =
+                            true; // Always show for the oldest message in view
+                      } else {
+                        final prevMessage = _messages[index + 1];
+                        final prevTimestamp =
+                            (prevMessage['timestamp'] as Timestamp?)?.toDate();
+                        if (timestamp != null && prevTimestamp != null) {
+                          final currentDate =
+                              DateFormat('MMM dd, yyyy').format(timestamp);
+                          final prevDate =
+                              DateFormat('MMM dd, yyyy').format(prevTimestamp);
+                          showDateHeader = currentDate != prevDate;
+                        }
+                      }
+
+                      return Column(
+                        children: [
+                          if (showDateHeader && timestamp != null)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 8.0),
+                              child: Text(
+                                DateFormat('MMM dd, yyyy').format(timestamp),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
                                 ),
-                              _buildMessageBubble(
-                                context,
-                                message.text,
-                                message.timestamp,
-                                isMe,
-                                message.msgId,
-                                message.senderName,
                               ),
-                            ],
-                          );
-                        },
+                            ),
+                          _buildMessageBubble(context, text, timestamp, isMe,
+                              msgId, senderName),
+                        ],
                       );
                     },
                   );
                 },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(10.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _messageController,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        hintText: _canSendMessage
-                            ? "Type a message..."
-                            : "Cannot send messages to App Manager",
-                        hintStyle: const TextStyle(fontSize: 16),
-                        filled: true,
-                        fillColor: Theme.of(context).colorScheme.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabled: _canSendMessage,
-                      ),
-                      enabled: _canSendMessage,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _isLoading,
-                    builder: (context, isLoading, child) {
-                      return CircleAvatar(
-                        backgroundColor: isLoading
-                            ? Colors.grey
-                            : _canSendMessage
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.grey,
-                        child: IconButton(
-                          icon: const Icon(Icons.send),
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          onPressed: _canSendMessage && !isLoading
-                              ? _sendMessage
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+            _buildMessageInput(),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMessageBubble(BuildContext context, String text,
-      DateTime? timestamp, bool isMe, String msgId, String? senderName) {
-    final displayName =
-        senderName?.replaceFirst('App Manager-', '') ?? senderName ?? 'Unknown';
-    final isAppManager = senderName?.startsWith('App Manager-') ?? false;
+  Widget _buildMessageInput() {
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _messageController,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: _canSendMessage
+                    ? 'Type a message...'
+                    : 'Cannot send messages to App recruiters',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+                enabled: _canSendMessage,
+              ),
+              enabled: _canSendMessage,
+            ),
+          ),
+          const SizedBox(width: 8),
+          ValueListenableBuilder<bool>(
+            valueListenable: _isLoading,
+            builder: (context, isLoading, _) => IconButton(
+              icon: const Icon(Icons.send),
+              color: isLoading || !_canSendMessage
+                  ? Colors.grey
+                  : Theme.of(context).colorScheme.primary,
+              onPressed: _canSendMessage && !isLoading ? _sendMessage : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
+  Widget _buildMessageBubble(
+    BuildContext context,
+    String text,
+    DateTime? timestamp,
+    bool isMe,
+    String msgId,
+    String senderName,
+  ) {
+    final displayName = senderName.replaceFirst('App Manager-', '');
+    final isAppManager = senderName.startsWith('App Manager-');
     final linkPattern = RegExp(r'unihub://event/[^\s]+');
     final linkMatch = linkPattern.firstMatch(text);
 
-    Widget messageContent;
-    if (linkMatch != null) {
-      final beforeLink = text.substring(0, linkMatch.start);
-      final linkText = text.substring(linkMatch.start, linkMatch.end);
-      final afterLink = text.substring(linkMatch.end);
+    Widget messageContent = linkMatch != null
+        ? _buildRichText(context, text, linkMatch, isMe)
+        : Text(
+            text,
+            style: TextStyle(color: isMe ? Colors.white : Colors.black87),
+          );
 
-      messageContent = RichText(
-        text: TextSpan(
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isMe
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context).colorScheme.onSurface,
-              ),
-          children: [
-            TextSpan(text: beforeLink),
-            TextSpan(
-              text: linkText,
-              style: TextStyle(
-                color: isMe
-                    ? Theme.of(context).colorScheme.onPrimary.withOpacity(0.8)
-                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                decoration: TextDecoration.underline,
-              ),
-              recognizer: TapGestureRecognizer()
-                ..onTap = () {
-                  final uri = Uri.parse(linkText);
-                  final eventId = uri.pathSegments.isNotEmpty
-                      ? uri.pathSegments.last
-                      : null;
-                  if (eventId != null) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => EventPageLoader(eventId: eventId),
-                      ),
-                    );
-                  }
-                },
-            ),
-            TextSpan(text: afterLink),
-          ],
-        ),
-      );
-    } else {
-      messageContent = Text(
-        text,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: isMe
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Theme.of(context).colorScheme.onSurface,
-            ),
-      );
-    }
-
-    Widget msgBubble = Padding(
+    Widget bubble = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.75,
-          ),
+          constraints:
+              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
           child: Container(
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
@@ -414,20 +433,13 @@ class _ChatScreenState extends State<ChatScreen> {
                   ? Theme.of(context).colorScheme.primary
                   : isAppManager
                       ? Colors.orange[100]!
-                      : Theme.of(context).colorScheme.secondary,
+                      : Colors.grey[300]!,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(12),
                 topRight: const Radius.circular(12),
                 bottomLeft: Radius.circular(isMe ? 12 : 0),
                 bottomRight: Radius.circular(isMe ? 0 : 12),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 4,
-                  offset: const Offset(2, 2),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment:
@@ -438,27 +450,17 @@ class _ChatScreenState extends State<ChatScreen> {
                     displayName,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: isAppManager
-                          ? Colors.orange
-                          : Theme.of(context).disabledColor,
+                      color: isAppManager ? Colors.orange : Colors.black54,
                     ),
                   ),
                 messageContent,
-                const SizedBox(height: 4),
                 if (timestamp != null)
                   Text(
                     DateFormat('hh:mm a').format(timestamp),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: isMe
-                              ? Theme.of(context)
-                                  .colorScheme
-                                  .onPrimary
-                                  .withOpacity(0.7)
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withOpacity(0.7),
-                        ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isMe ? Colors.white70 : Colors.black54,
+                    ),
                   ),
               ],
             ),
@@ -478,36 +480,77 @@ class _ChatScreenState extends State<ChatScreen> {
               child: const Icon(Icons.delete, color: Colors.white),
             ),
             confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
-            onDismissed: (_) {},
-            child: msgBubble,
+            onDismissed: (_) {
+              setState(() {
+                _messages.removeWhere((msg) => msg['msgId'] == msgId);
+              });
+            },
+            child: bubble,
           )
-        : msgBubble;
+        : bubble;
   }
 
+// Add this method to _ChatScreenState if not already present
   Future<bool?> _showDeleteConfirmation(BuildContext context, String msgId) {
     return showDialog<bool>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Delete Message"),
-          content: const Text("Are you sure you want to delete this message?"),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text("Cancel"),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.of(context).pop(true);
-                await chatCollection.deleteMessage(
+      builder: (context) => AlertDialog(
+        title: const Text("Delete Message"),
+        content: const Text("Are you sure you want to delete this message?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () async {
+              try {
+                await _chatCollection.deleteMessage(
                     chatId: widget.chatId, messageId: msgId);
-                print('msg deleted');
+                debugPrint('Message deleted: $msgId');
+              } catch (e) {
+                debugPrint('Error deleting message: $e');
+                _showErrorMessage('Failed to delete message');
+              }
+              Navigator.pop(context, true);
+            },
+            child: const Text("Delete", style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRichText(
+      BuildContext context, String text, RegExpMatch linkMatch, bool isMe) {
+    final beforeLink = text.substring(0, linkMatch.start);
+    final linkText = text.substring(linkMatch.start, linkMatch.end);
+    final afterLink = text.substring(linkMatch.end);
+
+    return RichText(
+      text: TextSpan(
+        style: TextStyle(color: isMe ? Colors.white : Colors.black87),
+        children: [
+          TextSpan(text: beforeLink),
+          TextSpan(
+            text: linkText,
+            style: const TextStyle(
+                color: Colors.blue, decoration: TextDecoration.underline),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                final uri = Uri.parse(linkText);
+                final eventId = uri.pathSegments.lastOrNull;
+                if (eventId != null) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => EventPageLoader(eventId: eventId)),
+                  );
+                }
               },
-              child: const Text("Delete"),
-            ),
-          ],
-        );
-      },
+          ),
+          TextSpan(text: afterLink),
+        ],
+      ),
     );
   }
 }

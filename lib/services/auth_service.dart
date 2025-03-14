@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/pages/home/homepage.dart';
-import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/authentication/on_boarding_page.dart';
+import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/home/homepage.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -124,14 +124,14 @@ class AuthService {
             msg: 'this account is suspended. contact support',
             toastLength: Toast.LENGTH_LONG);
     } on FirebaseAuthException catch (e) {
+      print(e);
       String message;
       switch (e.code) {
         case 'invalid-email':
           message = 'Invalid email format';
-          break;
         case 'invalid-credential':
           message = 'Incorrect email or password';
-          break;
+          rethrow; // Rethrow to handle in LoginPage for attempt counting
         default:
           message = 'Login failed';
       }
@@ -142,8 +142,8 @@ class AuthService {
         textColor: Colors.white,
         fontSize: 14.0,
       );
-      rethrow; // Rethrow to handle in LoginPage for attempt counting
     } catch (e) {
+      print(e);
       Fluttertoast.showToast(
         msg: 'Unexpected error during login',
         toastLength: Toast.LENGTH_LONG,
@@ -151,7 +151,6 @@ class AuthService {
         textColor: Colors.white,
         fontSize: 14.0,
       );
-      rethrow;
     }
   }
 
@@ -164,14 +163,12 @@ class AuthService {
     return emailRegex.hasMatch(email);
   }
 
-
   // Validate password format (SEC-4)
   bool validatePassword(String password) {
     final passwordRegex = RegExp(
         r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$');
     return passwordRegex.hasMatch(password);
   }
-
 
   Future<void> sendAccountLockEmail(String email) async {
     try {

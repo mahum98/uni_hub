@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uni_hub/authentication/fields.dart';
 import 'package:uni_hub/authentication/signup_page.dart';
 import 'package:uni_hub/services/auth_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -26,6 +26,7 @@ class _LoginPageState extends State<LoginPage> {
 
   int _failedAttempts = 0;
   bool _isLocked = false;
+  bool _isLogging = false;
   DateTime? _lockoutTime;
 
   @override
@@ -138,6 +139,7 @@ class _LoginPageState extends State<LoginPage> {
       );
       return;
     }
+    setState(() => _isLogging = true);
 
     String email = _emailController.text.trim();
     String password = _passwordController.text.trim();
@@ -150,25 +152,29 @@ class _LoginPageState extends State<LoginPage> {
         textColor: Colors.white,
         fontSize: 14.0,
       );
+      setState(() => _isLogging = false);
+
       return;
     }
 
     try {
-      await _authService.login(
+      await _authService
+          .login(
         email: email,
         password: password,
         context: context,
       )
-          /*.timeout(const Duration(seconds: 2), onTimeout: () {
+          .timeout(const Duration(seconds: 2), onTimeout: () {
         throw TimeoutException("Login timed out after 2 seconds"); // perf nfr
-      })*/
-          ;
+      });
 
+      setState(() => _isLogging = false);
       // Reset failed attempts on successful login
       _resetLockout();
     } catch (e) {
       setState(() {
         _failedAttempts++;
+        _isLogging = false;
       });
 
       // Save new failed attempt count
@@ -197,9 +203,8 @@ class _LoginPageState extends State<LoginPage> {
         String attemptMessage = _failedAttempts >= 3
             ? "Warning: ${5 - _failedAttempts} attempts left!"
             : "Login failed. Check credentials.";
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(attemptMessage)),
-        );
+        Fluttertoast.showToast(
+            msg: attemptMessage, toastLength: Toast.LENGTH_LONG);
       }
     }
   }
@@ -282,7 +287,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 40),
                         ElevatedButton(
-                          onPressed: _isLocked ? null : _login,
+                          onPressed: _isLocked || _isLogging ? null : _login,
                           style: ElevatedButton.styleFrom(
                             backgroundColor:
                                 Theme.of(context).colorScheme.primary,

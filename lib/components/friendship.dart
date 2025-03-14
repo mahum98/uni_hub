@@ -37,6 +37,14 @@ class FriendshipsCollection {
   final CollectionReference friendshipsCollection =
       FirebaseFirestore.instance.collection('friendships');
 
+  Stream<List<DocumentSnapshot>> getNewFriendsAsStream(String userId) {
+    return FirebaseFirestore.instance
+        .collection('friendships')
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs);
+  }
+
   Future<String> friendshipStatus(String userId1, String userId2) async {
     try {
       // Fetch the friendship document where the status is "accepted"
