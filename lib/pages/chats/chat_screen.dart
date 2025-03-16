@@ -376,8 +376,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 hintText: _canSendMessage
                     ? 'Type a message...'
                     : 'Cannot send messages to App recruiters',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+                //  border:
+                //    OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
                 enabled: _canSendMessage,
               ),
               enabled: _canSendMessage,

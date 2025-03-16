@@ -15,115 +15,106 @@ class Event {
 
   final String eventID;
   final String clubID;
-  final String description;
-  final Timestamp eventDate; // Start date
-  final Timestamp? endDate; // New field for multi-day events
-  final Timestamp? startTime;
-  final Timestamp? endTime;
-  final int? duration;
-  final bool isAllDay;
   final String eventName;
   final String eventType;
-  final bool isPublic;
+  final String description;
   final String location;
-  final bool? isIndoor; // true = indoor, false = outdoor
-  final Timestamp postedAt;
+  final Timestamp eventDate; // Now includes start time
+  final Timestamp endDate; // Now includes end time
+  final bool isAllDay;
+  final bool isPublic;
   final String postedBy;
+  final Timestamp postedAt;
   final String? link;
   final bool happened;
   final String eventImgUrl;
   final List<Map<String, dynamic>>? registrationForm;
   final int? registrationLimit;
   final String? qrCode;
-  final int attendance; // New field for attendance count
+  final int duration; // Stored duration in hours
+  final bool isIndoor;
+  final int attendance;
 
   Event({
     required this.eventID,
     required this.clubID,
-    required this.description,
-    required this.eventDate,
-    this.endDate,
-    this.startTime,
-    this.endTime,
-    this.duration = 0,
-    required this.isAllDay,
     required this.eventName,
     required this.eventType,
-    required this.isPublic,
+    required this.description,
     required this.location,
-    required this.isIndoor,
-    required this.postedAt,
+    required this.eventDate,
+    required this.endDate,
+    required this.isAllDay,
+    required this.isPublic,
     required this.postedBy,
+    required this.postedAt,
     this.link,
     required this.happened,
-    required this.eventImgUrl,
+    this.eventImgUrl = "no image",
     this.registrationForm,
     this.registrationLimit,
     this.qrCode,
-    this.attendance = 0, // Default to 0
+    required this.duration,
+    required this.isIndoor,
+    this.attendance = 0,
   }) : assert(
           allowedEventTypes.contains(eventType),
           'Invalid event type. Allowed types: $allowedEventTypes',
         );
 
-  factory Event.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return Event(
-      eventID: doc.id,
-      clubID: data['clubID'] ?? '',
-      description: data['description'] ?? '',
-      eventDate: data['eventDate'] as Timestamp? ?? Timestamp.now(),
-      endDate: data['endDate'] as Timestamp?,
-      startTime: data['startTime'] as Timestamp?,
-      endTime: data['endTime'] as Timestamp?,
-      duration: data['duration'] as int?,
-      isAllDay: data['isAllDay'] as bool? ?? false,
-      eventName: data['eventName'] ?? '',
-      eventType: allowedEventTypes.contains(data['eventType'])
-          ? data['eventType']
-          : 'Other',
-      isPublic: data['isPublic'] as bool? ?? false,
-      location: data['location'] ?? '',
-      isIndoor: data['isIndoor'] as bool?,
-      postedAt: data['postedAt'] as Timestamp? ?? Timestamp.now(),
-      postedBy: data['postedBy'] ?? '',
-      link: data['link'] as String?,
-      happened: data['happened'] as bool? ?? false,
-      eventImgUrl: data['eventImageUrl'] ?? "no image",
-      registrationForm: (data['registrationForm'] as List<dynamic>?)
-          ?.map((e) => Map<String, dynamic>.from(e))
-          .toList(),
-      registrationLimit: data['registrationLimit'],
-      qrCode: data['qrCode'] as String?,
-      attendance: data['attendance'] as int? ?? 0, // Initialize attendance
-    );
-  }
-
   Map<String, dynamic> toMap() {
     return {
+      'eventID': eventID,
       'clubID': clubID,
-      'description': description,
-      'eventDate': eventDate,
-      'endDate': endDate,
-      'startTime': startTime,
-      'endTime': endTime,
-      'duration': duration,
-      'isAllDay': isAllDay,
       'eventName': eventName,
       'eventType': eventType,
-      'isPublic': isPublic,
+      'description': description,
       'location': location,
-      'isIndoor': isIndoor,
-      'postedAt': postedAt,
+      'eventDate': eventDate,
+      'endDate': endDate,
+      'isAllDay': isAllDay,
+      'isPublic': isPublic,
       'postedBy': postedBy,
+      'postedAt': postedAt,
       'link': link,
       'happened': happened,
       'eventImgUrl': eventImgUrl,
       'registrationForm': registrationForm,
       'registrationLimit': registrationLimit,
       'qrCode': qrCode,
-      'attendance': attendance, // Add attendance to map
+      'duration': duration,
+      'isIndoor': isIndoor,
+      'attendance': attendance,
     };
+  }
+
+  factory Event.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return Event(
+      eventID: doc.id,
+      clubID: data['clubID'] ?? '',
+      eventName: data['eventName'] ?? 'Unnamed Event',
+      eventType: data['eventType'] ?? 'Unknown',
+      description: data['description'] ?? '',
+      location: data['location'] ?? 'TBA',
+      eventDate: data['eventDate'] ?? Timestamp.now(),
+      endDate: data['endDate'] ?? data['eventDate'] ?? Timestamp.now(),
+      isAllDay: data['isAllDay'] ?? false,
+      isPublic: data['isPublic'] ?? false,
+      postedBy: data['postedBy'] ?? '',
+      postedAt: data['postedAt'] ?? Timestamp.now(),
+      link: data['link'],
+      happened: data['happened'] ?? false,
+      eventImgUrl: data['eventImgUrl'] ?? "no image",
+      registrationForm: (data['registrationForm'] as List<dynamic>?)
+          ?.cast<Map<String, dynamic>>(),
+      registrationLimit: data['registrationLimit'],
+      qrCode: data['qrCode'],
+      duration: data['duration'] ?? 2,
+      // Default to 2 hours if missing
+      isIndoor: data['isIndoor'] ?? false,
+      attendance: data['attendance'] ?? 0,
+    );
   }
 }
 
@@ -368,32 +359,20 @@ class EventCollection {
   // Method to update 'happened' field for all the events that have passed
   Future<void> updateEventStatus() async {
     try {
-      // Fetch all events
       QuerySnapshot querySnapshot = await eventsRef.get();
 
       for (var doc in querySnapshot.docs) {
         Event event = Event.fromFirestore(doc);
-
-        // Get the current date and time
         DateTime now = DateTime.now();
 
-        // Check if the event is an all-day event and the date has passed
         if (event.isAllDay) {
           if (now.isAfter(event.eventDate.toDate())) {
             await eventsRef.doc(doc.id).update({'happened': true});
+            print("All-day event '${event.eventName}' marked as happened.");
           }
-        } else if (event.endTime != null &&
-            now.isAfter(event.endTime!.toDate())) {
+        } else if (now.isAfter(event.endDate.toDate())) {
           await eventsRef.doc(doc.id).update({'happened': true});
-        }
-
-        // Check if the event is time-based and the end time has passed
-        if (event.endTime != null) {
-          DateTime endTime = event.endTime!.toDate();
-          if (now.isAfter(endTime)) {
-            await eventsRef.doc(doc.id).update({'happened': true});
-            print("Time-based event '${event.eventName}' marked as happened.");
-          }
+          print("Time-based event '${event.eventName}' marked as happened.");
         }
       }
     } catch (e) {
@@ -440,54 +419,54 @@ class EventCollection {
       throw Exception('Failed to increment attendance: $e');
     }
   }
-  //
-  // Future<int> predictAttendance() async {
-  //   final firestore = FirebaseFirestore.instance;
-  //
-  //   // Fetch events
-  //   final eventsSnapshot = await firestore.collection('events').get();
-  //   final events = eventsSnapshot.docs.map((doc) => doc.data()).toList();
-  //
-  //   // Fetch users
-  //   final usersSnapshot = await firestore.collection('users').get();
-  //   final users = usersSnapshot.docs.map((doc) => doc.data()).toList();
-  //
-  //   // Fetch semester calendar
-  //   final calendarSnapshot =
-  //       await firestore.collection('semester_calendar').get();
-  //   final semesterCalendar = calendarSnapshot.docs.isNotEmpty
-  //       ? calendarSnapshot.docs.first.data()
-  //       : {"holidays": [], "examPeriods": []};
-  //
-  //   // The event to predict
-  //   final eventData = {
-  //     "eventDate": "2025-04-07T00:00:00Z",
-  //     "startTime": "2025-04-07T14:00:00Z",
-  //     "duration": 2,
-  //     "eventType": "Workshop",
-  //     "indoorOutdoor": true
-  //   };
-  //
-  //   // Combine data to send to backend
-  //   final payload = {
-  //     "eventData": eventData,
-  //     "events": events,
-  //     "users": users,
-  //     "semester_calendar": semesterCalendar,
-  //   };
-  //
-  //   // Send to backend
-  //   final response = await http.post(
-  //     Uri.parse('http://localhost:5000/predict_attendance'),
-  //     headers: {'Content-Type': 'application/json'},
-  //     body: jsonEncode(payload),
-  //   );
-  //
-  //   if (response.statusCode == 200) {
-  //     final data = jsonDecode(response.body);
-  //     return data['predictedAttendance'];
-  //   } else {
-  //     throw Exception('Failed to predict attendance: ${response.body}');
-  //   }
-  // }
+//
+// Future<int> predictAttendance() async {
+//   final firestore = FirebaseFirestore.instance;
+//
+//   // Fetch events
+//   final eventsSnapshot = await firestore.collection('events').get();
+//   final events = eventsSnapshot.docs.map((doc) => doc.data()).toList();
+//
+//   // Fetch users
+//   final usersSnapshot = await firestore.collection('users').get();
+//   final users = usersSnapshot.docs.map((doc) => doc.data()).toList();
+//
+//   // Fetch semester calendar
+//   final calendarSnapshot =
+//       await firestore.collection('semester_calendar').get();
+//   final semesterCalendar = calendarSnapshot.docs.isNotEmpty
+//       ? calendarSnapshot.docs.first.data()
+//       : {"holidays": [], "examPeriods": []};
+//
+//   // The event to predict
+//   final eventData = {
+//     "eventDate": "2025-04-07T00:00:00Z",
+//     "startTime": "2025-04-07T14:00:00Z",
+//     "duration": 2,
+//     "eventType": "Workshop",
+//     "indoorOutdoor": true
+//   };
+//
+//   // Combine data to send to backend
+//   final payload = {
+//     "eventData": eventData,
+//     "events": events,
+//     "users": users,
+//     "semester_calendar": semesterCalendar,
+//   };
+//
+//   // Send to backend
+//   final response = await http.post(
+//     Uri.parse('http://localhost:5000/predict_attendance'),
+//     headers: {'Content-Type': 'application/json'},
+//     body: jsonEncode(payload),
+//   );
+//
+//   if (response.statusCode == 200) {
+//     final data = jsonDecode(response.body);
+//     return data['predictedAttendance'];
+//   } else {
+//     throw Exception('Failed to predict attendance: ${response.body}');
+//   }
+// }
 }

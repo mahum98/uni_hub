@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:uni_hub/authentication/on_boarding_page.dart';
 import 'package:uni_hub/authentication/fields.dart';
+import 'package:uni_hub/authentication/on_boarding_page.dart';
 import 'package:uni_hub/services/auth_service.dart';
+
 import '../components/user.dart';
 
 class SignUpPage extends StatefulWidget {
@@ -54,11 +57,14 @@ class _SignUpPageState extends State<SignUpPage> {
         return;
       }
 // !Select department before making new user! here >>
-      UserCredential userCredential = await auth.createUserWithEmailAndPassword(
+      UserCredential userCredential = await auth
+          .createUserWithEmailAndPassword(
         email: email,
         password: password,
-      );
-
+      )
+          .timeout(const Duration(seconds: 2), onTimeout: () {
+        throw TimeoutException("Login timed out after 2 seconds"); // perf nfr
+      });
       String userId = userCredential.user!.uid;
       await StudentUsersCollection().addUserInfo(
         userId: userId,

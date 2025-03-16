@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 
 class Data {
@@ -34,6 +35,7 @@ class StudentUser {
   final String email;
   final String username;
   final String profilePicture;
+
   // final String userRole;
   final int friendCount;
   final String department;
@@ -397,17 +399,30 @@ class StudentUsersCollection {
           .collection('users')
           .doc(userID)
           .collection('calendar')
-          .doc(event.eventID) // Use the eventID as the document ID
+          .doc(event.eventID)
           .set({
         'eventName': event.eventName,
         'eventDate': event.eventDate,
         'eventTime': event.isAllDay
             ? "All Day"
-            : "${event.startTime} - ${event.endTime}",
+            : "${DateFormat('HH:mm').format(event.eventDate.toDate())} - "
+                "${DateFormat('HH:mm').format(event.endDate.toDate())}",
       });
       print("Event added to calendar.");
     } catch (e) {
       print("Error adding event to calendar: $e");
     }
   }
+
+  /*Future<void> addEventToUserCalendar(String userId, Event event) async {
+    try {
+      final callable =
+          FirebaseFunctions.instance.httpsCallable('addEventToCalendar');
+      final result = await callable.call({'eventId': event.eventID});
+      print(result.data['message']);
+    } catch (e) {
+      print('Error calling addEventToCalendar: $e');
+      Fluttertoast.showToast(msg: 'Failed to add event to calendar');
+    }
+  }*/
 }

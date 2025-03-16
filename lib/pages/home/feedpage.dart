@@ -1,7 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/chat_selection_screen.dart';
@@ -10,6 +11,7 @@ import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/home/calendar_page.dart';
 import 'package:uni_hub/pages/home/profile_page.dart';
 import 'package:uni_hub/pages/home/search_page.dart';
+
 import '../../themes/custom_scaffold.dart';
 import 'notifications_page.dart';
 
@@ -209,16 +211,15 @@ class _FeedPageState extends State<FeedPage> {
     String eventTimeDisplay;
     if (event.isAllDay) {
       eventTimeDisplay = "All Day";
-    } else if (event.startTime != null && event.endTime != null) {
-      eventTimeDisplay =
-          "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
-          "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
     } else {
-      eventTimeDisplay = "No Time Provided";
+      final startTime = TimeOfDay.fromDateTime(event.eventDate.toDate());
+      final endTime = TimeOfDay.fromDateTime(event.endDate.toDate());
+      eventTimeDisplay =
+          "${startTime.format(context)} - ${endTime.format(context)}";
     }
 
-    // Generate deep link for the event
     final deepLink = 'unihub://event/${event.eventID}';
+    final encodedImageUrl = Uri.encodeFull(event.eventImgUrl);
 
     return GestureDetector(
       onTap: () {
@@ -245,13 +246,20 @@ class _FeedPageState extends State<FeedPage> {
             ClipRRect(
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(15)),
-              child: event.eventImgUrl.isNotEmpty
-                  ? Image.network(
-                      event.eventImgUrl,
+              child: event.eventImgUrl.isNotEmpty &&
+                      event.eventImgUrl != "no image"
+                  ? CachedNetworkImage(
+                      imageUrl: encodedImageUrl,
                       height: 200,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
+                      placeholder: (context, url) => Container(
+                        height: 200,
+                        color: Colors.grey.shade200,
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (context, url, error) {
+                        print("Failed to load image: $url, Error: $error");
                         return Container(
                           height: 200,
                           color: Colors.grey.shade200,
@@ -301,9 +309,7 @@ class _FeedPageState extends State<FeedPage> {
                             label: Text(
                               snapshot.data ?? "Club",
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.white,
-                              ),
+                                  fontSize: 12, color: Colors.white),
                             ),
                             backgroundColor:
                                 Theme.of(context).colorScheme.primary,
@@ -399,9 +405,7 @@ class _FeedPageState extends State<FeedPage> {
                               return Text(
                                 "$likesCount Likes",
                                 style: TextStyle(
-                                  color: Colors.grey.shade700,
-                                  fontSize: 14,
-                                ),
+                                    color: Colors.grey.shade700, fontSize: 14),
                               );
                             },
                           ),
@@ -410,11 +414,8 @@ class _FeedPageState extends State<FeedPage> {
                     },
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.share,
-                      color: Colors.grey.shade700,
-                      size: 24,
-                    ),
+                    icon: Icon(Icons.share,
+                        color: Colors.grey.shade700, size: 24),
                     onPressed: () {
                       Navigator.push(
                         context,

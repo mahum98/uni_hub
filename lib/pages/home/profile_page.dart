@@ -1,15 +1,15 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/authentication/login_page.dart';
 import 'package:uni_hub/components/club.dart';
-import 'package:uni_hub/pages/clubs/club_profile_page.dart';
 import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/clubs/club_profile_page.dart';
 import 'package:uni_hub/pages/home/Reports_page.dart';
-import 'package:uni_hub/themes/custom_scaffold.dart';
 import 'package:uni_hub/services/auth_service.dart';
+import 'package:uni_hub/themes/custom_scaffold.dart';
 
 class ProfilePage extends StatefulWidget {
   final String userId;
@@ -272,11 +272,11 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _navigateToRequests() {
-   // Navigator.push(
-      //context,
-      // MaterialPageRoute(
-      //   builder: (context) => RequestScreen(userId: currentUserId),
-      //),
+    // Navigator.push(
+    //context,
+    // MaterialPageRoute(
+    //   builder: (context) => RequestScreen(userId: currentUserId),
+    //),
     //);
   }
 
@@ -288,6 +288,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -303,46 +304,46 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: () => Navigator.pop(context),
           ),
           actions: [
-      PopupMenuButton<String>(
-      icon: const Icon(Icons.menu), // Dropdown icon
-      onSelected: (String value) {
-        switch (value) {
-          // case 'my_requests':
-          //   _navigateToRequests();
-          //   break;
-          case 'my_reports':
-            _navigateToReports();
-            break;
-          case 'logout':
-            _logOut();
-            break;
-        }
-      },
-      itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-        // const PopupMenuItem<String>(
-        //   value: 'my_requests',
-        //   child: ListTile(
-        //     leading: Icon(Icons.request_page),
-        //     title: Text('My Requests'),
-        //   ),
-        // ),
-        const PopupMenuItem<String>(
-          value: 'my_reports',
-          child: ListTile(
-            leading: Icon(Icons.report),
-            title: Text('My Reports'),
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: 'logout',
-          child: ListTile(
-            leading: Icon(Icons.logout),
-            title: Text('Logout'),
-          ),
-        ),
-      ],
-    )
-    ]),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.menu), // Dropdown icon
+              onSelected: (String value) {
+                switch (value) {
+                  // case 'my_requests':
+                  //   _navigateToRequests();
+                  //   break;
+                  case 'my_reports':
+                    _navigateToReports();
+                    break;
+                  case 'logout':
+                    _logOut();
+                    break;
+                }
+              },
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                // const PopupMenuItem<String>(
+                //   value: 'my_requests',
+                //   child: ListTile(
+                //     leading: Icon(Icons.request_page),
+                //     title: Text('My Requests'),
+                //   ),
+                // ),
+                const PopupMenuItem<String>(
+                  value: 'my_reports',
+                  child: ListTile(
+                    leading: Icon(Icons.report),
+                    title: Text('My Reports'),
+                  ),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'logout',
+                  child: ListTile(
+                    leading: Icon(Icons.logout),
+                    title: Text('Logout'),
+                  ),
+                ),
+              ],
+            )
+          ]),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: SingleChildScrollView(
@@ -615,7 +616,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
                               return GestureDetector(
                                 onTap: () {
-                                  club.status == 'active'
+                                  club.status != 'pending'
                                       ? _navigateToClubProfile(context, club)
                                       : Fluttertoast.showToast(
                                           msg: 'this club is pending approval');

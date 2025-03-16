@@ -2,9 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
-import 'package:uni_hub/pages/home/profile_page.dart';
 import 'package:uni_hub/pages/clubs/club_profile_page.dart';
+import 'package:uni_hub/pages/home/profile_page.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
+
 import '../../components/user.dart';
 import '../../themes/custom_scaffold.dart';
 
@@ -248,8 +249,8 @@ class _SearchPageState extends State<SearchPage> {
                   ),
                   child: ListView.builder(
                     shrinkWrap: true,
-                    physics:
-                        const ClampingScrollPhysics(), // Prevents unwanted scroll behavior
+                    physics: const ClampingScrollPhysics(),
+                    // Prevents unwanted scroll behavior
                     itemCount: _searchResults.length,
                     itemBuilder: (context, index) {
                       final result = _searchResults[index];
@@ -367,7 +368,8 @@ class CategoryCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: 165,
-        height: 80, // Reduced height
+        height: 80,
+        // Reduced height
         margin: const EdgeInsets.symmetric(horizontal: 7.0),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.0),

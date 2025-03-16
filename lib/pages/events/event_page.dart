@@ -1,10 +1,12 @@
 import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
@@ -13,12 +15,13 @@ import 'package:uni_hub/pages/events/chat_selection_screen.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
+
 import '../tasks/manage_tasks_page.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 class EventPage extends StatefulWidget {
   final Event event;
   final bool isAdmin;
+
   const EventPage({Key? key, required this.event, required this.isAdmin})
       : super(key: key);
 
@@ -45,7 +48,8 @@ class _EventPageState extends State<EventPage> {
     _isLiked = ValueNotifier<bool>(false);
     _initializePage();
     _checkEventTiming();
-    _fetchEngagementData(); // Fetch like data asynchronously
+    _fetchEngagementData();
+    print('Event image URL: ${widget.event.eventImgUrl}');
   }
 
   @override
@@ -69,41 +73,8 @@ class _EventPageState extends State<EventPage> {
       eventID: widget.event.eventID,
       userID: userId,
     );
-
     _likeCount.value = likeCount;
     _isLiked.value = isLiked;
-  }
-
-  void _checkEventTiming() {
-    DateTime now = DateTime.now();
-    DateTime eventStart = widget.event.eventDate.toDate();
-    DateTime? eventEnd = widget.event.endDate?.toDate() ?? eventStart;
-
-    if (!widget.event.isAllDay && widget.event.startTime != null) {
-      eventStart = DateTime(
-        eventStart.year,
-        eventStart.month,
-        eventStart.day,
-        widget.event.startTime!.toDate().hour,
-        widget.event.startTime!.toDate().minute,
-      );
-    }
-    if (!widget.event.isAllDay && widget.event.endTime != null) {
-      eventEnd = DateTime(
-        eventEnd.year,
-        eventEnd.month,
-        eventEnd.day,
-        widget.event.endTime!.toDate().hour,
-        widget.event.endTime!.toDate().minute,
-      );
-    }
-
-    setState(() {
-      isPast = now.isAfter(eventEnd!);
-      isEventHappening = now.isAfter(eventStart) && now.isBefore(eventEnd);
-      print("Event Start: $eventStart, Event End: $eventEnd, Now: $now");
-      print("isEventHappening: $isEventHappening, isPast: $isPast");
-    });
   }
 
   Future<void> _fetchRegisteredUsersCount() async {
@@ -111,30 +82,21 @@ class _EventPageState extends State<EventPage> {
       registeredUsersCount = await _getRegisteredUsersCount();
       setState(() {});
     } catch (e) {
-      Fluttertoast.showToast(
-        msg: 'Error fetching registered users count: $e',
-        toastLength: Toast.LENGTH_LONG,
-      );
+      Fluttertoast.showToast(msg: 'Error fetching registered users: $e');
     }
   }
 
   Future<int> _getRegisteredUsersCount() async {
-    try {
-      final snapshot = await FirebaseFirestore.instance
-          .collection('events')
-          .doc(widget.event.eventID)
-          .collection('registeredUsers')
-          .get();
-      return snapshot.size;
-    } catch (e) {
-      print("Error fetching registered users count: $e");
-      return 0;
-    }
+    final snapshot = await FirebaseFirestore.instance
+        .collection('events')
+        .doc(widget.event.eventID)
+        .collection('registeredUsers')
+        .get();
+    return snapshot.size;
   }
 
   Future<void> _checkUserRegistrationStatus() async {
     try {
-      // Check if the user is actually registered (in 'registeredUsers' collection)
       final registeredSnapshot = await FirebaseFirestore.instance
           .collection('events')
           .doc(widget.event.eventID)
@@ -147,35 +109,39 @@ class _EventPageState extends State<EventPage> {
               false
           : false;
 
-      // Check if the user has a pending request or is registered
       bool alreadyRegisteredOrRequested = await EventCollection()
           .isUserAlreadyRegisteredOrRequested(userId, widget.event);
-
       bool limitReached = widget.event.registrationLimit != null &&
           registeredUsersCount >= widget.event.registrationLimit!;
 
       setState(() {
         isRegistered = isUserRegistered;
         isButtonDisabled = alreadyRegisteredOrRequested || limitReached;
-        this.attended = attended; // Store attended status
+        this.attended = attended;
       });
     } catch (e) {
-      Fluttertoast.showToast(
-        msg: 'Error checking registration status: $e',
-        toastLength: Toast.LENGTH_LONG,
-      );
+      Fluttertoast.showToast(msg: 'Error checking registration status: $e');
     }
+  }
+
+  void _checkEventTiming() {
+    DateTime now = DateTime.now();
+    DateTime eventStart = widget.event.eventDate.toDate();
+    DateTime eventEnd = widget.event.endDate.toDate();
+    setState(() {
+      isPast = now.isAfter(eventEnd);
+      isEventHappening = now.isAfter(eventStart) && now.isBefore(eventEnd);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    DateTime eventDateTime = widget.event.eventDate.toDate();
-    String formattedDate = DateFormat('MMMM dd, yyyy').format(eventDateTime);
+    DateTime eventStart = widget.event.eventDate.toDate();
+    DateTime eventEnd = widget.event.endDate.toDate();
+    String formattedDate = DateFormat('MMMM dd, yyyy').format(eventStart);
     String formattedTime = widget.event.isAllDay
         ? "All Day"
-        : widget.event.startTime != null
-            ? DateFormat('h:mm a').format(widget.event.startTime!.toDate())
-            : "N/A";
+        : "${DateFormat('h:mm a').format(eventStart)} - ${DateFormat('h:mm a').format(eventEnd)}";
 
     return Scaffold(
       body: CustomScrollView(
@@ -189,7 +155,7 @@ class _EventPageState extends State<EventPage> {
                 widget.event.eventName,
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   shadows: [
                     Shadow(
@@ -209,19 +175,25 @@ class _EventPageState extends State<EventPage> {
                       ? Image.network(
                           widget.event.eventImgUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
                             return Center(
-                              child: Icon(
-                                Icons.broken_image,
-                                size: 50,
-                                color: Colors.white54,
+                              child: CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white54),
                               ),
                             );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return _imageFallback();
                           },
                         )
                       : Image.asset(
                           'assets/pink_circle.png',
                           fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return _imageFallback();
+                          },
                         ),
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -241,25 +213,25 @@ class _EventPageState extends State<EventPage> {
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: const EdgeInsets.all(16.0),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                _buildEventDetailsCard(formattedDate, formattedTime, context),
-                SizedBox(height: 16),
-                _buildClubAndOrganizerSection(context),
-                SizedBox(height: 16),
-                _buildEngagementSection(context),
-                SizedBox(height: 16),
-                if (widget.isAdmin) _buildAdminSection(context),
-                SizedBox(height: 16),
+                _buildEventDetailsCard(formattedDate, formattedTime),
+                const SizedBox(height: 16),
+                _buildClubAndOrganizerSection(),
+                const SizedBox(height: 16),
+                _buildEngagementSection(),
+                const SizedBox(height: 16),
+                if (widget.isAdmin) _buildAdminSection(),
+                const SizedBox(height: 16),
                 _buildDescriptionSection(),
-                SizedBox(height: 16),
-                _buildRegistrationButton(context),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
+                _buildRegistrationButton(),
+                const SizedBox(height: 16),
                 if (!widget.isAdmin && isRegistered && isEventHappening)
-                  _buildScanQrCodeButton(context),
+                  _buildScanQrCodeButton(),
                 if (isPast && attended && !widget.isAdmin)
-                  _buildFeedbackButton(context),
+                  _buildFeedbackButton(),
               ]),
             ),
           ),
@@ -268,111 +240,57 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  Widget _buildClubAndOrganizerSection(BuildContext context) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
+  Widget _imageFallback() {
+    return Container(
+      color: Colors.white54,
+      child: Center(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            FutureBuilder<String>(
-              future: ClubsCollection().getClubName(widget.event.clubID),
-              builder: (context, snapshot) {
-                return Row(
-                  children: [
-                    Icon(Icons.group_work,
-                        color: Theme.of(context).colorScheme.primary),
-                    SizedBox(width: 8),
-                    Text(
-                      snapshot.data ?? "Club",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            Divider(height: 24, color: Colors.grey.shade300),
-            FutureBuilder<String>(
-              future: _fetchPosterUsername(),
-              builder: (context, snapshot) {
-                return Row(
-                  children: [
-                    Icon(Icons.person,
-                        color: Theme.of(context).colorScheme.primary),
-                    SizedBox(width: 8),
-                    Text(
-                      "Organized by ${snapshot.data ?? 'Unknown'}",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
+            Icon(Icons.broken_image, size: 60, color: Colors.white54),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDescriptionSection() {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "About this Event",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            SizedBox(height: 12),
-            Text(
-              widget.event.description,
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.black87,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildEventDetailsCard(String formattedDate, String formattedTime) {
+    DateTime eventStart = widget.event.eventDate.toDate();
+    DateTime eventEnd = widget.event.endDate.toDate();
+    bool isMultiDay = !eventStart.isSameDay(eventEnd);
+    String startDate = DateFormat('MMMM dd, yyyy').format(eventStart);
+    String endDate = DateFormat('MMMM dd, yyyy').format(eventEnd);
+    String dateDisplay = isMultiDay ? "$startDate - $endDate" : startDate;
 
-  Widget _buildEventDetailsCard(String formattedDate, String formattedTime, BuildContext context) {
+    String durationDisplay;
+    if (widget.event.isAllDay) {
+      durationDisplay = '-';
+    } else if (isMultiDay) {
+      double dailyHours = eventEnd.hour -
+          eventStart.hour +
+          (eventEnd.minute - eventStart.minute) / 60;
+      if (dailyHours < 0) dailyHours += 24; // Handle overnight events
+      durationDisplay = '$dailyHours hrs daily';
+    } else {
+      double duration = widget.event.duration.toDouble();
+      durationDisplay = '$duration hrs';
+    }
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _detailRow(Icons.calendar_today, "Date", formattedDate),
+            _detailRow(Icons.calendar_today, "Date", dateDisplay),
             Divider(height: 24, color: Colors.grey.shade300),
             _detailRow(Icons.access_time, "Time", formattedTime),
+            Divider(height: 24, color: Colors.grey.shade300),
+            _detailRow(Icons.timelapse, "Duration", durationDisplay),
             Divider(height: 24, color: Colors.grey.shade300),
             _detailRow(Icons.category, "Type", widget.event.eventType),
             Divider(height: 24, color: Colors.grey.shade300),
@@ -383,7 +301,7 @@ class _EventPageState extends State<EventPage> {
               "Registrations",
               widget.event.registrationLimit != null
                   ? "$registeredUsersCount / ${widget.event.registrationLimit}"
-                  : "$registeredUsersCount (No Limit)",
+                  : "$registeredUsersCount",
             ),
             if (isPast) Divider(height: 24, color: Colors.grey.shade300),
             if (isPast)
@@ -398,14 +316,48 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  Widget _buildEngagementSection(BuildContext context) {
+  Widget _buildClubAndOrganizerSection() {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-      ),
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FutureBuilder<String>(
+              future: ClubsCollection().getClubName(widget.event.clubID),
+              builder: (context, snapshot) {
+                return _detailRow(
+                  Icons.group_work,
+                  "Club",
+                  snapshot.data ?? "Unknown Club",
+                );
+              },
+            ),
+            const Divider(height: 20, thickness: 1, color: Colors.grey),
+            FutureBuilder<String>(
+              future: _fetchPosterUsername(),
+              builder: (context, snapshot) {
+                return _detailRow(
+                  Icons.person,
+                  "Organizer",
+                  snapshot.data ?? "Unknown",
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEngagementSection() {
+    return Card(
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -413,8 +365,8 @@ class _EventPageState extends State<EventPage> {
             IconButton(
               icon: Icon(
                 Icons.share_outlined,
-                color: Theme.of(context).colorScheme.primary,
-                size: 28,
+                color: Theme.of(context).primaryColor,
+                size: 30,
               ),
               onPressed: () => _shareEvent(context),
             ),
@@ -433,14 +385,12 @@ class _EventPageState extends State<EventPage> {
             return IconButton(
               icon: Icon(
                 isLiked ? Icons.favorite : Icons.favorite_border,
-                color: isLiked ? Colors.pink : Colors.grey,
-                size: 28,
+                color: isLiked ? Colors.redAccent : Colors.grey[600],
+                size: 30,
               ),
               onPressed: () async {
-                // Update backend
                 await EngagementsCollection()
                     .toggleLike(userID: userId, eventID: widget.event.eventID);
-                // Refresh data
                 await _fetchEngagementData();
               },
             );
@@ -450,10 +400,11 @@ class _EventPageState extends State<EventPage> {
           valueListenable: _likeCount,
           builder: (context, likeCount, child) {
             return Text(
-              "$likeCount Likes",
+              "$likeCount",
               style: TextStyle(
-                color: Colors.grey[700],
+                color: Colors.grey[800],
                 fontSize: 16,
+                fontWeight: FontWeight.w600,
               ),
             );
           },
@@ -462,190 +413,282 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  Widget _buildAdminSection(BuildContext context) {
+  Widget _buildDescriptionSection() {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Expanded(
-        //padding: const EdgeInsets.all(12.0),
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildRegisteredUsersSection(),
-            SizedBox(height: 12),
-           !widget.event.happened?Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ElevatedButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          RegisteredUsersPage(event: widget.event),
-                    ),
-                  ),
-                  child: Text("Manage"),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ManageTasksPage(
-                        clubId: widget.event.clubID,
-                        eventId: widget.event.eventID,
-                        isAdmin: widget.isAdmin,
-                      ),
-                    ),
-                  ),
-                  child: Text("Tasks"),
-                ),
-                ElevatedButton(
-                  onPressed: _showQrCodeDialog,
-                  child: Text("Show QR Code"),
-                ),
-              ],
-            ):SizedBox.shrink(),
+            Text(
+              "About this Event",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              widget.event.description,
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey[800],
+                height: 1.5,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // Remove _buildRegistrationRequestsSection completely
-
-  Future<void> _approveRequest(String userId, String userName) async {
-    try {
-      await FirebaseFirestore.instance
-          .collection('events')
-          .doc(widget.event.eventID)
-          .collection('registrationRequests')
-          .doc(userId)
-          .update({'status': 'approved'});
-
-      await EventCollection().registerUserToEvent(
-        widget.event.eventID,
-        userId,
-        userName,
-      );
-
-      await _addEventToCalendar(userId, widget.event);
-
-      Fluttertoast.showToast(msg: 'Registration approved for $userName');
-      await _fetchRegisteredUsersCount();
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Failed to approve registration: $e');
-    }
-  }
-
-  Future<void> _rejectRequest(String userId) async {
-    try {
-      await FirebaseFirestore.instance
-          .collection('events')
-          .doc(widget.event.eventID)
-          .collection('registrationRequests')
-          .doc(userId)
-          .update({'status': 'rejected'});
-      Fluttertoast.showToast(msg: 'Registration rejected');
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Failed to reject registration: $e');
-    }
-  }
-
-  void _showResponseDialog(String userName, Map<String, dynamic> answers) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Responses from $userName'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: answers.entries.map((entry) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.key,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      entry.value.toString(),
-                      style: TextStyle(color: Colors.grey[700]),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
+  Widget _buildAdminSection() {
+    return Card(
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildRegisteredUsersSection(),
+            if (!widget.event.happened) ...[
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildActionButton(
+                      "Manage",
+                      () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  RegisteredUsersPage(event: widget.event),
+                            ),
+                          )),
+                  _buildActionButton(
+                      "Tasks",
+                      () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ManageTasksPage(
+                                clubId: widget.event.clubID,
+                                eventId: widget.event.eventID,
+                                isAdmin: widget.isAdmin,
+                              ),
+                            ),
+                          )),
+                  _buildActionButton("QR Code", _showQrCodeDialog),
+                ],
+              ),
+            ],
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Close'),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _buildRegistrationButton(BuildContext context) {
+  Widget _buildActionButton(String label, VoidCallback onPressed) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 4,
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _buildRegisteredUsersSection() {
+    return FutureBuilder<int>(
+      future: _getRegisteredUsersCount(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final count = snapshot.data ?? 0;
+        return Text(
+          "Registered Users: $count",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: count > 0 ? Theme.of(context).primaryColor : Colors.grey,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRegistrationButton() {
     return ElevatedButton(
       onPressed: isButtonDisabled || isPast
           ? null
-          : () async {
-              await _handleRegistration();
-            },
+          : () async => await _handleRegistration(),
       style: ElevatedButton.styleFrom(
-        minimumSize: Size(double.infinity, 50),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        minimumSize: const Size(double.infinity, 56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
+        backgroundColor: isButtonDisabled || isPast
+            ? Colors.grey[400]
+            : Theme.of(context).primaryColor,
       ),
       child: Text(
         isPast ? "Event Passed" : "Register Now",
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
+          color: Colors.white,
         ),
       ),
     );
   }
 
-  Widget _buildFeedbackButton(BuildContext context) {
+  Widget _buildScanQrCodeButton() {
+    return Card(
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: ElevatedButton(
+          onPressed: _scanQrCode,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 56),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            elevation: 4,
+          ),
+          child: const Text(
+            "Scan QR Code for Attendance",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedbackButton() {
     return ElevatedButton(
       onPressed: () {
-        // Navigate to feedback page or show dialog (implement as needed)
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text('Give Feedback for ${widget.event.eventName}'),
-            content: Text('Feedback form implementation goes here.'),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(
+              'Feedback for ${widget.event.eventName}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            content: const Text('Feedback form implementation goes here.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Close'),
+                child:
+                    const Text('Close', style: TextStyle(color: Colors.grey)),
               ),
             ],
           ),
         );
       },
       style: ElevatedButton.styleFrom(
-        minimumSize: Size(double.infinity, 50),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        minimumSize: const Size(double.infinity, 56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
+        backgroundColor: Colors.teal,
       ),
-      child: Text(
+      child: const Text(
         "Give Feedback",
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
+          color: Colors.white,
         ),
       ),
     );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 26, color: Theme.of(context).primaryColor),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[800],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _handleRegistration() async {
+    if (userId.isEmpty) {
+      Fluttertoast.showToast(msg: 'User not logged in.');
+      return;
+    }
+    setState(() => isButtonDisabled = true);
+    String userName = 'Unknown User';
+    try {
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .get();
+      userName = userDoc['username'] ?? 'Unknown User';
+      if (widget.event.registrationForm != null &&
+          widget.event.registrationForm!.isNotEmpty) {
+        await showDialog(
+          context: context,
+          builder: (context) => RegistrationFormDialog(
+            eventID: widget.event.eventID,
+            registrationForm: widget.event.registrationForm!,
+            userID: userId,
+            userName: userName,
+          ),
+        );
+        Fluttertoast.showToast(msg: 'Registration request submitted.');
+      } else {
+        await EventCollection().registerUserToEvent(
+          widget.event.eventID,
+          userId,
+          userName,
+        );
+        await StudentUsersCollection()
+            .addEventToUserCalendar(userId, widget.event);
+        Fluttertoast.showToast(msg: 'Successfully Registered');
+        await _fetchRegisteredUsersCount();
+      }
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Failed to register: $e');
+    } finally {
+      setState(() => isButtonDisabled = false);
+    }
   }
 
   void _shareEvent(BuildContext context) {
@@ -658,204 +701,11 @@ class _EventPageState extends State<EventPage> {
     );
   }
 
-  Future<void> _handleRegistration() async {
-    if (userId.isEmpty) {
-      Fluttertoast.showToast(
-        msg: 'User not logged in.',
-        toastLength: Toast.LENGTH_LONG,
-      );
-      return;
-    }
-    setState(() {
-      isButtonDisabled = true;
-    });
-    String userName = 'Unknown User';
-    try {
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .get();
-      userName = userDoc['username'] ?? 'Unknown User';
-    } catch (e) {
-      Fluttertoast.showToast(
-        msg: 'Failed to fetch user details: $e',
-        toastLength: Toast.LENGTH_LONG,
-      );
-      return;
-    } finally {
-      setState(() {
-        isButtonDisabled = false;
-      });
-    }
-    try {
-      if (widget.event.registrationForm != null &&
-          widget.event.registrationForm!.isNotEmpty) {
-        await showDialog(
-          context: context,
-          builder: (context) => RegistrationFormDialog(
-            eventID: widget.event.eventID,
-            registrationForm: widget.event.registrationForm!,
-            userID: userId,
-            userName: userName,
-          ),
-        );
-        Fluttertoast.showToast(
-          msg: 'Registration request submitted. Awaiting approval.',
-          toastLength: Toast.LENGTH_LONG,
-        );
-      } else {
-        await EventCollection().registerUserToEvent(
-          widget.event.eventID,
-          userId,
-          userName,
-        );
-        Fluttertoast.showToast(
-          msg: 'Successfully Registered',
-          toastLength: Toast.LENGTH_LONG,
-        );
-        await _fetchRegisteredUsersCount();
-        await _addEventToCalendar(userId, widget.event);
-      }
-    } catch (e) {
-      Fluttertoast.showToast(
-        msg: 'Failed to register: $e',
-        toastLength: Toast.LENGTH_LONG,
-      );
-    } finally {
-      setState(() {
-        isButtonDisabled = false;
-      });
-    }
-    setState(() {
-      isButtonDisabled = false;
-    });
-  }
-
-  Future<void> _addEventToCalendar(String userId, Event event) async {
-    try {
-      final calendarRef = FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .collection('calendar')
-          .doc(event.eventID);
-
-      String eventTime = event.isAllDay
-          ? "All Day"
-          : "${event.startTime?.toDate().toString().split(' ')[1].substring(0, 5) ?? 'N/A'} - ${event.endTime?.toDate().toString().split(' ')[1].substring(0, 5) ?? 'N/A'}";
-
-      await calendarRef.set({
-        'eventName': event.eventName,
-        'eventTime': eventTime,
-        'eventDate': event.eventDate,
-        'eventId': event.eventID,
-      });
-
-      print('Event added to calendar for user $userId: ${event.eventName}');
-    } catch (e) {
-      print('Error adding event to calendar: $e');
-      Fluttertoast.showToast(msg: 'Failed to add event to calendar: $e');
-    }
-  }
-
   Future<String> _fetchPosterUsername() async {
     return await StudentUsersCollection().getUsername(widget.event.postedBy);
   }
 
-  Widget _buildRegisteredUsersSection() {
-    return FutureBuilder<int>(
-      future: _getRegisteredUsersCount(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: const CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Text("Error: ${snapshot.error}");
-        }
-
-        final count = snapshot.data ?? 0;
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Text(
-              "Registered Users: $count",
-              style: TextStyle(
-                fontSize: 18,
-                color: count > 0
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).disabledColor,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _detailRow(IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 24, color: Theme.of(context).colorScheme.primary),
-        SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 4),
-              Text(
-                value,
-                style: TextStyle(color: Colors.grey[700]),
-                overflow: TextOverflow.ellipsis,
-                maxLines: 2,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _downloadQrCodeAsPdf(String? qrCode) async {
-    if (qrCode == null) {
-      Fluttertoast.showToast(msg: 'No QR code available for this event');
-      return;
-    }
-
-    try {
-      final pdf = pw.Document();
-      pdf.addPage(
-        pw.Page(
-          build: (pw.Context context) {
-            return pw.Center(
-              child: pw.BarcodeWidget(
-                data: qrCode,
-                barcode: pw.Barcode.qrCode(),
-                width: 100,
-                height: 100,
-              ),
-            );
-          },
-        ),
-      );
-
-      final directory = await getExternalStorageDirectory();
-      final downloadsDir = Directory('${directory!.path}/Downloads');
-      if (!await downloadsDir.exists()) {
-        await downloadsDir.create(recursive: true);
-      }
-      final filePath = '${downloadsDir.path}/${widget.event.eventID}_qr.pdf';
-      final file = File(filePath);
-      await file.writeAsBytes(await pdf.save());
-
-      Fluttertoast.showToast(msg: 'QR Code saved as PDF to: $filePath');
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Failed to download QR code as PDF: $e');
-    }
-  }
-
   Future<void> _showQrCodeDialog() async {
-    // Fetch the latest event data from Firestore to ensure qrCode is up-to-date
     try {
       final eventSnapshot = await FirebaseFirestore.instance
           .collection('events')
@@ -867,7 +717,12 @@ class _EventPageState extends State<EventPage> {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('QR Code for ${widget.event.eventName}'),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'QR Code for ${widget.event.eventName}',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: SizedBox(
             width: 300,
             height: 300,
@@ -876,10 +731,9 @@ class _EventPageState extends State<EventPage> {
                     data: qrCode,
                     version: QrVersions.auto,
                     size: 300.0,
+                    backgroundColor: Colors.white,
                   )
-                : Center(
-                    child: Text('No QR code available for this event'),
-                  ),
+                : const Center(child: Text('No QR code available')),
           ),
           actions: [
             TextButton(
@@ -887,11 +741,11 @@ class _EventPageState extends State<EventPage> {
                 _downloadQrCodeAsPdf(qrCode);
                 Navigator.pop(context);
               },
-              child: Text('Download as PDF'),
+              child: const Text('Download as PDF'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text('Close'),
+              child: const Text('Close'),
             ),
           ],
         ),
@@ -901,20 +755,30 @@ class _EventPageState extends State<EventPage> {
     }
   }
 
-  Widget _buildScanQrCodeButton(BuildContext context) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: ElevatedButton(
-          onPressed: _scanQrCode,
-          child: const Text('Scan QR Code for Attendance'),
+  Future<void> _downloadQrCodeAsPdf(String? qrCode) async {
+    if (qrCode == null) {
+      Fluttertoast.showToast(msg: 'No QR code available');
+      return;
+    }
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        build: (pw.Context context) => pw.Center(
+          child: pw.BarcodeWidget(
+            data: qrCode,
+            barcode: pw.Barcode.qrCode(),
+            width: 100,
+            height: 100,
+          ),
         ),
       ),
     );
+    final directory = await getExternalStorageDirectory();
+    final filePath =
+        '${directory!.path}/Downloads/${widget.event.eventID}_qr.pdf';
+    final file = File(filePath);
+    await file.writeAsBytes(await pdf.save());
+    Fluttertoast.showToast(msg: 'QR Code saved to: $filePath');
   }
 
   void _scanQrCode() {
@@ -924,7 +788,7 @@ class _EventPageState extends State<EventPage> {
         builder: (context) => QrScannerScreen(
           eventId: widget.event.eventID,
           onAttendanceMarked: () {
-            Fluttertoast.showToast(msg: 'Attendance marked successfully!');
+            Fluttertoast.showToast(msg: 'Attendance marked!');
             setState(() {});
           },
         ),
@@ -939,7 +803,7 @@ class RegistrationFormDialog extends StatefulWidget {
   final String userID;
   final String userName;
 
-  RegistrationFormDialog({
+  const RegistrationFormDialog({
     required this.eventID,
     required this.registrationForm,
     required this.userID,
@@ -957,7 +821,11 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Registration Form'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text(
+        'Registration Form',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -965,7 +833,7 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
             mainAxisSize: MainAxisSize.min,
             children: widget.registrationForm.map((field) {
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                padding: const EdgeInsets.symmetric(vertical: 10.0),
                 child: _buildFormField(field),
               );
             }).toList(),
@@ -975,26 +843,26 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
         ),
         ElevatedButton(
           onPressed: () async {
             if (_formKey.currentState!.validate()) {
               _formKey.currentState!.save();
-
               await EventCollection().submitRegistrationRequest(
                 widget.eventID,
                 widget.userID,
                 widget.userName,
                 _answers,
               );
-              Fluttertoast.showToast(
-                  msg: 'Request sent for approval!',
-                  toastLength: Toast.LENGTH_LONG);
-
+              Fluttertoast.showToast(msg: 'Request sent for approval!');
               Navigator.pop(context);
             }
           },
+          style: ElevatedButton.styleFrom(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
           child: const Text('Submit'),
         ),
       ],
@@ -1009,37 +877,38 @@ class _RegistrationFormDialogState extends State<RegistrationFormDialog> {
           children: [
             Text(
               field['question'],
-              style: const TextStyle(),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             TextFormField(
               decoration: InputDecoration(
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                filled: true,
+                fillColor: Colors.grey[100],
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please answer this question';
-                }
-                return null;
-              },
-              onSaved: (value) {
-                _answers[field['question']] = value;
-              },
+              validator: (value) =>
+                  value == null || value.isEmpty ? 'Required' : null,
+              onSaved: (value) => _answers[field['question']] = value,
             ),
           ],
         );
       case 'checkbox':
         return CheckboxListTile(
-          title: Text(field['question']),
+          title: Text(field['question'], style: const TextStyle(fontSize: 16)),
           value: _answers[field['question']] ?? false,
-          onChanged: (bool? value) {
-            setState(() {
-              _answers[field['question']] = value ?? false;
-            });
-          },
+          onChanged: (value) =>
+              setState(() => _answers[field['question']] = value ?? false),
+          activeColor: Theme.of(context).primaryColor,
         );
       default:
-        return Container();
+        return const SizedBox.shrink();
     }
   }
+}
+
+extension CompareDateOnly on DateTime {
+  bool isSameDay(DateTime other) =>
+      year == other.year && month == other.month && day == other.day;
 }

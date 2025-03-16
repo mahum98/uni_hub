@@ -117,12 +117,11 @@ class MyEventsPage extends StatelessWidget {
         String eventTimeDisplay;
         if (event.isAllDay) {
           eventTimeDisplay = "All Day";
-        } else if (event.startTime != null && event.endTime != null) {
-          eventTimeDisplay =
-              "${TimeOfDay.fromDateTime(event.startTime!.toDate()).format(context)} - "
-              "${TimeOfDay.fromDateTime(event.endTime!.toDate()).format(context)}";
         } else {
-          eventTimeDisplay = "No Specific Time";
+          final startTime = TimeOfDay.fromDateTime(event.eventDate.toDate());
+          final endTime = TimeOfDay.fromDateTime(event.endDate.toDate());
+          eventTimeDisplay =
+              "${startTime.format(context)} - ${endTime.format(context)}";
         }
 
         return Card(
@@ -139,7 +138,9 @@ class MyEventsPage extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => EventPage(
-                      event: event, isAdmin: event.postedBy == userID),
+                    event: event,
+                    isAdmin: event.postedBy == userID,
+                  ),
                 ),
               );
             },
