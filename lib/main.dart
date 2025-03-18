@@ -60,48 +60,12 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-
-  //await NotificationService.instance.initialize();
-  // Run migrations asynchronously
-  // await Future.wait([
-  //  addTypeFieldToEvents(),
-  //  // addAttendedFieldToRegisteredUsers(),
-  // ]).catchError((e) {
-  //   print("Migration failed: $e");
-  // });
-
   await dotenv.load(fileName: ".env");
   await FirebaseAppCheck.instance.activate(
     androidProvider: AndroidProvider.debug,
   );
   //checkConnectivity();
   runApp(MyApp());
-}
-
-Future<void> migrateEventFields() async {
-  try {
-    final eventsRef = FirebaseFirestore.instance.collection('events');
-    final querySnapshot = await eventsRef.get();
-    final random = Random(); // For generating random values
-
-    for (var doc in querySnapshot.docs) {
-      final eventId = doc.id;
-
-      // Generate a random attendance between 20 and 200
-      int attendance = random.nextInt(181) + 20;
-
-      // Update document with new random attendance value
-      await eventsRef.doc(eventId).update({
-        'attendance': attendance,
-      });
-
-      print('Migrated event $eventId, new attendance: $attendance');
-    }
-
-    print('Migration of event fields completed successfully!');
-  } catch (e) {
-    print('Migration failed: $e');
-  }
 }
 
 class MyApp extends StatefulWidget {
@@ -186,10 +150,10 @@ class _MyAppState extends State<MyApp> {
             builder: (context) => EventPageLoader(eventId: eventId),
           );
         }
-        return null; // Let routes handle other cases
+        return null;
       },
       onGenerateInitialRoutes: (initialRoute) {
-        // No need for DeepLinkHandler; handled by _initDeepLinks
+        //DeepLinkHandler handled by _initDeepLinks
         return [MaterialPageRoute(builder: (_) => StartPage())];
       },
     );
