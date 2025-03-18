@@ -276,8 +276,16 @@ class NotificationsPageState extends State<NotificationsPage> {
                           Fluttertoast.showToast(msg: 'User not found.');
                           return;
                         }
-                        final otherUserName = await StudentUsersCollection()
-                            .getUsername(notification.senderId);
+                        final appManager = await FirebaseFirestore.instance
+                            .collection('appManagers')
+                            .where(FieldPath.documentId,
+                                isEqualTo: notification.senderId)
+                            .get();
+                        final otherUserName = appManager.docs.isEmpty
+                            ? await StudentUsersCollection()
+                                .getUsername(notification.senderId)
+                            : appManager.docs.first.data()['managerName'] ??
+                                'App Manager';
                         Navigator.push(
                           context,
                           MaterialPageRoute(

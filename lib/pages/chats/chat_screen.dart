@@ -375,9 +375,16 @@ class _ChatScreenState extends State<ChatScreen> {
               decoration: InputDecoration(
                 hintText: _canSendMessage
                     ? 'Type a message...'
-                    : 'Cannot send messages to App recruiters',
-                //  border:
-                //    OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+                    : 'Cannot send messages to App Managers',
+                hintStyle: const TextStyle(fontSize: 16),
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surface,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: BorderSide.none,
+                ),
                 enabled: _canSendMessage,
               ),
               enabled: _canSendMessage,
@@ -388,6 +395,7 @@ class _ChatScreenState extends State<ChatScreen> {
             valueListenable: _isLoading,
             builder: (context, isLoading, _) => IconButton(
               icon: const Icon(Icons.send),
+              hoverColor: Colors.blueGrey,
               color: isLoading || !_canSendMessage
                   ? Colors.grey
                   : Theme.of(context).colorScheme.primary,
@@ -440,6 +448,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 bottomLeft: Radius.circular(isMe ? 12 : 0),
                 bottomRight: Radius.circular(isMe ? 0 : 12),
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(2, 2),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment:
@@ -454,13 +469,21 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                 messageContent,
+                const SizedBox(height: 4),
                 if (timestamp != null)
                   Text(
                     DateFormat('hh:mm a').format(timestamp),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isMe ? Colors.white70 : Colors.black54,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: isMe
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary
+                                  .withOpacity(0.7)
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.7),
+                        ),
                   ),
               ],
             ),

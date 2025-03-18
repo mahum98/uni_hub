@@ -9,7 +9,7 @@ import '../../themes/chat_page_scaffold.dart';
 import 'chat_screen.dart';
 
 class ChatsPage extends StatefulWidget {
-  const ChatsPage({super.key}); // Added const constructor
+  const ChatsPage({super.key});
 
   @override
   _ChatsPageState createState() => _ChatsPageState();
@@ -20,6 +20,7 @@ class _ChatsPageState extends State<ChatsPage> {
   late final TextEditingController _searchController;
   late final Stream<QuerySnapshot> _chatStream;
   Map<String, DocumentSnapshot> _userMap = {};
+  Map<String, bool> _isAppManagerMap = {};
 
   @override
   void initState() {
@@ -30,7 +31,7 @@ class _ChatsPageState extends State<ChatsPage> {
   }
 
   void _onSearchChanged() {
-    setState(() {}); // Trigger rebuild only when search changes
+    setState(() {});
   }
 
   @override
@@ -46,10 +47,16 @@ class _ChatsPageState extends State<ChatsPage> {
       appBar: AppBar(
         title: TextField(
           controller: _searchController,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(color: Colors.white),
           decoration: InputDecoration(
             hintText: 'Search chats...',
-            hintStyle: Theme.of(context).textTheme.titleLarge,
+            hintStyle: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(color: Colors.white70),
             border: InputBorder.none,
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
@@ -68,7 +75,7 @@ class _ChatsPageState extends State<ChatsPage> {
                 builder: (context) =>
                     StartNewChatScreen(currentUserId: _currentUserId),
               ),
-            ).then((_) => setState(() {})), // Refresh on return
+            ).then((_) => setState(() {})),
           ),
         ],
       ),
@@ -100,6 +107,8 @@ class _ChatsPageState extends State<ChatsPage> {
             searchQuery: _searchController.text,
             onUserMapUpdated: (newUserMap) =>
                 setState(() => _userMap = newUserMap),
+            onAppManagerMapUpdated: (newAppManagerMap) =>
+                setState(() => _isAppManagerMap = newAppManagerMap),
           );
         },
       ),
@@ -113,6 +122,7 @@ class _ChatList extends StatefulWidget {
   final String currentUserId;
   final String searchQuery;
   final ValueChanged<Map<String, DocumentSnapshot>> onUserMapUpdated;
+  final ValueChanged<Map<String, bool>> onAppManagerMapUpdated;
 
   const _ChatList({
     required this.chats,
@@ -120,6 +130,7 @@ class _ChatList extends StatefulWidget {
     required this.currentUserId,
     required this.searchQuery,
     required this.onUserMapUpdated,
+    required this.onAppManagerMapUpdated,
   });
 
   @override
@@ -132,24 +143,38 @@ class __ChatListState extends State<_ChatList> {
   @override
   void initState() {
     super.initState();
-    _loadUsers();
+    _loadUsersAndAppManagers();
   }
 
-  Future<void> _loadUsers() async {
+  Future<void> _loadUsersAndAppManagers() async {
     if (widget.userIds.isEmpty) {
       setState(() => _isLoadingUsers = false);
       return;
     }
     try {
+      // Fetch users
       final userSnapshot = await StudentUsersCollection()
           .usersCollection
           .where(FieldPath.documentId, whereIn: widget.userIds)
           .get();
       final newUserMap = {for (var doc in userSnapshot.docs) doc.id: doc};
-      widget.onUserMapUpdated(newUserMap); // Update parent state
+      widget.onUserMapUpdated(newUserMap);
+
+      // Check if each user ID is an app manager
+      final appManagerMap = <String, bool>{};
+      for (var userId in widget.userIds) {
+        final appManagerDoc = await FirebaseFirestore.instance
+            .collection('appManagers')
+            .doc(userId)
+            .get();
+        appManagerMap[userId] = appManagerDoc.exists;
+        print(appManagerMap[userId]);
+      }
+      widget.onAppManagerMapUpdated(appManagerMap);
+
       setState(() => _isLoadingUsers = false);
     } catch (e) {
-      debugPrint('Error loading users: $e');
+      debugPrint('Error loading users or app managers: $e');
       setState(() => _isLoadingUsers = false);
     }
   }
@@ -174,13 +199,21 @@ class __ChatListState extends State<_ChatList> {
         final otherUserData = context
             .findAncestorStateOfType<_ChatsPageState>()!
             ._userMap[otherUserId];
+        final isAppManager = context
+                .findAncestorStateOfType<_ChatsPageState>()!
+                ._isAppManagerMap[otherUserId] ??
+            false;
+
         if (otherUserData == null) return const SizedBox.shrink();
 
         final otherUserName = otherUserData['username'] ?? 'Unknown User';
-        final otherUserProfile = otherUserData['profilePicture'] ?? '';
+        final otherUserProfile =
+            otherUserData['profilePicture'] ?? 'assets/profile_avatars/av1.png';
+        final displayName =
+            isAppManager ? 'App Manager - $otherUserName' : otherUserName;
 
         if (widget.searchQuery.isNotEmpty &&
-            !otherUserName
+            !displayName
                 .toLowerCase()
                 .contains(widget.searchQuery.toLowerCase())) {
           return const SizedBox.shrink();
@@ -188,8 +221,9 @@ class __ChatListState extends State<_ChatList> {
 
         return _ChatTile(
           chatId: chat.id,
-          otherUserName: otherUserName,
+          otherUserName: displayName,
           otherUserProfile: otherUserProfile,
+          isAppManager: isAppManager,
         );
       },
     );
@@ -200,11 +234,13 @@ class _ChatTile extends StatelessWidget {
   final String chatId;
   final String otherUserName;
   final String otherUserProfile;
+  final bool isAppManager;
 
   const _ChatTile({
     required this.chatId,
     required this.otherUserName,
     required this.otherUserProfile,
+    required this.isAppManager,
   });
 
   @override
@@ -229,22 +265,53 @@ class _ChatTile extends StatelessWidget {
         }
 
         return ListTile(
-          leading: CircleAvatar(
-            backgroundImage: otherUserProfile.isNotEmpty
-                ? AssetImage(otherUserProfile)
-                : null,
-            child: otherUserProfile.isEmpty ? const Icon(Icons.person) : null,
+          leading: Stack(
+            children: [
+              CircleAvatar(
+                backgroundImage: AssetImage(otherUserProfile),
+                // Reverted to AssetImage
+                radius: 25,
+              ),
+              if (isAppManager)
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.admin_panel_settings,
+                      size: 16,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          title: Text(otherUserName),
+          title: Text(
+            otherUserName,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
           subtitle: Text(
             lastMessageText,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.grey.shade600,
+                ),
           ),
           trailing: lastMessageTime != null
               ? Text(
                   TimeOfDay.fromDateTime(lastMessageTime).format(context),
-                  style: const TextStyle(fontSize: 12),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.grey.shade500,
+                        fontSize: 12,
+                      ),
                 )
               : null,
           onTap: () => Navigator.push(
@@ -267,8 +334,7 @@ class _ChatTile extends StatelessWidget {
 class StartNewChatScreen extends StatelessWidget {
   final String currentUserId;
 
-  const StartNewChatScreen(
-      {required this.currentUserId, super.key}); // Added const constructor
+  const StartNewChatScreen({required this.currentUserId, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -286,37 +352,59 @@ class StartNewChatScreen extends StatelessWidget {
 
           final friends = snapshot.data!;
 
-          return ListView.builder(
-            itemCount: friends.length,
-            itemBuilder: (context, index) {
-              final friendData = friends[index];
-              final friendId = friendData.id;
-              final friendName = friendData['username'] ?? 'Unknown User';
-              final friendProfile = friendData['profilePicture'] ?? '';
+          return FutureBuilder<List<String>>(
+            future: _getNonAdminFriendIds(friends),
+            builder: (context, friendIdsSnapshot) {
+              if (friendIdsSnapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (!friendIdsSnapshot.hasData ||
+                  friendIdsSnapshot.data!.isEmpty) {
+                return const Center(child: Text('No new friends found.'));
+              }
 
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundImage: friendProfile.isNotEmpty
-                      ? AssetImage(friendProfile)
-                      : null,
-                  child:
-                      friendProfile.isEmpty ? const Icon(Icons.person) : null,
-                ),
-                title: Text(friendName),
-                onTap: () async {
-                  final chatRef = await _getOrCreateChat(friendId);
-                  if (context.mounted) {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ChatScreen(
-                          chatId: chatRef,
-                          otherUsername: friendName,
-                          otherUserId: friendId,
-                        ),
-                      ),
-                    );
-                  }
+              final nonAdminFriendIds = friendIdsSnapshot.data!;
+              final filteredFriends = friends
+                  .where((friend) => nonAdminFriendIds.contains(friend.id))
+                  .toList();
+
+              return ListView.builder(
+                itemCount: filteredFriends.length,
+                itemBuilder: (context, index) {
+                  final friendData = filteredFriends[index];
+                  final friendId = friendData.id;
+                  final friendName = friendData['username'] ?? 'Unknown User';
+                  final friendProfile = friendData['profilePicture'] ??
+                      'assets/profile_avatars/av1.png';
+
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundImage: AssetImage(friendProfile),
+                      radius: 25,
+                    ),
+                    title: Text(
+                      friendName,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    onTap: () async {
+                      final chatRef = await _getOrCreateChat(friendId);
+                      if (context.mounted) {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ChatScreen(
+                              chatId: chatRef,
+                              otherUsername: friendName,
+                              otherUserId: friendId,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  );
                 },
               );
             },
@@ -324,6 +412,17 @@ class StartNewChatScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<List<String>> _getNonAdminFriendIds(
+      List<DocumentSnapshot> friends) async {
+    final friendIds = friends.map((friend) => friend.id).toList();
+    final appManagerDocs = await FirebaseFirestore.instance
+        .collection('appManagers')
+        .where(FieldPath.documentId, whereIn: friendIds)
+        .get();
+    final appManagerIds = appManagerDocs.docs.map((doc) => doc.id).toList();
+    return friendIds.where((id) => !appManagerIds.contains(id)).toList();
   }
 
   Future<String> _getOrCreateChat(String friendId) async {

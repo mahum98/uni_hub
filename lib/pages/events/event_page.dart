@@ -461,7 +461,7 @@ class _EventPageState extends State<EventPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildActionButton(
-                      "Manage",
+                      "Registrations",
                       () => Navigator.push(
                             context,
                             MaterialPageRoute(

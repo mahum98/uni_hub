@@ -202,7 +202,9 @@ class _LoginPageState extends State<LoginPage> {
       } else {
         String attemptMessage = _failedAttempts >= 3
             ? "Warning: ${5 - _failedAttempts} attempts left!"
-            : "Login failed. Check credentials.";
+            : _failedAttempts > 0
+                ? "Login failed. Check credentials."
+                : 'Welcome!';
         Fluttertoast.showToast(
             msg: attemptMessage, toastLength: Toast.LENGTH_LONG);
       }
