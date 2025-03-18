@@ -92,7 +92,7 @@ class _AvatarSetupPageState extends State<AvatarSetupPage> {
                           ? Theme.of(context).colorScheme.primary
                           : Colors.grey[300],
                       child: CircleAvatar(
-                        radius: 52,
+                        radius: 59.5,
                         backgroundImage: AssetImage(avatarPath),
                       ),
                     ),

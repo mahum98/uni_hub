@@ -8,7 +8,6 @@ class Event {
     'Meetup',
     'Fair',
     'Competition',
-    'Entertainment',
     'Activity',
     'Other',
   ];
