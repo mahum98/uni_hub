@@ -1,0 +1,2 @@
+C:/Users/Malik/AndroidStudioProjects/uni_hub/android/app/.cxx/RelWithDebInfo/6gt4q1c3/arm64-v8a/CMakeFiles/edit_cache.dir
+C:/Users/Malik/AndroidStudioProjects/uni_hub/android/app/.cxx/RelWithDebInfo/6gt4q1c3/arm64-v8a/CMakeFiles/rebuild_cache.dir
