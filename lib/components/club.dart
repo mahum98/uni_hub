@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:rxdart/rxdart.dart';
 
 class Club {
   final String clubID;
@@ -502,7 +502,7 @@ class ClubsCollection {
   }
 
   /// Search clubs by name
-  Future<List<Club>> searchClubsByName(String searchTerm) async {
+  /* Future<List<Club>> searchClubsByName(String searchTerm) async {
     try {
       QuerySnapshot snapshot = await clubsCollection
           .where('clubName', isGreaterThanOrEqualTo: searchTerm)
@@ -517,6 +517,40 @@ class ClubsCollection {
       return clubs;
     } catch (e) {
       print('Error searching for clubs: $e');
+      return [];
+    }
+  }*/
+  Future<List<Club>> searchClubsByName(String query) async {
+    if (query.isEmpty) return [];
+
+    try {
+      // Query using clubNameLower (case-insensitive)
+      final querySnapshot = await clubsCollection
+          .where('clubNameLower', isGreaterThanOrEqualTo: query)
+          .where('clubNameLower', isLessThanOrEqualTo: '$query\uf8ff')
+          .limit(20) // Limit results to improve performance
+          .get();
+
+      List<Club> clubs = querySnapshot.docs.map((doc) {
+        return Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
+      }).toList();
+
+      // Fallback: If no results and clubNameLower might not exist, query clubName
+      if (clubs.isEmpty) {
+        final fallbackSnapshot = await clubsCollection
+            .where('clubName', isGreaterThanOrEqualTo: query)
+            .where('clubName', isLessThanOrEqualTo: '$query\uf8ff')
+            .limit(20)
+            .get();
+
+        clubs = fallbackSnapshot.docs.map((doc) {
+          return Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
+        }).toList();
+      }
+
+      return clubs;
+    } catch (e) {
+      print('Error searching clubs: $e');
       return [];
     }
   }
@@ -565,7 +599,8 @@ class ClubsCollection {
       if (query.docs.isNotEmpty) {
         final data = query.docs.map((doc) {
           return Announcement(
-                  clubId: clubID, // not needed i think but still
+                  clubId: clubID,
+                  // not needed i think but still
                   title: doc.id,
                   content: doc['content'],
                   duration: doc['duration'],
