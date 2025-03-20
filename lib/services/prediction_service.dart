@@ -4,9 +4,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class PredictionService {
-  // static const String apiUrl = 'https://61a9-2407-d000-a-b4fa-ac19-2a20-5bdc-c05d.ngrok-free.app';
-  static const String apiUrl =
-      'https://event-prediction-unihub-fb067f672467.herokuapp.com';
+  //static const String apiUrl = 'https://68f5-111-68-99-41.ngrok-free.app';
+  static const String apiUrl ='https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
   Future<Map<String, dynamic>> makePrediction({
     required String eventDate,
@@ -29,7 +28,7 @@ class PredictionService {
       final data = {
         'eventDate': formattedEventDate,
         'endDate': formattedEndDate,
-        'duration': duration, // Include duration explicitly
+        'duration': duration,
         'eventType': eventType,
         'isIndoor': indoor,
         'registrationLimit': registrationLimit ?? 100,
@@ -41,8 +40,8 @@ class PredictionService {
             Uri.parse('$apiUrl/predict'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(data),
-          )
-          .timeout(const Duration(seconds: 10));
+          );
+         // .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
@@ -90,8 +89,8 @@ class PredictionService {
             Uri.parse('$apiUrl/suggest'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(data),
-          )
-          .timeout(const Duration(seconds: 10));
+          );
+          //.timeout(const Duration(seconds: 100));
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);

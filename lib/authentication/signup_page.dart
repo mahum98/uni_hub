@@ -39,7 +39,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
     if (!authService.validatePassword(password)) {
       Fluttertoast.showToast(
-        msg: 'Password must be 8+ chars with upper, lower, digit, special',
+        msg: 'Password must be at least 6 chars with upper, lower, digit, special',
         toastLength: Toast.LENGTH_LONG,
         backgroundColor: Colors.black,
         textColor: Colors.white,
