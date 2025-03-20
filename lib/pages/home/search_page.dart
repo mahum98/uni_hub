@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -22,43 +24,62 @@ class _SearchPageState extends State<SearchPage> {
   final ClubsCollection _clubsCollection = ClubsCollection();
   List<Map<String, dynamic>> _searchResults = [];
   bool _showDropdown = false;
+  bool _isLoading = false;
+  String? _lastQuery;
+  Timer? _debounceTimer;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
+
+  void _debouncedSearch(String query) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      _searchUsersAndClubs(query);
+    });
+  }
 
   Future<void> _searchUsersAndClubs(String query) async {
-    if (query.trim().isEmpty) {
+    query = query.trim().toLowerCase();
+    if (query.isEmpty || _lastQuery == query) {
       setState(() {
         _searchResults.clear();
         _showDropdown = false;
+        _isLoading = false;
       });
       return;
     }
 
-    print("Searching for users and clubs with query: $query");
+    _lastQuery = query;
+    setState(() {
+      _isLoading = true;
+      _showDropdown = false;
+    });
 
     try {
-      // Fetch user and club results
       final userFuture = _usersCollection.searchByUsername(query);
       final clubFuture = _clubsCollection.searchClubsByName(query);
 
       final results = await Future.wait([userFuture, clubFuture]).timeout(
         const Duration(seconds: 5),
         onTimeout: () {
-          Fluttertoast.showToast(msg: "Search timed out. Please try again.");
-          return [];
+          Fluttertoast.showToast(msg: "Search timed out.");
+          return [[], []];
         },
       );
+
       final userResults = results[0] as List<StudentUser>;
       final clubResults = results[1] as List<Club>;
 
-      // Combine and distinguish results
       List<Map<String, dynamic>> combinedResults = [
-        // Map user results to include type
-        ...userResults.map((StudentUser) => StudentUser.toFirestore()),
-        // Map club results to include type and necessary fields
+        ...userResults.map((user) => user.toFirestore()),
         ...clubResults
             .map((club) => {'clubID': club.clubID, ...club.toFirestore()}),
       ];
 
-      // Sort results by name (case-insensitive)
       combinedResults.sort((a, b) {
         String aName = a['userID'] != null ? a['username'] : a['clubName'];
         String bName = b['userID'] != null ? b['username'] : b['clubName'];
@@ -68,16 +89,14 @@ class _SearchPageState extends State<SearchPage> {
       setState(() {
         _searchResults = combinedResults;
         _showDropdown = combinedResults.isNotEmpty;
+        _isLoading = false;
       });
-
-      print("Search results: $_searchResults");
     } catch (e) {
-      print("Error during search: $e");
-
-      // Clear results and hide dropdown in case of error
+      Fluttertoast.showToast(msg: "Error: $e");
       setState(() {
         _searchResults.clear();
         _showDropdown = false;
+        _isLoading = false;
       });
     }
   }
@@ -86,22 +105,19 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return CustomScaffold(
-        appBar: AppBar(
-          title: const Text(''),
-        ),
-        body: Stack(children: [
+      appBar: AppBar(title: const Text('')),
+      body: Stack(
+        children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment
-                      .center, // Centers the search bar in the row
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox(
-                      width: MediaQuery.of(context).size.width *
-                          0.8, // Adjust the width as needed
+                      width: MediaQuery.of(context).size.width * 0.85,
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(30),
@@ -110,7 +126,7 @@ class _SearchPageState extends State<SearchPage> {
                             BoxShadow(
                               color: Colors.black.withOpacity(0.1),
                               blurRadius: 10,
-                              offset: const Offset(0, 4), // Shadow position
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
@@ -118,71 +134,42 @@ class _SearchPageState extends State<SearchPage> {
                           controller: _searchController,
                           autofocus: true,
                           decoration: InputDecoration(
-                            hintText: "Search...",
-                            hintStyle: theme.textTheme.bodyMedium,
+                            hintText: "Search users or clubs...",
+                            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                              color:
+                                  theme.colorScheme.onSurface.withOpacity(0.5),
+                            ),
                             prefixIcon: IconButton(
                               icon: const Icon(Icons.arrow_back),
                               onPressed: () => Navigator.of(context).pop(),
                             ),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      _debouncedSearch('');
+                                    },
+                                  )
+                                : null,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(30),
                               borderSide: BorderSide.none,
                             ),
-                            contentPadding: EdgeInsets.zero,
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 15),
                           ),
-                          onChanged: (query) => _searchUsersAndClubs(query),
+                          onChanged: _debouncedSearch,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
-                /*Text(
-                  'Find by filter',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10.0,
-                  runSpacing: 10.0,
-                  children: [
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        backgroundColor: theme.colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('Today'),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        backgroundColor: theme.colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('This week'),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        backgroundColor: theme.colorScheme.primary,
-                        elevation: 5.0,
-                      ),
-                      onPressed: () {},
-                      child: const Text('This month'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),*/
                 Text(
                   'Find by category',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
                 Expanded(
@@ -190,35 +177,29 @@ class _SearchPageState extends State<SearchPage> {
                     scrollDirection: Axis.horizontal,
                     children: [
                       CategoryCard(
-                        label: 'Entertainment',
-                        imagePath: 'assets/entertainment.png',
-                        onTap: () {},
-                      ),
+                          label: 'Entertainment',
+                          imagePath: 'assets/entertainment.png',
+                          onTap: () {}),
                       CategoryCard(
-                        label: 'Social',
-                        imagePath: 'assets/social.png',
-                        onTap: () {},
-                      ),
+                          label: 'Social',
+                          imagePath: 'assets/social.png',
+                          onTap: () {}),
                       CategoryCard(
-                        label: 'Food',
-                        imagePath: 'assets/food.png',
-                        onTap: () {},
-                      ),
+                          label: 'Food',
+                          imagePath: 'assets/food.png',
+                          onTap: () {}),
                       CategoryCard(
-                        label: 'Sports',
-                        imagePath: 'assets/sport.png',
-                        onTap: () {},
-                      ),
+                          label: 'Sports',
+                          imagePath: 'assets/sport.png',
+                          onTap: () {}),
                       CategoryCard(
-                        label: 'Music',
-                        imagePath: 'assets/music.png',
-                        onTap: () {},
-                      ),
+                          label: 'Music',
+                          imagePath: 'assets/music.png',
+                          onTap: () {}),
                       CategoryCard(
-                        label: 'Academic',
-                        imagePath: 'assets/study.png',
-                        onTap: () {},
-                      ),
+                          label: 'Academic',
+                          imagePath: 'assets/study.png',
+                          onTap: () {}),
                     ],
                   ),
                 ),
@@ -226,56 +207,73 @@ class _SearchPageState extends State<SearchPage> {
               ],
             ),
           ),
-          if (_showDropdown)
+          if (_isLoading)
             Positioned(
-                top: 75.0,
-                left: 16.0,
-                right: 16.0,
+              top: 75.0,
+              left: 16.0,
+              right: 16.0,
+              child: Container(
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondary,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.shadowColor.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+            ),
+          if (_showDropdown && !_isLoading)
+            Positioned(
+              top: 75.0,
+              left: 16.0,
+              right: 16.0,
+              child: Material(
+                elevation: 5,
+                borderRadius: BorderRadius.circular(10),
                 child: Container(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height *
-                        0.5, // Limit height
+                    maxHeight: MediaQuery.of(context).size.height * 0.5,
                   ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.secondary,
                     borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.shadowColor.withOpacity(0.2),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
                   ),
                   child: ListView.builder(
                     shrinkWrap: true,
                     physics: const ClampingScrollPhysics(),
-                    // Prevents unwanted scroll behavior
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
                     itemCount: _searchResults.length,
                     itemBuilder: (context, index) {
                       final result = _searchResults[index];
                       if (result['userID'] != null) {
                         final profilePicture = result['profilePicture'] ?? '';
-
                         return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16.0, vertical: 4.0),
                           leading: CircleAvatar(
                             backgroundImage: profilePicture.isNotEmpty
                                 ? AssetImage(profilePicture)
                                 : const AssetImage(
                                         'assets/profile_avatars/av1.png')
                                     as ImageProvider,
+                            radius: 20,
                           ),
                           title: Text(
                             result['username'] ?? 'Unknown User',
                             style: theme.textTheme.bodyMedium,
                           ),
                           trailing: Icon(Icons.arrow_forward,
-                              color: theme.iconTheme.color),
+                              color: theme.iconTheme.color, size: 20),
                           onTap: () {
                             final String userId = result['userID'];
                             if (userId ==
                                 FirebaseAuth.instance.currentUser?.uid) {
-                              // Navigate to the current user's profile
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -286,11 +284,8 @@ class _SearchPageState extends State<SearchPage> {
                                 ),
                               );
                             } else {
-                              // Create the user object using the factory method
                               final user =
                                   StudentUser.fromFirestore(result, userId);
-
-                              // Navigate to another user's profile
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -303,49 +298,39 @@ class _SearchPageState extends State<SearchPage> {
                         );
                       } else if (result['clubID'] != null) {
                         return ListTile(
-                            leading:
-                                Icon(Icons.group, color: theme.iconTheme.color),
-                            // trailing: Icon(Icons.arrow_forward,
-                            //     color: theme.iconTheme.color),
-                            title: Text(
-                              result['clubName'] ?? 'Unknown Club',
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            // subtitle: Text(
-                            //   result['clubDescription'] ?? 'No description available',
-                            //   style: theme.textTheme.bodySmall?.copyWith(
-                            //     color: theme.colorScheme.onSecondary.withOpacity(0.7),
-                            //   ),
-                            //   maxLines: 1,
-                            //   overflow: TextOverflow.ellipsis,
-                            // ),
-                            // trailing: Text(
-                            //   "${result['memberCount'] ?? 0} members",
-                            //   style: theme.textTheme.bodySmall,
-                            // ),
-                            onTap: () {
-                              final clubID = result['clubID'];
-                              final club = Club.fromFirestore(result, clubID);
-                              club.status == 'active'
-                                  ?
-                                  // Navigate to the club profile page
-                                  Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            ClubProfilePage(club: club),
-                                      ),
-                                    )
-                                  : Fluttertoast.showToast(
-                                      msg: 'this club is pending approval');
-                            });
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16.0, vertical: 4.0),
+                          leading:
+                              Icon(Icons.group, color: theme.iconTheme.color),
+                          title: Text(
+                            result['clubName'] ?? 'Unknown Club',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          onTap: () {
+                            final clubID = result['clubID'];
+                            final club = Club.fromFirestore(result, clubID);
+                            club.status == 'active'
+                                ? Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          ClubProfilePage(club: club),
+                                    ),
+                                  )
+                                : Fluttertoast.showToast(
+                                    msg: 'This club is pending approval');
+                          },
+                        );
                       }
-                      // Fallback for unrecognized result types
                       return const SizedBox.shrink();
                     },
                   ),
-                ))
-        ]));
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -354,12 +339,12 @@ class CategoryCard extends StatelessWidget {
   final String imagePath;
   final VoidCallback onTap;
 
-  const CategoryCard({
-    Key? key,
-    required this.label,
-    required this.imagePath,
-    required this.onTap,
-  }) : super(key: key);
+  const CategoryCard(
+      {Key? key,
+      required this.label,
+      required this.imagePath,
+      required this.onTap})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -367,33 +352,54 @@ class CategoryCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 165,
-        height: 80,
-        // Reduced height
+        width: 150,
+        height: 100,
         margin: const EdgeInsets.symmetric(horizontal: 7.0),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.0),
           color: theme.cardColor,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 5,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
             children: [
-              Expanded(
-                child: Image.asset(
-                  imagePath,
-                  fit: BoxFit.fitHeight,
+              Image.asset(
+                imagePath,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.6),
+                    ],
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],

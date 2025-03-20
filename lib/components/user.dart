@@ -175,7 +175,7 @@ class StudentUsersCollection {
   // }
 
   //search user
-  Future<List<StudentUser>> searchByUsername(String query) async {
+  /*Future<List<StudentUser>> searchByUsername(String query) async {
     List<StudentUser> users = [];
     try {
       var snapshot = await usersCollection
@@ -193,6 +193,42 @@ class StudentUsersCollection {
       print('Error fetching users: $e');
     }
     return users;
+  }*/
+  Future<List<StudentUser>> searchByUsername(String query) async {
+    if (query.isEmpty) return [];
+
+    try {
+      // Query using usernameLower (case-insensitive)
+      final querySnapshot = await usersCollection
+          .where('usernameLower', isGreaterThanOrEqualTo: query)
+          .where('usernameLower', isLessThanOrEqualTo: '$query\uf8ff')
+          .limit(20) // Limit results to improve performance
+          .get();
+
+      List<StudentUser> users = querySnapshot.docs.map((doc) {
+        return StudentUser.fromFirestore(
+            doc.data() as Map<String, dynamic>, doc.id);
+      }).toList();
+
+      // Fallback: If no results and usernameLower might not exist, query username
+      if (users.isEmpty) {
+        final fallbackSnapshot = await usersCollection
+            .where('username', isGreaterThanOrEqualTo: query)
+            .where('username', isLessThanOrEqualTo: '$query\uf8ff')
+            .limit(20)
+            .get();
+
+        users = fallbackSnapshot.docs.map((doc) {
+          return StudentUser.fromFirestore(
+              doc.data() as Map<String, dynamic>, doc.id);
+        }).toList();
+      }
+
+      return users;
+    } catch (e) {
+      print('Error searching users: $e');
+      return [];
+    }
   }
 
   /// Fetches the user document once and caches it for further operations.
@@ -414,7 +450,7 @@ class StudentUsersCollection {
     }
   }
 
-  /*Future<void> addEventToUserCalendar(String userId, Event event) async {
+/*Future<void> addEventToUserCalendar(String userId, Event event) async {
     try {
       final callable =
           FirebaseFunctions.instance.httpsCallable('addEventToCalendar');
