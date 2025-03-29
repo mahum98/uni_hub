@@ -1,13 +1,15 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/components/club.dart';
-import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/clubs/club_profile_page.dart';
-import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
 import 'package:uni_hub/themes/pinkScaffold.dart';
+
+import '../chats/club_chat_screen.dart';
 
 class MyClubsPage extends StatefulWidget {
   const MyClubsPage({Key? key}) : super(key: key);
@@ -19,6 +21,7 @@ class MyClubsPage extends StatefulWidget {
 class _MyClubsPageState extends State<MyClubsPage> {
   final ClubsCollection clubs = ClubsCollection();
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
   // create club
   void _showCreateClubDialog(BuildContext context) {
     final _formKey = GlobalKey<FormState>();
@@ -66,11 +69,35 @@ class _MyClubsPageState extends State<MyClubsPage> {
     Future<void> openFilePicker() async {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         allowMultiple: false,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'mp4'],
+        allowedExtensions: ['jpg', 'jpeg', 'png'], // Restrict to image types
         type: FileType.custom,
       );
       if (result != null && result.files.single.path != null) {
-        selectedFile = File(result.files.single.path!);
+        final file = File(result.files.single.path!);
+        final fileSizeInBytes = await file.length(); // Get file size in bytes
+        const maxSizeInBytes = 5 * 1024 * 1024; // 5MB limit
+
+        // Check file size
+        if (fileSizeInBytes > maxSizeInBytes) {
+          Fluttertoast.showToast(
+            msg: 'File size exceeds 5MB limit. Please choose a smaller image.',
+            toastLength: Toast.LENGTH_LONG,
+          );
+          return;
+        }
+
+        // Check file extension (already restricted by allowedExtensions but adding for clarity)
+        final extension = result.files.single.extension?.toLowerCase();
+        if (extension == null || !['jpg', 'jpeg', 'png'].contains(extension)) {
+          Fluttertoast.showToast(
+            msg: 'Only JPG, JPEG, and PNG images are allowed.',
+            toastLength: Toast.LENGTH_LONG,
+          );
+          return;
+        }
+
+        // If all checks pass update selected file
+        selectedFile = file;
       }
     }
 
@@ -220,7 +247,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                                               color: Colors.grey[700]),
                                           const SizedBox(height: 8),
                                           Text(
-                                            "Tap to upload file",
+                                            "Tap to upload image",
                                             style: TextStyle(
                                               color: Colors.grey[600],
                                               fontSize: 16,
@@ -259,7 +286,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
                 actionsAlignment: MainAxisAlignment.spaceBetween,
                 actions: [
                   TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () =>
+                        isCreating ? null : Navigator.of(context).pop(),
                     style: TextButton.styleFrom(
                       textStyle: TextStyle(fontSize: 16),
                     ),
@@ -371,10 +399,9 @@ class _MyClubsPageState extends State<MyClubsPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ChatScreen(
+        builder: (context) => ClubChatScreen(
           chatId: club.clubID,
-          otherUsername: club.clubName,
-          otherUserId: club.clubID,
+          clubName: club.clubName,
         ),
       ),
     );
@@ -569,8 +596,8 @@ class _MyClubsPageState extends State<MyClubsPage> {
                                 club.status == 'pending'
                                     ? 'club creation pending approval...'
                                     : club.status == 'suspended'
-                                        ?'club suspended': club.clubDescription
-                                        ,
+                                        ? 'club suspended'
+                                        : club.clubDescription,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.grey),
@@ -581,7 +608,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    club.status != 'suspended'
+                    club.status != 'suspended' || club.status != 'pending'
                         ? Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [

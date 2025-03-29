@@ -4,16 +4,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:googleapis_auth/auth_io.dart';
+import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/clubs/club_management_page.dart';
 import 'package:uni_hub/pages/events/event_management_page.dart';
 import 'package:uni_hub/pages/tasks/manage_tasks_page.dart';
+
 import '../main.dart';
 import '../pages/chats/chat_screen.dart';
+import '../pages/clubs/club_profile_page.dart';
 import '../pages/home/searched_profile.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  final senderId = message.data['senderId'] as String?;
+
+  // Ignore the notification if the sender is the current user
+  if (currentUserId != null && senderId == currentUserId) {
+    print('Ignoring notification: Sender is the current user');
+    return;
+  }
   await NotificationService.instance.setupFlutterNotifications();
   await NotificationService.instance.showNotification(message);
 }
@@ -162,6 +173,14 @@ class NotificationService {
   Future<void> _setupMessageHandlers() async {
     //foreground
     FirebaseMessaging.onMessage.listen((message) {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+      final senderId = message.data['senderId'] as String?;
+
+      // Ignore the notification if the sender is the current user
+      if (currentUserId != null && senderId == currentUserId) {
+        print('Ignoring notification: Sender is the current user');
+        return;
+      }
       showNotification(message);
     });
     //background
@@ -250,8 +269,17 @@ class NotificationService {
           );
         }
         break;
-      case (''):
-        {}
+      case ('club_announcement'):
+        {
+          final clubId = data['clubId'];
+          final clubData = await ClubsCollection().getClubData(clubId);
+          final club = Club.fromFirestore(clubData!, clubId);
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => ClubProfilePage(club: club),
+            ),
+          );
+        }
         break;
       case (' '):
         {}

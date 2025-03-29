@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:intl/src/intl/date_format.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
+import 'package:uni_hub/services/fcm.dart';
+
 import '../../components/club.dart';
 import '../../components/join_request.dart';
 import '../../components/user.dart';
 import '../../themes/custom_scaffold.dart';
-import 'package:intl/src/intl/date_format.dart';
 
 class ClubManagementPage extends StatefulWidget {
   final String clubId;
+
   const ClubManagementPage({Key? key, required this.clubId}) : super(key: key);
 
   @override
@@ -91,8 +96,8 @@ class ClubManagementPageState extends State<ClubManagementPage> {
 
               return ListView.builder(
                 shrinkWrap: true,
-                physics:
-                    NeverScrollableScrollPhysics(), // Prevents nested scrolling issues
+                physics: NeverScrollableScrollPhysics(),
+                // Prevents nested scrolling issues
                 itemCount: announcements.length,
                 itemBuilder: (context, index) {
                   final rawTimestamp = announcements[index]['timestamp'];
@@ -279,6 +284,13 @@ class ClubManagementPageState extends State<ClubManagementPage> {
                         ? "Announcement created successfully"
                         : "Announcement updated successfully",
                   );
+                  final clubName = await ClubsCollection().getClubName(clubID);
+                  await FCMService().sendNotificationToTopic(
+                      clubID, title, clubName, {
+                    'type': 'club_announcement',
+                    'clubId': clubID,
+                    'content': content
+                  });
                 } catch (error) {
                   Fluttertoast.showToast(msg: "Error: $error");
                 }

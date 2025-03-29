@@ -33,6 +33,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final _clubs = ClubsCollection();
   final AuthService _authService = AuthService();
   bool isLoading = true;
+
   @override
   void initState() {
     super.initState();
@@ -427,14 +428,14 @@ class _ProfilePageState extends State<ProfilePage> {
                               '',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurface
-                                    .withOpacity(0.7),
+                                    .withValues(alpha: 0.7),
                               ),
                             ))
                         : Text(
                             email,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color:
-                                  theme.colorScheme.onSurface.withOpacity(0.7),
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.7),
                             ),
                           ),
                     const SizedBox(height: 4),
@@ -446,14 +447,14 @@ class _ProfilePageState extends State<ProfilePage> {
                               '',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurface
-                                    .withOpacity(0.7),
+                                    .withValues(alpha: 0.7),
                               ),
                             ))
                         : Text(
                             'Department of $department',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color:
-                                  theme.colorScheme.onSurface.withOpacity(0.7),
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.7),
                             ),
                           ),
                   ],
@@ -484,7 +485,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 BoxShadow(
                                   color: Theme.of(context)
                                       .shadowColor
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   spreadRadius: 2,
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
@@ -519,7 +520,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 BoxShadow(
                                   color: Theme.of(context)
                                       .shadowColor
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   spreadRadius: 2,
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
@@ -564,7 +565,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 BoxShadow(
                                   color: Theme.of(context)
                                       .shadowColor
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   spreadRadius: 2,
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
@@ -634,7 +635,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     '$memberCount members',
                                     style: TextStyle(
                                       color: theme.colorScheme.onSurface
-                                          .withOpacity(0.7),
+                                          .withValues(alpha: 0.7),
                                     ),
                                   ),
                                   trailing: club.clubCreatorId == widget.userId
@@ -689,7 +690,7 @@ class _ProfilePageState extends State<ProfilePage> {
         borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).shadowColor.withOpacity(0.1),
+            color: Theme.of(context).shadowColor.withValues(alpha: 0.1),
             spreadRadius: 2,
             blurRadius: 8,
             offset: const Offset(0, 4),

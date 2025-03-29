@@ -42,11 +42,14 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   List<Event> pastEvents = [];
   List<Announcement> announcements = [];
   bool isLoadingEvents = true;
+  late Future<List<Map<String, dynamic>>> _announcementsFuture;
 
   @override
   void initState() {
     super.initState();
     _initializePage().then((_) => _loadClubEvents());
+    _announcementsFuture =
+        ClubsCollection().getAnnouncements(widget.club.clubID);
     _listenForNewAnnouncements();
   }
 
@@ -318,56 +321,100 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Announcements"),
-        content: SizedBox(
-          height: 400,
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.6, // Limit height
+          ),
           child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: ClubsCollection().getAnnouncements(widget.club.clubID),
+            future: _announcementsFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const CircularProgressIndicator();
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
               } else if (snapshot.hasError) {
-                return const Text("Failed to load announcements");
+                return const Center(
+                  child: Text(
+                    "Failed to load announcements",
+                    style: TextStyle(color: Colors.red),
+                  ),
+                );
               } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const Text("No announcements available");
+                return const Center(
+                  child: Text("No announcements available"),
+                );
               }
-              return ListView.builder(
-                shrinkWrap: true,
-                itemCount: snapshot.data!.length,
-                itemBuilder: (context, index) {
-                  final announcement = snapshot.data![index];
-                  final dateTime = announcement['timestamp'].toDate();
-                  final formattedTime =
-                      DateFormat('MMM d, h:mm a').format(dateTime);
-                  return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                    elevation: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(announcement['title'],
-                              style: Theme.of(context).textTheme.bodyLarge),
-                          const SizedBox(height: 4),
-                          Text(announcement['content'],
-                              style: Theme.of(context).textTheme.bodyMedium),
-                          const SizedBox(height: 8),
-                          Align(
-                              alignment: Alignment.bottomRight,
-                              child: Text(formattedTime,
-                                  style:
-                                      Theme.of(context).textTheme.bodySmall)),
-                        ],
+
+              final announcements = snapshot.data!;
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: announcements.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final announcement = entry.value;
+                    final dateTime = announcement['timestamp'].toDate();
+                    final formattedTime =
+                        DateFormat('MMM d, h:mm a').format(dateTime);
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Card(
+                        elevation: 3,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                announcement['title'],
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                announcement['content'],
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: Alignment.bottomRight,
+                                child: Text(
+                                  formattedTime,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Colors.grey[600],
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  }).toList(),
+                ),
               );
             },
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Close"),
+          ),
+        ],
       ),
     );
   }
