@@ -216,8 +216,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
     final eventID = FirebaseFirestore.instance.collection('events').doc().id;
     final qrCode = _enableAttendance ? eventID : null;
-    final event = _buildEvent(eventID, qrCode: qrCode);
-
+    final uploadedUrl = await uploadEventImgToCloudinary(_selectedImage!);
+    final event =
+        _buildEvent(eventID, qrCode: qrCode, eventImgUrl: uploadedUrl);
     try {
       await EventCollection().eventsRef.doc(eventID).set(event.toMap());
       Fluttertoast.showToast(msg: 'Event "${event.eventName}" created!');
@@ -370,7 +371,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
     return true;
   }
 
-  Event _buildEvent(String eventID, {String? qrCode}) => Event(
+  Event _buildEvent(String eventID, {String? qrCode, String? eventImgUrl}) =>
+      Event(
         eventID: eventID,
         clubID: widget.clubID,
         eventName: _eventName,
@@ -385,7 +387,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
         postedAt: Timestamp.now(),
         link: _link,
         happened: false,
-        eventImgUrl: _eventImgUrl ?? "no image",
+        eventImgUrl: eventImgUrl ?? "no image",
         registrationForm: _registrationFormQuestions,
         registrationLimit: _registrationLimit,
         qrCode: qrCode,
@@ -455,6 +457,44 @@ class _EventCreationPageState extends State<EventCreationPage> {
     }
   }
 
+  Future<void> openFilePicker() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      allowMultiple: false,
+      allowedExtensions: ['jpg', 'jpeg', 'png'], // Restrict to image types
+      type: FileType.custom,
+    );
+    if (result != null && result.files.single.path != null) {
+      final file = File(result.files.single.path!);
+      final fileSizeInBytes = await file.length(); // Get file size in bytes
+      const maxSizeInBytes = 5 * 1024 * 1024; // 5MB limit
+
+      // Check file size
+      if (fileSizeInBytes > maxSizeInBytes) {
+        Fluttertoast.showToast(
+          msg: 'File size exceeds 5MB limit. Please choose a smaller image.',
+          toastLength: Toast.LENGTH_LONG,
+        );
+        return;
+      }
+
+      // Check file extension (already restricted by allowedExtensions but adding for clarity)
+      final extension = result.files.single.extension?.toLowerCase();
+      if (extension == null || !['jpg', 'jpeg', 'png'].contains(extension)) {
+        Fluttertoast.showToast(
+          msg: 'Only JPG, JPEG, and PNG images are allowed.',
+          toastLength: Toast.LENGTH_LONG,
+        );
+        return;
+      }
+
+      // If all checks pass update selected file
+
+      setState(() {
+        _selectedImage = file;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -476,11 +516,14 @@ class _EventCreationPageState extends State<EventCreationPage> {
                 content: const Text('Are you sure? All data will be lost.'),
                 actions: [
                   TextButton(
+                      onPressed: () {
+                        Navigator.pop(context, true);
+                        deleteImageFromCloudinary('');
+                      },
+                      child: const Text('Yes')),
+                  TextButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancel')),
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Yes')),
                 ],
               ),
             );
@@ -962,7 +1005,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
         const SizedBox(height: 12),
         Center(
           child: ElevatedButton.icon(
-            onPressed: _pickAndUploadImage,
+            onPressed: openFilePicker,
             icon: const Icon(Icons.upload),
             label: const Text('Upload Image'),
             style: ElevatedButton.styleFrom(

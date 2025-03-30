@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/chats/club_chat_screen.dart';
+import 'package:uni_hub/pages/clubs/club_management_page.dart';
 import 'package:uni_hub/pages/home/Reports_page.dart';
 import 'package:uni_hub/pages/home/searched_profile.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
@@ -362,6 +363,15 @@ class NotificationsPageState extends State<NotificationsPage> {
     await markAsRead(context, notification.notificationID);
 
     switch (notification.type) {
+      case 'join_request':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ClubManagementPage(
+              clubId: notification.payload?['clubId'] ?? notification.message,
+            ),
+          ),
+        );
       case 'club_announcement':
         final clubId = notification.payload?['clubId'] as String?;
         final clubName = notification.payload?['clubName'] as String?;

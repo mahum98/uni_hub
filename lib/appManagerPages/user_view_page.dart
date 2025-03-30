@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/friendship.dart';
 import 'package:uni_hub/components/user.dart';
@@ -37,7 +37,8 @@ class _UserViewPageState extends State<UserViewPage> {
   Future<void> _getUserData() async {
     try {
       int fc = await FriendshipsCollection().getFriendCount(widget.userId);
-      DocumentSnapshot userDoc = await _students.usersCollection.doc(widget.userId).get();
+      DocumentSnapshot userDoc =
+          await _students.usersCollection.doc(widget.userId).get();
 
       if (userDoc.exists) {
         setState(() {
@@ -80,51 +81,55 @@ class _UserViewPageState extends State<UserViewPage> {
                   children: [
                     isLoading
                         ? Shimmer.fromColors(
-                      baseColor: theme.scaffoldBackgroundColor,
-                      highlightColor: theme.colorScheme.primary,
-                      child: Text('',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          )),
-                    )
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Text('',
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                )),
+                          )
                         : Text(
-                      username,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                            username,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                     const SizedBox(height: 4),
                     isLoading
                         ? Shimmer.fromColors(
-                      baseColor: theme.scaffoldBackgroundColor,
-                      highlightColor: theme.colorScheme.primary,
-                      child: Text('',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                          )),
-                    )
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Text('',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
+                                )),
+                          )
                         : Text(
-                      email,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                    ),
+                            email,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.7),
+                            ),
+                          ),
                     const SizedBox(height: 4),
                     isLoading
                         ? Shimmer.fromColors(
-                      baseColor: theme.scaffoldBackgroundColor,
-                      highlightColor: theme.colorScheme.primary,
-                      child: Text('',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                          )),
-                    )
+                            baseColor: theme.scaffoldBackgroundColor,
+                            highlightColor: theme.colorScheme.primary,
+                            child: Text('',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
+                                )),
+                          )
                         : Text(
-                      'Department of $department',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                    ),
+                            'Department of $department',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.7),
+                            ),
+                          ),
                   ],
                 ),
               ),
@@ -138,17 +143,17 @@ class _UserViewPageState extends State<UserViewPage> {
               const SizedBox(height: 8),
               isLoading
                   ? Shimmer.fromColors(
-                baseColor: theme.scaffoldBackgroundColor,
-                highlightColor: theme.colorScheme.primary,
-                child: Container(
-                  height: 80,
-                  color: theme.scaffoldBackgroundColor,
-                ),
-              )
+                      baseColor: theme.scaffoldBackgroundColor,
+                      highlightColor: theme.colorScheme.primary,
+                      child: Container(
+                        height: 80,
+                        color: theme.scaffoldBackgroundColor,
+                      ),
+                    )
                   : Text(
-                about,
-                style: theme.textTheme.bodyMedium,
-              ),
+                      about,
+                      style: theme.textTheme.bodyMedium,
+                    ),
               const SizedBox(height: 16),
               Text(
                 'Friends: $friendCount',
@@ -160,10 +165,8 @@ class _UserViewPageState extends State<UserViewPage> {
                 content: StreamBuilder<List<Club>>(
                   stream: _clubs.getAllClubs(widget.userId),
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState ==
-                        ConnectionState.waiting) {
-                      return const Center(
-                          child: CircularProgressIndicator());
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
                     }
                     if (snapshot.hasError) {
                       return Center(
@@ -182,7 +185,7 @@ class _UserViewPageState extends State<UserViewPage> {
                           'No clubs found',
                           style: TextStyle(
                             color: theme.colorScheme.onSurface
-                                .withOpacity(0.7),
+                                .withValues(alpha: 0.7),
                           ),
                         ),
                       );
@@ -216,14 +219,14 @@ class _UserViewPageState extends State<UserViewPage> {
                               '$memberCount members',
                               style: TextStyle(
                                 color: theme.colorScheme.onSurface
-                                    .withOpacity(0.7),
+                                    .withValues(alpha: 0.7),
                               ),
                             ),
                             trailing: club.clubCreatorId == widget.userId
                                 ? Icon(
-                              Icons.groups_rounded,
-                              color: theme.colorScheme.primary,
-                            )
+                                    Icons.groups_rounded,
+                                    color: theme.colorScheme.primary,
+                                  )
                                 : null,
                           ),
                         );
@@ -232,12 +235,12 @@ class _UserViewPageState extends State<UserViewPage> {
                   },
                 ),
               ),
-              const SizedBox(height:6),
+              const SizedBox(height: 6),
               joinedDate != null
                   ? Text(
-                'Joined on: ${DateFormat('yyyy-MM-dd').format(joinedDate!.toDate())}',
-                style: theme.textTheme.bodyLarge,
-              )
+                      'Joined on: ${DateFormat('yyyy-MM-dd').format(joinedDate!.toDate())}',
+                      style: theme.textTheme.bodyLarge,
+                    )
                   : const SizedBox.shrink(),
             ],
           ),
@@ -245,6 +248,7 @@ class _UserViewPageState extends State<UserViewPage> {
       ),
     );
   }
+
   Widget _buildCardSection({
     required String title,
     required Widget content,
@@ -263,9 +267,9 @@ class _UserViewPageState extends State<UserViewPage> {
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
               ),
             ],
           ),

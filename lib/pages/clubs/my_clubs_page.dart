@@ -21,9 +21,35 @@ class MyClubsPage extends StatefulWidget {
 class _MyClubsPageState extends State<MyClubsPage> {
   final ClubsCollection clubs = ClubsCollection();
   final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+  int adminClubsCount = 0;
+
+  Future<void> getAdminClubsCount() async {
+    final clubs = await ClubsCollection()
+        .getAdminClubs(currentUserId!)
+        .first; // Convert Stream to Future
+    setState(() {
+      adminClubsCount = clubs.length;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    getAdminClubsCount();
+  }
 
   // create club
   void _showCreateClubDialog(BuildContext context) {
+    print(adminClubsCount);
+    if (adminClubsCount >= 5) {
+      showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: Text('Sorry!'),
+                content: Text('You can only administer 5 clubs at one time'),
+              ));
+      return;
+    }
     final _formKey = GlobalKey<FormState>();
     final nameController = TextEditingController();
     final purposeController = TextEditingController();
@@ -443,75 +469,12 @@ class _MyClubsPageState extends State<MyClubsPage> {
             stream: clubs.getMemberClubs(currentUserId!),
             emptyMessage: "You have not joined any clubs.",
           ),
-          FutureBuilder(
-            future: clubs.getRequestedClubs(currentUserId!),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const SizedBox.shrink();
-              }
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text(
-                    "Error fetching data. Please try again later ${snapshot.error.toString()}",
-                    style: TextStyle(fontSize: 16, color: Colors.red),
-                  ),
-                );
-              }
-              final clubs = snapshot.data!;
-              return Column(
-                children: clubs.map((club) {
-                  return Card(
-                    elevation: 3,
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CircleAvatar(
-                                backgroundColor:
-                                    Theme.of(context).colorScheme.primary,
-                                child: const Icon(Icons.group,
-                                    color: Colors.white),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      club.clubName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'membership pending approval...',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style:
-                                          const TextStyle(color: Colors.grey),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
+          const Divider(height: 32),
+          _buildSectionHeader("Requested Clubs"),
+          _buildClubList(
+              stream:
+                  Stream.fromFuture(clubs.getRequestedClubs(currentUserId!)),
+              emptyMessage: 'no club join requests pending')
         ],
       ),
     );
@@ -608,7 +571,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    club.status != 'suspended' || club.status != 'pending'
+                    club.status != 'suspended' && club.status != 'pending'
                         ? Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [

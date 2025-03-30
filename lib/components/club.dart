@@ -83,7 +83,7 @@ class Club {
 
   Future<bool> updateStatus(String newStatus) async {
     try {
-      if (newStatus == this.status) return false;
+      // if (newStatus == this.status) return false;
       await ClubsCollection()
           .clubsCollection
           .doc(this.clubID)
@@ -329,7 +329,7 @@ class ClubsCollection {
           StudentUsersCollection().usersCollection.doc(userID);
       await userRef.update({
         'clubs':
-            FieldValue.arrayUnion([clubID]) // Adds clubID to the 'clubs' array
+            FieldValue.arrayUnion([clubID]) // Add clubID to the 'clubs' array
       });
       // add member to group chat
       await ChatCollection().addMemberToChat(userID, clubID);
