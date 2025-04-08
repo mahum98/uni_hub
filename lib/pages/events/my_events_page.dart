@@ -134,12 +134,13 @@ class MyEventsPage extends StatelessWidget {
             ),
             trailing: const Icon(Icons.arrow_forward),
             onTap: () {
+              print('my events page' + event.postedBy == userID);
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => EventPage(
                     event: event,
-                    isAdmin: event.postedBy == userID,
+                    isAdmin: event.postedBy.compareTo(userID) == 0,
                   ),
                 ),
               );

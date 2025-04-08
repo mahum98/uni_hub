@@ -216,7 +216,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
 
     final eventID = FirebaseFirestore.instance.collection('events').doc().id;
     final qrCode = _enableAttendance ? eventID : null;
-    final uploadedUrl = await uploadEventImgToCloudinary(_selectedImage!);
+    final uploadedUrl = _selectedImage == null
+        ? null
+        : await uploadEventImgToCloudinary(_selectedImage!);
     final event =
         _buildEvent(eventID, qrCode: qrCode, eventImgUrl: uploadedUrl);
     try {

@@ -11,6 +11,8 @@ import 'package:uni_hub/pages/home/Reports_page.dart';
 import 'package:uni_hub/services/auth_service.dart';
 import 'package:uni_hub/themes/custom_scaffold.dart';
 
+import 'friends_list_page.dart';
+
 class ProfilePage extends StatefulWidget {
   final String userId;
 
@@ -466,8 +468,19 @@ class _ProfilePageState extends State<ProfilePage> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildStatItem(context, Icons.group, '$groupsCount Groups'),
-                  _buildStatItem(context, Icons.sentiment_satisfied,
-                      '$friendCount Friends'),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              FriendsListPage(userId: widget.userId),
+                        ),
+                      );
+                    },
+                    child: _buildStatItem(context, Icons.sentiment_satisfied,
+                        '$friendCount Friends'),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),

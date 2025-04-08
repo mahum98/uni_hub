@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uni_hub/components/club.dart';
-import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/components/user.dart';
 
 class JoinRequest {
@@ -94,7 +93,7 @@ class JoinRequest {
       final notRefs = await _firestore
           .collection('notifications')
           .where('type', isEqualTo: 'join_request')
-          .where('clubId', isEqualTo: clubID)
+          .where('payload', isEqualTo: {'clubId': clubID})
           .where('senderId', isEqualTo: userID)
           .get();
       for (final doc in notRefs.docs) {

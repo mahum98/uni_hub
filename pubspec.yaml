@@ -58,6 +58,7 @@ dependencies:
   connectivity_plus: ^6.1.2
   flutter_datetime_picker: ^1.5.1
   time_picker_spinner: ^1.0.2
+  flutter_rating_bar: ^4.0.1
   flutter_background_service: ^5.0.10
   flutter_dotenv: ^5.2.1
   csv: ^5.1.1

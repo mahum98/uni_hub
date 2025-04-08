@@ -14,6 +14,7 @@ import 'package:uni_hub/themes/searched_scaffold.dart';
 
 import '../../components/friendship.dart';
 import '../../services/fcm.dart';
+import 'friends_list_page.dart';
 
 class SearchedProfile extends StatefulWidget {
   final StudentUser user;
@@ -25,9 +26,9 @@ class SearchedProfile extends StatefulWidget {
 }
 
 class _SearchedProfileState extends State<SearchedProfile> {
-  bool _sentRequest = false;
-  bool _receivedRequest = false;
-  bool _isFriend = false;
+  late bool _sentRequest;
+  late bool _receivedRequest;
+  late bool _isFriend;
   bool _isLoading = false;
   int? _friendCount; // Cache friend count
   Map<String, dynamic>? _userData; // Cache user data
@@ -610,7 +611,17 @@ class _SearchedProfileState extends State<SearchedProfile> {
               ),
             ),
             const SizedBox(height: 20),
-            Text('Friends: $_friendCount'),
+            TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          FriendsListPage(userId: widget.user.userID),
+                    ),
+                  );
+                },
+                child: Text('Friends: $_friendCount')),
             const SizedBox(height: 10),
             Text('Groups: ${_userData!['clubs']?.length ?? 0}'),
             const SizedBox(height: 20),

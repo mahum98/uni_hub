@@ -17,6 +17,7 @@ import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
 
 import '../tasks/manage_tasks_page.dart';
+import 'feedback/event_rating_page.dart';
 
 class EventPage extends StatefulWidget {
   final Event event;
@@ -230,7 +231,7 @@ class _EventPageState extends State<EventPage> {
                 const SizedBox(height: 16),
                 if (!widget.isAdmin && isRegistered && isEventHappening)
                   _buildScanQrCodeButton(),
-                if (isPast && attended && !widget.isAdmin)
+                if (isPast && attended /*&& !widget.isAdmin*/)
                   _buildFeedbackButton(),
               ]),
             ),
@@ -528,7 +529,7 @@ class _EventPageState extends State<EventPage> {
 
   Widget _buildRegistrationButton() {
     return ElevatedButton(
-      onPressed: isButtonDisabled || isPast
+      onPressed: isRegistered || isPast
           ? null
           : () async => await _handleRegistration(),
       style: ElevatedButton.styleFrom(
@@ -540,7 +541,11 @@ class _EventPageState extends State<EventPage> {
             : Theme.of(context).primaryColor,
       ),
       child: Text(
-        isPast ? "Event Passed" : "Register Now",
+        isPast
+            ? "Event Passed"
+            : isRegistered
+                ? "Registered"
+                : "Register Now",
         style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -576,7 +581,14 @@ class _EventPageState extends State<EventPage> {
   Widget _buildFeedbackButton() {
     return ElevatedButton(
       onPressed: () {
-        showDialog(
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EventRatingPage(eventId: widget.event.eventID),
+          ),
+        );
+        /*showDialog(
           context: context,
           builder: (context) => AlertDialog(
             shape:
@@ -594,7 +606,7 @@ class _EventPageState extends State<EventPage> {
               ),
             ],
           ),
-        );
+        );*/
       },
       style: ElevatedButton.styleFrom(
         minimumSize: const Size(double.infinity, 56),

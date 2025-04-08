@@ -81,12 +81,13 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             .where('userId', isEqualTo: currentUserId)
             .where('clubId', isEqualTo: widget.club.clubID)
             .get(),
-        ClubsCollection()
-            .clubsCollection
+        // Fetch club members count directly
+        FirebaseFirestore.instance
+            .collection('clubs')
             .doc(widget.club.clubID)
             .collection('clubMembers')
-            .snapshots()
-            .length
+            .get()
+            .then((snapshot) => snapshot.docs.length),
       ]);
       setState(() {
         currentUserName = futures[0];
@@ -94,10 +95,11 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         isAdmin = futures[1] == 'admin';
         memberCount = futures[4] ?? widget.club.memberCount;
         requested = futures[3].docs.isNotEmpty;
-        clubStatus = futures[2]?['status'] ?? widget.club.status;
+        clubStatus = futures[2]['status'] ?? widget.club.status;
       });
+      print('$currentUserName\n$clubStatus\n$isAdmin\n$isMember');
     } catch (e) {
-      _showErrorDialog("Failed to load club data");
+      _showErrorDialog("Failed to load club data: $e");
     }
   }
 
@@ -106,7 +108,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     try {
       final events = await EventCollection()
           .getEventsByClub(widget.club.clubID)
-          .timeout(const Duration(seconds: 2));
+          .timeout(const Duration(seconds: 5));
       final now = DateTime.now();
       setState(() {
         clubEvents = _filterEvents(
@@ -244,14 +246,14 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           FirebaseFirestore.instance.collection('notifications').doc();
       NotificationModel.addNotification(
         NotificationModel(
-          notificationID: notificationDocRef.id,
-          senderId: currentUserId,
-          receiverId: receiverId,
-          type: 'join_request',
-          timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
-          message: 'Join request for ${widget.club.clubName}',
-          isRead: false,
-        ),
+            notificationID: notificationDocRef.id,
+            senderId: currentUserId,
+            receiverId: receiverId,
+            type: 'join_request',
+            timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+            message: 'Join request for ${widget.club.clubName}',
+            isRead: false,
+            payload: {'clubId': widget.club.clubID}),
       );
       final receiverToken =
           await StudentUsersCollection().getFcmToken(receiverId);

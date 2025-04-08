@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../components/user.dart';
 
 class FCMService {
+  /// onetime run method to update subs of all current users
   Future<void> subscribeAllUsersToClubTopics() async {
     try {
       // Step 1: Fetch all clubs
@@ -134,7 +135,7 @@ class FCMService {
     return await rootBundle.loadString('assets/unihub-7590d-6efe92b5685b.json');
   }
 
-  // Helper method to get OAuth 2.0 token
+  /// Helper method to get OAuth 2.0 token
   Future<String> _getAccessToken() async {
     final credentials =
         ServiceAccountCredentials.fromJson(await loadPrivateKey());
@@ -147,7 +148,7 @@ class FCMService {
     return accessToken;
   }
 
-  // Send a notification to a topic
+  /// Send a notification to a topic
   Future<void> sendNotificationToTopic(
     String topic,
     String title,
@@ -196,61 +197,72 @@ class FCMService {
     }
   }
 
-  // Subscribe tokens to a topic
+// Subscribe tokens to a topic
   Future<void> subscribeToTopic(List<String> tokens, String topic) async {
+    if (tokens.isEmpty) return;
     final accessToken = await _getAccessToken();
-
     try {
       final response = await http.post(
-        Uri.parse('https://iid.googleapis.com/iid/v1:batchAdd'),
+        Uri.parse(
+            'https://fcm.googleapis.com/v1/projects/unihub-7590d/messages:send'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
         },
         body: jsonEncode({
-          'to': '/topics/$topic',
-          'registration_tokens': tokens,
+          'message': {
+            'topic': topic,
+            'notification': {
+              'title': 'Subscribed to $topic',
+              'body': 'You have been subscribed to $topic',
+            },
+            'registration_tokens': tokens,
+          },
         }),
       );
-
       if (response.statusCode == 200) {
         print(
             'Successfully subscribed ${tokens.length} tokens to topic $topic');
       } else {
-        print(
-            'Failed to subscribe to topic $topic: ${response.statusCode} ${response.body}');
+        throw Exception('Failed to subscribe: ${response.body}');
       }
     } catch (e) {
-      print('Error subscribing to topic $topic: $e');
+      throw Exception('Error subscribing to topic: $e');
     }
   }
 
-  // Unsubscribe tokens from a topic
+// Unsubscribe tokens from a topic
   Future<void> unsubscribeFromTopic(List<String> tokens, String topic) async {
+    if (tokens.isEmpty) return;
     final accessToken = await _getAccessToken();
-
     try {
       final response = await http.post(
-        Uri.parse('https://iid.googleapis.com/iid/v1:batchRemove'),
+        Uri.parse(
+            'https://fcm.googleapis.com/v1/projects/unihub-7590d/messages:send'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
         },
         body: jsonEncode({
-          'to': '/topics/$topic',
-          'registration_tokens': tokens,
+          'message': {
+            'topic': topic,
+            'notification': {
+              'title': 'Unsubscribed from $topic',
+              'body': 'You have been unsubscribed from $topic',
+            },
+            'registration_tokens': tokens,
+            'remove': true, // Indicates unsubscription
+          },
         }),
       );
-
       if (response.statusCode == 200) {
         print(
             'Successfully unsubscribed ${tokens.length} tokens from topic $topic');
       } else {
-        print(
-            'Failed to unsubscribe from topic $topic: ${response.statusCode} ${response.body}');
+        throw Exception('Failed to unsubscribe: ${response.body}');
       }
     } catch (e) {
-      print('Error unsubscribing from topic $topic: $e');
+      throw Exception('Error unsubscribing from topic: $e');
     }
   }
 
