@@ -15,6 +15,7 @@ import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/chat_selection_screen.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/pages/events/event_creation_page.dart';
+import 'package:uni_hub/pages/events/event_metrics_page.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
 
@@ -495,7 +496,17 @@ class _EventPageState extends State<EventPage> {
                                   event: widget.event)))),
                 ],
               ),
-            ],
+            ]
+            else
+    _buildActionButton(
+    "View Metrics",
+    () => Navigator.push(
+    context,
+    MaterialPageRoute(
+    builder: (context) => EventMetricsPage(event: widget.event),
+    ),
+    ),
+    ),
           ],
         ),
       ),

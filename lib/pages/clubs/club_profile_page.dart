@@ -9,6 +9,7 @@ import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/join_request.dart';
 import 'package:uni_hub/components/user.dart';
+import 'package:uni_hub/pages/clubs/club_metrics_page.dart';
 import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 
@@ -598,6 +599,18 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                               clubID: widget.club.clubID))).then((value) {
                     if (value == true) _loadClubEvents();
                   }),
+                ),
+                _buildAdminActionCard(
+                  icon: Icons.event,
+                  label: 'View Club Metrics',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ClubMetricsPage(
+                        clubId: widget.club.clubID,
+                      ),
+                    ),
+                  ),
                 ),
                 _buildAdminActionCard(
                   icon: clubStatus == 'closed' ? Icons.lock_open : Icons.lock,

@@ -78,4 +78,26 @@ class FeedbackService {
       throw Exception('Failed to analyze feedback: $e');
     }
   }
+
+  Future<Map<String, dynamic>> getEventPerformanceReport(String eventId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiUrl/generate-event-report'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'eventID': eventId}),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        return result['report'] as Map<String, dynamic>;
+      } else {
+        print('Response status: ${response.statusCode}');
+        print('Response body: ${response.body}'); // Log raw response
+        throw Exception('Failed to fetch report: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print("Failed to fetch performance report for event $eventId: $e");
+      throw Exception('Failed to fetch performance report: $e');
+    }
+  }
 }
