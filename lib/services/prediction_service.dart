@@ -10,7 +10,7 @@ class PredictionService {
   Future<Map<String, dynamic>> makePrediction({
     required String eventDate,
     required String eventTime,
-    required double duration, // Duration in hours
+    required double duration, //in hours
     required bool indoor,
     required String eventType,
     int? registrationLimit,
@@ -19,7 +19,7 @@ class PredictionService {
       // Parse eventDate and eventTime
       final startDateTime = DateTime.parse('$eventDate $eventTime');
       final endDateTime =
-          startDateTime.add(Duration(minutes: (duration * 60).round()));
+      startDateTime.add(Duration(minutes: (duration * 60).round()));
 
       // Format to ISO 8601 UTC
       final formattedEventDate = startDateTime.toUtc().toIso8601String();
@@ -37,11 +37,11 @@ class PredictionService {
 
       final response = await http
           .post(
-            Uri.parse('$apiUrl/predict'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(data),
-          );
-         // .timeout(const Duration(seconds: 10));
+        Uri.parse('$apiUrl/predict'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+      // .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
@@ -71,7 +71,7 @@ class PredictionService {
     try {
       final startDateTime = DateTime.parse('$eventDate $eventTime');
       final endDateTime =
-          startDateTime.add(Duration(minutes: (duration * 60).round()));
+      startDateTime.add(Duration(minutes: (duration * 60).round()));
       final formattedEventDate = startDateTime.toUtc().toIso8601String();
       final formattedEndDate = endDateTime.toUtc().toIso8601String();
 
@@ -86,17 +86,17 @@ class PredictionService {
 
       final response = await http
           .post(
-            Uri.parse('$apiUrl/suggest'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(data),
-          );
-          //.timeout(const Duration(seconds: 100));
+        Uri.parse('$apiUrl/suggest'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+      //.timeout(const Duration(seconds: 100));
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
         if (result['timeslots'] != null) {
           final timeslots =
-              List<Map<String, dynamic>>.from(result['timeslots']);
+          List<Map<String, dynamic>>.from(result['timeslots']);
           for (var timeslot in timeslots) {
             timeslot['reasons'] ??= [];
           }

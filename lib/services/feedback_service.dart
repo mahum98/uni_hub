@@ -1,0 +1,81 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http; import 'package:cloud_firestore/cloud_firestore.dart';
+
+class FeedbackService {
+  static const String apiUrl = 'https://event-prediction-unihub-fb067f672467.herokuapp.com';
+
+// Analyze feedback for an event and update Firestore
+  Future<void> analyzeFeedback(String eventId) async {
+    try {
+// Fetch feedback for the event
+      final eventsRef = FirebaseFirestore.instance.collection('events');
+      final feedbackDocs = await eventsRef
+          .doc(eventId)
+          .collection('Feedback')
+          .where('commentLabel', isEqualTo: 'pending')
+          .get();
+
+      if (feedbackDocs.docs.isEmpty) {
+        print("No pending feedback to analyze for event $eventId");
+        return;
+      }
+
+// Prepare feedback data for backend
+      final feedbackList = feedbackDocs.docs.map((doc) {
+        final data = doc.data();
+        return {
+          'feedbackID': doc.id,
+          'comment': data['comment'] as String,
+        };
+      }).toList();
+
+// Send to backend for analysis
+      final response = await http.post(
+        Uri.parse('$apiUrl/analyze-feedback'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'feedback': feedbackList}),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        final analyzedFeedback = List<Map<String, dynamic>>.from(result['analyzedFeedback']);
+
+// Update Firestore with analysis results
+        final batch = FirebaseFirestore.instance.batch();
+        for (var feedback in analyzedFeedback) {
+          final feedbackId = feedback['feedbackID'] as String;
+          final commentLabel = feedback['commentLabel'] as String;
+          final isFlagged = feedback['isFlagged'] as bool;
+
+          final feedbackRef = eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+          batch.update(feedbackRef, {
+            'commentLabel': commentLabel,
+            'isFlagged': isFlagged,
+          });
+
+// If flagged, add to Reports
+          if (isFlagged) {
+            final reportRef = FirebaseFirestore.instance.collection('Reports').doc();
+            batch.set(reportRef, {
+              'reporterID': 'system',
+              'targetID': feedbackId,
+              'targetType': 'Feedback',
+              'eventID': eventId,
+              'description': 'Auto-flagged due to inappropriate content',
+              'timestamp': FieldValue.serverTimestamp(),
+            });
+          }
+        }
+
+        await batch.commit();
+        print("Feedback analysis completed for event $eventId");
+      } else {
+        final errorBody = jsonDecode(response.body);
+        throw Exception('Failed to analyze feedback: ${errorBody['error'] ?? response.body}');
+      }
+    } catch (e) {
+      print("Failed to analyze feedback for event $eventId: $e");
+      throw Exception('Failed to analyze feedback: $e');
+    }
+  }
+}
