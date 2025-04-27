@@ -28,7 +28,7 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
   void initState() {
     super.initState();
     _fetchMetrics();
-    _fetchEventPerformanceReport(); // Fetch report on init
+    _fetchEventPerformanceReport();
   }
 
   Future<void> _fetchMetrics() async {
@@ -82,7 +82,6 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
     return snapshot.size;
   }
 
-  // Show dialog with comments for a keyword
   void _showCommentsDialog(String keyword) {
     final comments = _eventPerformanceReport?['keyword_feedback_map'][keyword] as List<dynamic>? ?? [];
     showDialog(
@@ -91,7 +90,7 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
         title: Text('Comments for "$keyword"'),
         content: SizedBox(
           width: double.maxFinite,
-          height: 300, // Fixed height for scrollable area
+          height: 300,
           child: comments.isEmpty
               ? const Center(child: Text('No comments found.'))
               : ListView.builder(
@@ -153,6 +152,39 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
     final averageRating = _eventPerformanceReport?['average_rating']?.toDouble() ?? null;
     final topWords = _eventPerformanceReport?['top_words'] as List<dynamic>? ?? [];
     final deptPercentages = _eventPerformanceReport?['department_percentages'] as Map<String, dynamic>? ?? {};
+    final keywordFeedbackMap = _eventPerformanceReport?['keyword_feedback_map'] as Map<String, dynamic>? ?? {};
+
+    // Colors for charts
+    final chartColors = [Colors.blue, Colors.green, Colors.orange, Colors.purple, Colors.red];
+
+    // Pie Chart for Department Distribution
+    final deptSections = deptPercentages.entries.map((e) {
+      final index = deptPercentages.keys.toList().indexOf(e.key);
+      return PieChartSectionData(
+        value: e.value.toDouble(),
+        color: chartColors[index % chartColors.length],
+        title: '${e.key}\n${e.value.toStringAsFixed(1)}%',
+        radius: 60,
+        titleStyle: const TextStyle(fontSize: 12, color: Colors.white),
+      );
+    }).toList();
+
+    // Bar Chart for Keyword Frequency
+    final keywordBars = topKeywords.asMap().entries.map((entry) {
+      final index = entry.key;
+      final keyword = entry.value;
+      final count = (keywordFeedbackMap[keyword] as List<dynamic>?)?.length.toDouble() ?? 0.0;
+      return BarChartGroupData(
+        x: index,
+        barRods: [
+          BarChartRodData(
+            toY: count,
+            color: chartColors[index % chartColors.length],
+            width: 20,
+          ),
+        ],
+      );
+    }).toList();
 
     return Card(
       elevation: 4,
@@ -163,7 +195,7 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Event Analysis Report',
+              'Event Analyse Report',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -171,10 +203,56 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
             Text('Feedback Summary: $feedbackSummary'),
             if (averageRating != null) Text('Average Rating: ${averageRating.toStringAsFixed(1)}/5'),
             Text('Top Words: ${topWords.join(', ')}'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
+            // Department Distribution Pie Chart
             const Text('Department Distribution:', style: TextStyle(fontWeight: FontWeight.bold)),
-            ...deptPercentages.entries.map((e) => Text('${e.key}: ${e.value.toStringAsFixed(1)}%')),
-            const SizedBox(height: 8),
+            SizedBox(
+              height: 200,
+              child: deptSections.isEmpty
+                  ? const Center(child: Text('No department data'))
+                  : PieChart(
+                PieChartData(
+                  sections: deptSections,
+                  centerSpaceRadius: 40,
+                  sectionsSpace: 2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Keyword Frequency Bar Chart
+            const Text('Keyword Frequency:', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(
+              height: 200,
+              child: keywordBars.isEmpty
+                  ? const Center(child: Text('No keyword data'))
+                  : BarChart(
+                BarChartData(
+                  barGroups: keywordBars,
+                  titlesData: FlTitlesData(
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index < topKeywords.length) {
+                            return Text(topKeywords[index], style: const TextStyle(fontSize: 12));
+                          }
+                          return const Text('');
+                        },
+                      ),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+                    ),
+                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(show: false),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             const Text('Feedback Tags:', style: TextStyle(fontWeight: FontWeight.bold)),
             Wrap(
               spacing: 8,
