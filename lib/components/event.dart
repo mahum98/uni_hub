@@ -419,6 +419,168 @@ class EventCollection {
       throw Exception('Failed to increment attendance: $e');
     }
   }
+
+  // Submit feedback for an event (store directly in Firestore)
+  Future<void> submitFeedback(
+  String eventId,
+  String userId,
+  int rating,
+  String organizationRating,
+  String? comment,
+  ) async {
+  try {
+  // Validate input
+  if (rating < 1 || rating > 5) {
+  throw Exception('Rating must be between 1 and 5');
+  }
+  if (!['Yes', 'Somewhat', 'No'].contains(organizationRating)) {
+  throw Exception('Invalid organization rating');
+  }
+  if (comment != null && comment.length > 200) {
+  throw Exception('Comment must be 200 characters or less');
+  }
+
+  // Check event exists and has happened
+  final eventDoc = await eventsRef.doc(eventId).get();
+  if (!eventDoc.exists) {
+  throw Exception('Event $eventId does not exist');
+  }
+  if (!(eventDoc.data() as Map<String, dynamic>)['happened']) {
+  throw Exception('Event $eventId has not yet happened');
+  }
+
+  // Check if user is in registeredUsers
+  final registeredUsersDoc = await eventsRef
+      .doc(eventId)
+      .collection('registeredUsers')
+      .doc(userId)
+      .get();
+  if (!registeredUsersDoc.exists) {
+  throw Exception('User $userId is not registered for event $eventId');
+  }
+
+  // Check for existing feedback
+  final feedbackSnapshot = await eventsRef
+      .doc(eventId)
+      .collection('Feedback')
+      .where('userID', isEqualTo: userId)
+      .limit(1)
+      .get();
+  if (feedbackSnapshot.docs.isNotEmpty) {
+  throw Exception('User $userId has already submitted feedback for event $eventId');
+  }
+
+  // Save feedback with pending analysis
+  final feedbackData = {
+  'userID': userId,
+  'rating': rating,
+  'organizationRating': organizationRating,
+  'comment': comment ?? '',
+  'commentLabel': 'pending', // To be updated after analysis
+  'timestamp': FieldValue.serverTimestamp(),
+  'isFlagged': 'pending', // To be updated after analysis
+  };
+
+  await eventsRef.doc(eventId).collection('Feedback').add(feedbackData);
+  print("Feedback submitted for event $eventId by user $userId");
+  } catch (e) {
+  print("Failed to submit feedback: $e");
+  throw Exception('Failed to submit feedback: $e');
+  }
+  }
+
+  // Fetch all feedback for an event
+  Future<List<Map<String, dynamic>>> getFeedbackForEvent(String eventId) async {
+  try {
+  final querySnapshot = await eventsRef
+      .doc(eventId)
+      .collection('Feedback')
+      .orderBy('timestamp', descending: true)
+      .get();
+  return querySnapshot.docs
+      .map((doc) => {
+  'feedbackID': doc.id,
+  ...doc.data() as Map<String, dynamic>,
+  })
+      .toList();
+  } catch (e) {
+  print("Failed to fetch feedback for event $eventId: $e");
+  throw Exception('Failed to fetch feedback: $e');
+  }
+  }
+
+  // Update feedback after analysis
+  Future<void> updateFeedbackAnalysis(
+  String eventId,
+  String feedbackId,
+  String commentLabel,
+  bool isFlagged,
+  ) async {
+  try {
+  final feedbackRef =
+  eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+  if (!(await feedbackRef.get()).exists) {
+  throw Exception('Feedback $feedbackId does not exist for event $eventId');
+  }
+
+  await feedbackRef.update({
+  'commentLabel': commentLabel,
+  'isFlagged': isFlagged,
+  });
+  print("Feedback $feedbackId analysis updated for event $eventId");
+  } catch (e) {
+  print("Failed to update feedback analysis: $e");
+  throw Exception('Failed to update feedback analysis: $e');
+  }
+  }
+
+  // Delete feedback
+  Future<void> deleteFeedback(String eventId, String feedbackId) async {
+  try {
+  final feedbackRef =
+  eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+  if (!(await feedbackRef.get()).exists) {
+  throw Exception('Feedback $feedbackId does not exist for event $eventId');
+  }
+  await feedbackRef.delete();
+  print("Feedback $feedbackId deleted for event $eventId");
+  } catch (e) {
+  print("Failed to delete feedback: $e");
+  throw Exception('Failed to delete feedback: $e');
+  }
+  }
+
+  // Flag feedback for moderation
+  Future<void> flagFeedback(
+  String eventId,
+  String feedbackId,
+  String reporterId,
+  String description,
+  ) async {
+  try {
+  final feedbackRef =
+  eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+  if (!(await feedbackRef.get()).exists) {
+  throw Exception('Feedback $feedbackId does not exist for event $eventId');
+  }
+
+  await feedbackRef.update({'isFlagged': true});
+
+  await FirebaseFirestore.instance.collection('Reports').doc().set({
+  'reporterID': reporterId,
+  'targetID': feedbackId,
+  'targetType': 'Feedback',
+  'eventID': eventId,
+  'description': description,
+  'timestamp': FieldValue.serverTimestamp(),
+  });
+  print("Feedback $feedbackId flagged for event $eventId");
+  } catch (e) {
+  print("Failed to flag feedback: $e");
+  throw Exception('Failed to flag feedback: $e');
+  }
+  }
+
 //
 // Future<int> predictAttendance() async {
 //   final firestore = FirebaseFirestore.instance;
