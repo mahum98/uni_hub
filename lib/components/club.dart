@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/components/chat.dart';
@@ -82,7 +83,7 @@ class Club {
 
   Future<bool> updateStatus(String newStatus) async {
     try {
-      if (newStatus == this.status) return false;
+      // if (newStatus == this.status) return false;
       await ClubsCollection()
           .clubsCollection
           .doc(this.clubID)
@@ -328,11 +329,12 @@ class ClubsCollection {
           StudentUsersCollection().usersCollection.doc(userID);
       await userRef.update({
         'clubs':
-            FieldValue.arrayUnion([clubID]) // Adds clubID to the 'clubs' array
+            FieldValue.arrayUnion([clubID]) // Add clubID to the 'clubs' array
       });
       // add member to group chat
       await ChatCollection().addMemberToChat(userID, clubID);
-
+      FirebaseMessaging.instance.subscribeToTopic(clubID);
+      //  await FCMService().subscribeToTopic([userID], clubID);
       print("User $userID added to club $clubID with role $role.");
     } catch (e) {
       print("Error adding user to club: $e");
@@ -364,7 +366,8 @@ class ClubsCollection {
       });
       // remove the user from club group chat
       await ChatCollection().removeMemberFromChat(userID, clubID);
-
+      FirebaseMessaging.instance.unsubscribeFromTopic(clubID);
+      //  await FCMService().unsubscribeFromTopic([userID], clubID);
       print("User $userID removed from club $clubID.");
       return true;
     } catch (e) {
@@ -440,23 +443,97 @@ class ClubsCollection {
     );
   }
 
-  Stream<List<Club>> getAdminClubs(String userId) {
+  Stream<List<Club>> getAdminClubs(String userId,
+      {int limit = 10, String? startAfterClubId}) {
     return FirebaseFirestore.instance
-        .collection('clubs')
+        .collection('users')
+        .doc(userId)
         .snapshots()
-        .asyncMap((snapshot) async {
-      final clubs = <Club>[];
-      for (var doc in snapshot.docs) {
-        final members = await doc.reference.collection('clubMembers').get();
-        final isMember = members.docs.any((member) {
-          final data = member.data();
-          return data['role'] == 'admin' && member.id == userId;
-        });
-        if (isMember) {
-          clubs.add(Club.fromFirestore(doc.data(), doc.id));
+        .asyncMap((userDoc) async {
+      if (!userDoc.exists) return [];
+      final clubIds = List<String>.from(userDoc.data()?['clubs'] ?? []);
+      if (clubIds.isEmpty) return [];
+
+      // Apply pagination using clubId
+      int startIndex = 0;
+      if (startAfterClubId != null) {
+        startIndex = clubIds.indexOf(startAfterClubId) + 1;
+        if (startIndex >= clubIds.length) return [];
+      }
+      final paginatedClubIds = clubIds.sublist(
+          startIndex,
+          startIndex + limit > clubIds.length
+              ? clubIds.length
+              : startIndex + limit);
+
+      final List<Club> adminClubs = [];
+      for (int i = 0; i < paginatedClubIds.length; i += 10) {
+        final batchIds = paginatedClubIds.sublist(
+            i,
+            i + 10 > paginatedClubIds.length
+                ? paginatedClubIds.length
+                : i + 10);
+        final batchSnapshot = await clubsCollection
+            .where(FieldPath.documentId, whereIn: batchIds)
+            .get();
+
+        for (var doc in batchSnapshot.docs) {
+          final memberDoc =
+              await doc.reference.collection('clubMembers').doc(userId).get();
+          if (memberDoc.exists && memberDoc.data()?['role'] == 'admin') {
+            adminClubs.add(
+                Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+          }
         }
       }
-      return clubs;
+      return adminClubs;
+    });
+  }
+
+  Stream<List<Club>> getMemberClubs(String userId,
+      {int limit = 10, String? startAfterClubId}) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(userId)
+        .snapshots()
+        .asyncMap((userDoc) async {
+      if (!userDoc.exists) return [];
+      final clubIds = List<String>.from(userDoc.data()?['clubs'] ?? []);
+      if (clubIds.isEmpty) return [];
+
+      // Apply pagination using clubId
+      int startIndex = 0;
+      if (startAfterClubId != null) {
+        startIndex = clubIds.indexOf(startAfterClubId) + 1;
+        if (startIndex >= clubIds.length) return [];
+      }
+      final paginatedClubIds = clubIds.sublist(
+          startIndex,
+          startIndex + limit > clubIds.length
+              ? clubIds.length
+              : startIndex + limit);
+
+      final List<Club> memberClubs = [];
+      for (int i = 0; i < paginatedClubIds.length; i += 10) {
+        final batchIds = paginatedClubIds.sublist(
+            i,
+            i + 10 > paginatedClubIds.length
+                ? paginatedClubIds.length
+                : i + 10);
+        final batchSnapshot = await clubsCollection
+            .where(FieldPath.documentId, whereIn: batchIds)
+            .get();
+
+        for (var doc in batchSnapshot.docs) {
+          final memberDoc =
+              await doc.reference.collection('clubMembers').doc(userId).get();
+          if (memberDoc.exists && memberDoc.data()?['role'] == 'member') {
+            memberClubs.add(
+                Club.fromFirestore(doc.data() as Map<String, dynamic>, doc.id));
+          }
+        }
+      }
+      return memberClubs;
     });
   }
 
@@ -479,26 +556,6 @@ class ClubsCollection {
     // Wait for all futures to resolve and filter out any null values
     final result = await Future.wait(futures);
     return result.whereType<Club>().toList(); // Remove any nulls from the list
-  }
-
-  Stream<List<Club>> getMemberClubs(String userId) {
-    return FirebaseFirestore.instance
-        .collection('clubs')
-        .snapshots()
-        .asyncMap((snapshot) async {
-      final clubs = <Club>[];
-      for (var doc in snapshot.docs) {
-        final members = await doc.reference.collection('clubMembers').get();
-        final isMember = members.docs.any((member) {
-          final data = member.data();
-          return data['role'] == 'member' && member.id == userId;
-        });
-        if (isMember) {
-          clubs.add(Club.fromFirestore(doc.data(), doc.id));
-        }
-      }
-      return clubs;
-    });
   }
 
   /// Search clubs by name

@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uni_hub/pages/home/feedpage.dart';
+import 'package:flutter/material.dart';
 import 'package:uni_hub/pages/clubs/my_clubs_page.dart';
 import 'package:uni_hub/pages/events/my_events_page.dart';
+import 'package:uni_hub/pages/home/feedpage.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
+
 import '../../services/notification_service.dart';
 import '../chats/chats_page.dart';
 

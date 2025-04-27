@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:uni_hub/components/club.dart';
+import 'package:uni_hub/components/event.dart';
+
+import '../events/event_page.dart';
 
 class CalendarPage extends StatefulWidget {
   final String userID;
@@ -34,6 +38,7 @@ class _CalendarPageState extends State<CalendarPage> {
       setState(() {
         _events = snapshot.docs.map((doc) {
           return {
+            'id': doc.id,
             'title': doc['eventName'] ?? 'Unnamed Event',
             'time': doc['eventTime'] ?? 'All Day',
             'eventId': doc.id, // Add eventId for future use
@@ -186,9 +191,18 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                           title: Text(event['title']),
                           subtitle: Text(event['time']),
-                          onTap: () {
-                            // Optional: Navigate to event details using eventId
-                            print('Tapped event with ID: ${event['eventId']}');
+                          onTap: () async {
+                            final e = await EventCollection()
+                                .getEventById(event['id']);
+                            final role = await ClubsCollection()
+                                .getUserRoleInClub(e!.clubID, widget.userID);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => EventPage(
+                                    isAdmin: role == 'admin', event: e),
+                              ),
+                            );
                           },
                         ),
                       );

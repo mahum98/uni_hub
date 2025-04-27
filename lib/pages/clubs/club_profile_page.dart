@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
-import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/join_request.dart';
@@ -29,7 +28,6 @@ class ClubProfilePage extends StatefulWidget {
 
 class _ClubProfilePageState extends State<ClubProfilePage> {
   bool hasNewAnnouncements = false;
-
   late String currentUserName;
   late int memberCount = widget.club.memberCount;
   String currentUserId = FirebaseAuth.instance.currentUser!.uid;
@@ -37,16 +35,19 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   bool isMember = false;
   bool isAdmin = false;
   bool isMembershipLoading = false;
-
   List<Event> clubEvents = [];
   List<Event> pastEvents = [];
-  List<Announcement> announcements = [];
   bool isLoadingEvents = true;
+  late Future<List<Map<String, dynamic>>> _announcementsFuture;
+  Timer? _debounceTimer;
+  String clubStatus = 'pending';
 
   @override
   void initState() {
     super.initState();
     _initializePage().then((_) => _loadClubEvents());
+    _announcementsFuture =
+        ClubsCollection().getAnnouncements(widget.club.clubID);
     _listenForNewAnnouncements();
   }
 
@@ -63,9 +64,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         final latestAnnouncement = snapshot.docs.first;
         final lastRead = DateTime.now().subtract(const Duration(days: 7));
         if (latestAnnouncement['timestamp'].toDate().isAfter(lastRead)) {
-          setState(() {
-            hasNewAnnouncements = true;
-          });
+          setState(() => hasNewAnnouncements = true);
         }
       }
     });
@@ -73,38 +72,43 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
   Future<void> _initializePage() async {
     try {
-      final username =
-          await StudentUsersCollection().getUsername(currentUserId);
-      final userRole = await ClubsCollection()
-          .getUserRoleInClub(widget.club.clubID, currentUserId);
-      final clubData = await ClubsCollection().getClubData(widget.club.clubID);
-      final requests = await FirebaseFirestore.instance
-          .collection('joinRequests')
-          .where('userId', isEqualTo: currentUserId)
-          .where('clubId', isEqualTo: widget.club.clubID)
-          .get();
+      final List futures = await Future.wait([
+        StudentUsersCollection().getUsername(currentUserId),
+        ClubsCollection().getUserRoleInClub(widget.club.clubID, currentUserId),
+        ClubsCollection().getClubData(widget.club.clubID),
+        FirebaseFirestore.instance
+            .collection('joinRequests')
+            .where('userId', isEqualTo: currentUserId)
+            .where('clubId', isEqualTo: widget.club.clubID)
+            .get(),
+        // Fetch club members count directly
+        FirebaseFirestore.instance
+            .collection('clubs')
+            .doc(widget.club.clubID)
+            .collection('clubMembers')
+            .get()
+            .then((snapshot) => snapshot.docs.length),
+      ]);
       setState(() {
-        currentUserName = username;
-        requested = requests.docs.isNotEmpty;
-        isMember = userRole == 'member';
-        isAdmin = userRole == 'admin';
-        memberCount = clubData?['memberCount'] ?? widget.club.memberCount;
+        currentUserName = futures[0];
+        isMember = futures[1] == 'member';
+        isAdmin = futures[1] == 'admin';
+        memberCount = futures[4] ?? widget.club.memberCount;
+        requested = futures[3].docs.isNotEmpty;
+        clubStatus = futures[2]['status'] ?? widget.club.status;
       });
+      print('$currentUserName\n$clubStatus\n$isAdmin\n$isMember');
     } catch (e) {
-      _showErrorDialog("Failed to load club data");
+      _showErrorDialog("Failed to load club data: $e");
     }
   }
 
   Future<void> _loadClubEvents() async {
     setState(() => isLoadingEvents = true);
     try {
-      final events =
-          await EventCollection().getEventsByClub(widget.club.clubID).timeout(
-                const Duration(
-                    seconds:
-                        2), // acc to nfrs but not acc to comsats internet speed
-                onTimeout: () => throw TimeoutException("Event load timed out"),
-              );
+      final events = await EventCollection()
+          .getEventsByClub(widget.club.clubID)
+          .timeout(const Duration(seconds: 5));
       final now = DateTime.now();
       setState(() {
         clubEvents = _filterEvents(
@@ -128,27 +132,29 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   Future<void> _toggleMembership() async {
     if (isMembershipLoading) return;
     setState(() => isMembershipLoading = true);
-
-    try {
-      if (widget.club.status == "closed") {
-        Fluttertoast.showToast(msg: "Club not accepting members");
-        return;
+    if (_debounceTimer?.isActive ?? false)
+      _debounceTimer!.cancel(); // to prevent multiple simultaneous clicks
+    _debounceTimer = Timer(const Duration(milliseconds: 500), () async {
+      try {
+        if (clubStatus == "closed") {
+          Fluttertoast.showToast(msg: "Club not accepting members");
+          return;
+        }
+        if (isMember) {
+          await _confirmLeaveClub();
+        } else if (requested) {
+          await _cancelJoinRequest();
+        } else if (widget.club.isPublic) {
+          await _addUserToClub();
+        } else {
+          await _sendJoinRequest();
+        }
+      } catch (e) {
+        _showErrorDialog("Membership update failed");
+      } finally {
+        if (mounted) setState(() => isMembershipLoading = false);
       }
-
-      if (isMember) {
-        await _confirmLeaveClub();
-      } else if (requested) {
-        await _cancelJoinRequest();
-      } else if (widget.club.isPublic) {
-        await _addUserToClub();
-      } else {
-        await _sendJoinRequest();
-      }
-    } catch (e) {
-      _showErrorDialog("Membership update failed");
-    } finally {
-      if (mounted) setState(() => isMembershipLoading = false);
-    }
+    });
   }
 
   Future<void> _confirmLeaveClub() async {
@@ -167,7 +173,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         ],
       ),
     );
-
     if (confirmLeave == true) {
       try {
         final success = await ClubsCollection().removeUserFromClub(
@@ -212,7 +217,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         isMember = true;
         memberCount++;
       });
-
       Fluttertoast.showToast(msg: 'Welcome to the club!');
     } catch (e) {
       _showErrorDialog("Failed to join club");
@@ -233,26 +237,24 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     }
   }
 
-  _sendNotification() async {
+  Future<void> _sendNotification() async {
     try {
       final receiverId = widget.club.clubCreatorId;
       final currentUserName =
           await StudentUsersCollection().getUsername(currentUserId);
-
       final notificationDocRef =
           FirebaseFirestore.instance.collection('notifications').doc();
       NotificationModel.addNotification(
         NotificationModel(
-          notificationID: notificationDocRef.id,
-          senderId: currentUserId,
-          receiverId: receiverId,
-          type: 'join_request',
-          timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
-          message: 'Join request for ${widget.club.clubName}',
-          isRead: false,
-        ),
+            notificationID: notificationDocRef.id,
+            senderId: currentUserId,
+            receiverId: receiverId,
+            type: 'join_request',
+            timestamp: DateFormat('MMM d, yyyy, h:mm a').format(DateTime.now()),
+            message: 'Join request for ${widget.club.clubName}',
+            isRead: false,
+            payload: {'clubId': widget.club.clubID}),
       );
-
       final receiverToken =
           await StudentUsersCollection().getFcmToken(receiverId);
       if (receiverToken.isNotEmpty) {
@@ -263,7 +265,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           {
             'type': 'join_request',
             'clubId': widget.club.clubID,
-            'senderId': currentUserId,
+            'senderId': currentUserId
           },
         );
       }
@@ -272,17 +274,15 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     }
   }
 
-  // New method to toggle club membership status
   Future<void> _toggleClubStatus() async {
     try {
-      final newStatus = widget.club.status == 'closed'
-          ? 'active'
-          : widget.club.status == 'active'
-              ? 'closed'
-              : widget.club.status;
+      final newStatus = clubStatus == 'closed' ? 'active' : 'closed';
       final success = await widget.club.updateStatus(newStatus);
+      print(newStatus);
       if (success) {
-        setState(() {});
+        setState(() {
+          clubStatus = newStatus;
+        });
         Fluttertoast.showToast(
           msg: newStatus == 'closed' ? 'Membership closed' : 'Membership open',
           toastLength: Toast.LENGTH_SHORT,
@@ -294,7 +294,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         _showErrorDialog("Failed to update status");
       }
     } catch (e) {
-      _showErrorDialog("Error updating club status");
+      _showErrorDialog("Error updating club status $e");
     }
   }
 
@@ -318,56 +318,80 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Announcements"),
-        content: SizedBox(
-          height: 400,
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.6),
           child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: ClubsCollection().getAnnouncements(widget.club.clubID),
+            future: _announcementsFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const CircularProgressIndicator();
+                return const Center(child: CircularProgressIndicator());
               } else if (snapshot.hasError) {
-                return const Text("Failed to load announcements");
+                return const Center(
+                    child: Text("Failed to load announcements",
+                        style: TextStyle(color: Colors.red)));
               } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const Text("No announcements available");
+                return const Center(child: Text("No announcements available"));
               }
-              return ListView.builder(
-                shrinkWrap: true,
-                itemCount: snapshot.data!.length,
-                itemBuilder: (context, index) {
-                  final announcement = snapshot.data![index];
-                  final dateTime = announcement['timestamp'].toDate();
-                  final formattedTime =
-                      DateFormat('MMM d, h:mm a').format(dateTime);
-                  return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                    elevation: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(announcement['title'],
-                              style: Theme.of(context).textTheme.bodyLarge),
-                          const SizedBox(height: 4),
-                          Text(announcement['content'],
-                              style: Theme.of(context).textTheme.bodyMedium),
-                          const SizedBox(height: 8),
-                          Align(
-                              alignment: Alignment.bottomRight,
-                              child: Text(formattedTime,
+              final announcements = snapshot.data!;
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: announcements.map((announcement) {
+                    final dateTime = announcement['timestamp'].toDate();
+                    final formattedTime =
+                        DateFormat('MMM d, h:mm a').format(dateTime);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Card(
+                        elevation: 3,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(announcement['title'],
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color:
+                                              Theme.of(context).primaryColor)),
+                              const SizedBox(height: 8),
+                              Text(announcement['content'],
                                   style:
-                                      Theme.of(context).textTheme.bodySmall)),
-                        ],
+                                      Theme.of(context).textTheme.bodyMedium),
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: Alignment.bottomRight,
+                                child: Text(formattedTime,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            color: Colors.grey[600],
+                                            fontStyle: FontStyle.italic)),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  }).toList(),
+                ),
               );
             },
           ),
         ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Close"))
+        ],
       ),
     );
   }
@@ -383,9 +407,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                 child: Stack(
                   children: [
                     FloatingActionButton(
-                      onPressed: _showAnnouncementsDialog,
-                      child: const Icon(Icons.campaign),
-                    ),
+                        onPressed: _showAnnouncementsDialog,
+                        child: const Icon(Icons.campaign)),
                     if (hasNewAnnouncements)
                       Positioned(
                         right: 0,
@@ -394,10 +417,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                           width: 16,
                           height: 16,
                           decoration: BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white, width: 2)),
                         ),
                       ),
                   ],
@@ -418,7 +441,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                           Icons.broken_image,
                           size: 50,
                           color: Colors.grey))
-                  : Image.asset('assets/defclubimg.png', fit: BoxFit.cover),
+                  : Image.asset('assets/defclubimg.jpg', fit: BoxFit.cover),
             ),
             pinned: true,
           ),
@@ -462,11 +485,13 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                       label: Text("$memberCount members"),
                     ),
                     const SizedBox(height: 10),
-                    isAdmin
-                        ? _buildAdminView()
-                        : isMember
-                            ? _buildMemberView()
-                            : _buildNonMemberView(),
+                    clubStatus == 'pending'
+                        ? SizedBox.shrink()
+                        : isAdmin
+                            ? _buildAdminView()
+                            : isMember
+                                ? _buildMemberView()
+                                : _buildNonMemberView(),
                     const Divider(thickness: 1, height: 40),
                     Row(
                       children: [
@@ -494,14 +519,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                                     _buildEventCard(clubEvents[index]),
                               ),
                     const Divider(thickness: 1, height: 40),
-                    Row(
-                      children: [
-                        Expanded(
-                            child: Text("Past Events",
-                                style: const TextStyle(
-                                    fontSize: 22, fontWeight: FontWeight.bold)))
-                      ],
-                    ),
+                    Row(children: [
+                      Expanded(
+                          child: Text("Past Events",
+                              style: const TextStyle(
+                                  fontSize: 22, fontWeight: FontWeight.bold)))
+                    ]),
                     const SizedBox(height: 16),
                     pastEvents.isEmpty
                         ? const Text("No past events available")
@@ -549,53 +572,42 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   Widget _buildAdminView() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16.0),
-      child: Wrap(
-        spacing: 12.0,
-        runSpacing: 12.0,
-        alignment: WrapAlignment.center,
-        children: [
-          _buildAdminActionCard(
-            icon: Icons.manage_accounts,
-            label: 'Manage Club',
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) =>
-                        ClubManagementPage(clubId: widget.club.clubID))),
-          ),
-          /*
-          _buildAdminActionCard(
-            icon: Icons.event_available,
-            label: 'Manage Events',
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) =>
-                        EventManagementPage(clubID: widget.club.clubID))),
-          ),*/
-          _buildAdminActionCard(
-            icon: Icons.event,
-            label: 'Add an Event',
-            onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) =>
-                            EventCreationPage(clubID: widget.club.clubID)))
-                .then((value) {
-              if (value == true) _loadClubEvents();
-            }),
-          ),
-          _buildAdminActionCard(
-            icon: widget.club.status == 'closed' ? Icons.lock_open : Icons.lock,
-            label: widget.club.status == 'closed'
-                ? 'Open Membership'
-                : widget.club.status == 'active'
-                    ? 'Close Membership'
-                    : 'Closed',
-            onTap: _toggleClubStatus,
-          ),
-        ],
-      ),
+      child: widget.club.status == 'pending'
+          ? const Text('this club is pending approval...',
+              style: TextStyle(fontStyle: FontStyle.italic))
+          : Wrap(
+              spacing: 12.0,
+              runSpacing: 12.0,
+              alignment: WrapAlignment.center,
+              children: [
+                _buildAdminActionCard(
+                    icon: Icons.manage_accounts,
+                    label: 'Manage Club',
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => ClubManagementPage(
+                                clubId: widget.club.clubID)))),
+                _buildAdminActionCard(
+                  icon: Icons.event,
+                  label: 'Add an Event',
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => EventCreationPage(
+                              clubID: widget.club.clubID))).then((value) {
+                    if (value == true) _loadClubEvents();
+                  }),
+                ),
+                _buildAdminActionCard(
+                  icon: clubStatus == 'closed' ? Icons.lock_open : Icons.lock,
+                  label: clubStatus == 'closed'
+                      ? 'Open Membership'
+                      : 'Close Membership',
+                  onTap: _toggleClubStatus,
+                ),
+              ],
+            ),
     );
   }
 
@@ -610,7 +622,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
-          //width: 120,
           padding: const EdgeInsets.all(16.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -618,14 +629,12 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
               Icon(icon,
                   size: 32, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurface),
-                textAlign: TextAlign.center,
-              ),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface),
+                  textAlign: TextAlign.center),
             ],
           ),
         ),

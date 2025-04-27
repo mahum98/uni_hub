@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uni_hub/components/user.dart';
 
 class TextMessage {
   final String msgId;
@@ -7,6 +6,7 @@ class TextMessage {
   final String? senderName; // For one-to-one chats, can be null for group chats
   final String text;
   final DateTime timestamp;
+
   //final bool isRead;
 
   TextMessage({
@@ -188,10 +188,10 @@ class ChatCollection {
         final membersSnapshot = await FirebaseFirestore.instance
             .collection('clubs')
             .doc(chatId)
-            .collection('members')
+            .collection('clubMembers')
             .get();
         final memberIds = membersSnapshot.docs
-            .map((doc) => doc.data()['userID'] as String)
+            .map((doc) => doc.id)
             .where((id) => id != userId) // Exclude the sender
             .toList();
         if (memberIds.isEmpty) {

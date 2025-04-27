@@ -8,6 +8,7 @@ class NotificationModel {
   final String timestamp;
   final String message;
   final bool isRead;
+  final Map<String, dynamic>? payload;
 
   NotificationModel({
     required this.notificationID,
@@ -17,6 +18,7 @@ class NotificationModel {
     required this.timestamp,
     required this.message,
     required this.isRead,
+    this.payload,
   });
 
   Map<String, dynamic> toMap() {
@@ -27,6 +29,7 @@ class NotificationModel {
       'timestamp': timestamp,
       'message': message,
       'isRead': isRead,
+      'payload': payload,
     };
   }
 
@@ -40,6 +43,7 @@ class NotificationModel {
       timestamp: data['timestamp'] ?? '',
       message: data['message'] ?? '',
       isRead: data['isRead'] ?? false,
+      payload: data['payload'] ?? {},
     );
   }
 

@@ -56,10 +56,11 @@ class Event {
     required this.duration,
     required this.isIndoor,
     this.attendance = 0,
-  }) : assert(
+  }) /*: assert(
           allowedEventTypes.contains(eventType),
           'Invalid event type. Allowed types: $allowedEventTypes',
-        );
+        )*/
+  ;
 
   Map<String, dynamic> toMap() {
     return {

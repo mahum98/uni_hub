@@ -46,7 +46,7 @@ class _InputField extends StatelessWidget {
             decoration: InputDecoration(
               filled: true,
               fillColor:
-                  Theme.of(context).colorScheme.primary.withOpacity(0.08),
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
               contentPadding:
                   const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0),
               border: OutlineInputBorder(
@@ -55,7 +55,10 @@ class _InputField extends StatelessWidget {
               ),
               hintText: hintText,
               hintStyle: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
                 fontSize: 14,
               ),
               suffixIcon: suffixIcon,
@@ -127,7 +130,7 @@ class EmailField extends StatelessWidget {
       validator: validator ??
           (value) {
             if (value == null || value.isEmpty) return 'Email is required';
-             return null;
+            return null;
           },
       enabled: enabled ?? true,
       maxLength: 50,

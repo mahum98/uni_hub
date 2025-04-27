@@ -1,14 +1,15 @@
 // lib/screens/event_page_loader.dart
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uni_hub/components/event.dart';
+import 'package:flutter/material.dart';
 import 'package:uni_hub/components/club.dart'; // Adjust import if needed
+import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
 
 class EventPageLoader extends StatelessWidget {
   final String eventId;
   final EventCollection _eventCollection = EventCollection();
-  final ClubsCollection _clubCollection = ClubsCollection(); // Adjust class name if different
+  final ClubsCollection _clubCollection =
+      ClubsCollection(); // Adjust class name if different
 
   EventPageLoader({required this.eventId});
 
@@ -36,8 +37,9 @@ class EventPageLoader extends StatelessWidget {
               return Scaffold(body: Center(child: CircularProgressIndicator()));
             }
 
-            final isAdmin = roleSnapshot.data == 'admin'; // Adjust 'admin' to your role string
-
+            final isAdmin = roleSnapshot.data ==
+                'admin'; // Adjust 'admin' to your role string
+            print('event page loader: $isAdmin');
             return EventPage(event: event, isAdmin: isAdmin);
           },
         );
