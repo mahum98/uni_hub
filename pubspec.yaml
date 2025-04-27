@@ -74,9 +74,11 @@ dependencies:
   #flutter_barcode_scanner: ^2.0.0
   mobile_scanner: ^6.0.7  # Latest as of now
   pdf: ^3.10.7
+  fl_chart: ^0.68.0
 
   intl: any
   rxdart: any
+
 dependency_overrides:
   permission_handler: ^10.4.5
   permission_handler_android: ^12.0.3
