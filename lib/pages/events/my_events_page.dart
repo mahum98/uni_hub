@@ -62,8 +62,17 @@ class MyEventsPage extends StatelessWidget {
       child: CustomScaffold(
         appBar: AppBar(
           title: const Text('My Events'),
-          bottom: const TabBar(
-            tabs: [
+          bottom: TabBar(
+            splashBorderRadius: BorderRadius.circular(10),
+            indicatorSize: TabBarIndicatorSize.tab,
+            labelColor: Colors.white60,
+            unselectedLabelColor: Colors.black38,
+            indicator: BoxDecoration(
+                color: Theme.of(context).primaryColor,
+                borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(10),
+                    topRight: Radius.circular(10))),
+            tabs: const [
               Tab(text: 'Upcoming Events'),
               Tab(text: 'Past Events'),
             ],

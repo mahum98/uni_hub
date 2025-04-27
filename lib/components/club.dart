@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uni_hub/components/announcement.dart';
 import 'package:uni_hub/components/chat.dart';
 import 'package:uni_hub/components/user.dart';
-import 'package:uni_hub/services/fcm.dart';
 
 class Club {
   final String clubID;
@@ -333,7 +333,8 @@ class ClubsCollection {
       });
       // add member to group chat
       await ChatCollection().addMemberToChat(userID, clubID);
-      await FCMService().subscribeToTopic([userID], clubID);
+      FirebaseMessaging.instance.subscribeToTopic(clubID);
+      //  await FCMService().subscribeToTopic([userID], clubID);
       print("User $userID added to club $clubID with role $role.");
     } catch (e) {
       print("Error adding user to club: $e");
@@ -365,7 +366,8 @@ class ClubsCollection {
       });
       // remove the user from club group chat
       await ChatCollection().removeMemberFromChat(userID, clubID);
-      await FCMService().unsubscribeFromTopic([userID], clubID);
+      FirebaseMessaging.instance.unsubscribeFromTopic(clubID);
+      //  await FCMService().unsubscribeFromTopic([userID], clubID);
       print("User $userID removed from club $clubID.");
       return true;
     } catch (e) {

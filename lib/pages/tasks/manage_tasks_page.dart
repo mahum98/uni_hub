@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uni_hub/components/task.dart';
 import 'package:uni_hub/components/user.dart';
@@ -12,8 +12,11 @@ class ManageTasksPage extends StatefulWidget {
   final String eventId;
   final bool isAdmin;
   final String clubId;
+  final Timestamp? eventDate;
+
   const ManageTasksPage(
       {super.key,
+      this.eventDate,
       required this.eventId,
       required this.isAdmin,
       required this.clubId});
@@ -269,64 +272,59 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
                                   /*: isOverdue
                                       ? const Icon(Icons.warning,
                                           color: Colors.red)*/
-                                      : isAssignedToMe
-                                          ? DropdownButton<String>(
-                                              elevation: 5,
-                                              value: task['status'],
-                                              items: [
-                                                'to do',
-                                                'in progress',
-                                                'completed'
-                                              ]
-                                                  .map((status) =>
-                                                      DropdownMenuItem(
-                                                        value: status,
-                                                        child: Text(status),
-                                                      ))
-                                                  .toList(),
-                                              onChanged: (value) async {
-                                                if (value == 'completed') {
-                                                  final confirm =
-                                                      await showDialog(
-                                                    context: context,
-                                                    builder: (context) =>
-                                                        AlertDialog(
-                                                      title: const Text(
-                                                          "Confirm Completion"),
-                                                      content: const Text(
-                                                          "Are you sure you want to mark this task as completed? This action cannot be undone."),
-                                                      actions: [
-                                                        TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.of(
-                                                                      context)
-                                                                  .pop(false),
-                                                          child: const Text(
-                                                              "Cancel"),
-                                                        ),
-                                                        TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.of(
-                                                                      context)
-                                                                  .pop(true),
-                                                          child: const Text(
-                                                              "Complete"),
-                                                        ),
-                                                      ],
+                                  : isAssignedToMe
+                                      ? DropdownButton<String>(
+                                          elevation: 5,
+                                          value: task['status'],
+                                          items: [
+                                            'to do',
+                                            'in progress',
+                                            'completed'
+                                          ]
+                                              .map((status) => DropdownMenuItem(
+                                                    value: status,
+                                                    child: Text(status),
+                                                  ))
+                                              .toList(),
+                                          onChanged: (value) async {
+                                            if (value == 'completed') {
+                                              final confirm = await showDialog(
+                                                context: context,
+                                                builder: (context) =>
+                                                    AlertDialog(
+                                                  title: const Text(
+                                                      "Confirm Completion"),
+                                                  content: const Text(
+                                                      "Are you sure you want to mark this task as completed? This action cannot be undone."),
+                                                  actions: [
+                                                    TextButton(
+                                                      onPressed: () =>
+                                                          Navigator.of(context)
+                                                              .pop(false),
+                                                      child:
+                                                          const Text("Cancel"),
                                                     ),
-                                                  );
+                                                    TextButton(
+                                                      onPressed: () =>
+                                                          Navigator.of(context)
+                                                              .pop(true),
+                                                      child: const Text(
+                                                          "Complete"),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
 
-                                                  if (confirm) {
-                                                    _updateTaskStatus(
-                                                        doc.id, value!);
-                                                  }
-                                                } else {
-                                                  _updateTaskStatus(
-                                                      doc.id, value!);
-                                                }
-                                              },
-                                            )
-                                          : null,
+                                              if (confirm) {
+                                                _updateTaskStatus(
+                                                    doc.id, value!);
+                                              }
+                                            } else {
+                                              _updateTaskStatus(doc.id, value!);
+                                            }
+                                          },
+                                        )
+                                      : null,
                             ),
                           ],
                         ),
@@ -392,8 +390,13 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
                       final picked = await showDatePicker(
                         context: context,
                         initialDate: selectedDeadline,
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                        firstDate: widget.eventDate!
+                                .toDate()
+                                .isBefore(DateTime.now()) //if event has started
+                            ? widget.eventDate!.toDate()
+                            : DateTime.now(),
+                        lastDate: widget.eventDate?.toDate() ??
+                            DateTime.now().add(const Duration(days: 100)),
                       );
                       if (picked != null) {
                         setState(() => selectedDeadline = picked);

@@ -13,6 +13,7 @@ import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/events/chat_selection_screen.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
+import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
 
@@ -258,7 +259,7 @@ class _EventPageState extends State<EventPage> {
   Widget _buildEventDetailsCard(String formattedDate, String formattedTime) {
     DateTime eventStart = widget.event.eventDate.toDate();
     DateTime eventEnd = widget.event.endDate.toDate();
-    bool isMultiDay = !eventStart.isSameDay(eventEnd);
+    bool isMultiDay = !CompareDateOnly(eventStart).isSameDay(eventEnd);
     String startDate = DateFormat('MMMM dd, yyyy').format(eventStart);
     String endDate = DateFormat('MMMM dd, yyyy').format(eventEnd);
     String dateDisplay = isMultiDay ? "$startDate - $endDate" : startDate;
@@ -476,13 +477,21 @@ class _EventPageState extends State<EventPage> {
                             context,
                             MaterialPageRoute(
                               builder: (context) => ManageTasksPage(
-                                clubId: widget.event.clubID,
-                                eventId: widget.event.eventID,
-                                isAdmin: widget.isAdmin,
-                              ),
+                                  clubId: widget.event.clubID,
+                                  eventId: widget.event.eventID,
+                                  isAdmin: widget.isAdmin,
+                                  eventDate: widget.event.eventDate),
                             ),
                           )),
                   _buildActionButton("QR Code", _showQrCodeDialog),
+                  _buildActionButton(
+                      "Edit Event",
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => EventCreationPage(
+                                  clubID: widget.event.clubID,
+                                  event: widget.event)))),
                 ],
               ),
             ],
