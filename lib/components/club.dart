@@ -302,6 +302,19 @@ class ClubsCollection {
     }
   }
 
+  /// Helper method to fix the 'club' array in user documents
+  Future<void> addClubsToUsersArray() async {
+    final users = await FirebaseFirestore.instance.collection('users').get();
+    for (var user in users.docs) {
+      final clubsSnapshot =
+          await getAllClubs(user.id).first; // get first event from stream
+      final clubIds = clubsSnapshot.map((c) => c.clubID).toList();
+      await user.reference.set({
+        'club': clubIds,
+      }, SetOptions(merge: true)); // merge to avoid overwriting
+    }
+  }
+
   /// Add a user to the club with a specific role
   Future<void> addUserToClub({
     required String userID,

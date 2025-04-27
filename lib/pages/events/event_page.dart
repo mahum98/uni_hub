@@ -19,7 +19,6 @@ import 'package:uni_hub/pages/events/registered_users_page.dart';
 import 'package:uni_hub/services/qr_scanner_screen.dart';
 
 import '../tasks/manage_tasks_page.dart';
-import 'feedback/event_rating_page.dart';
 
 class EventPage extends StatefulWidget {
   final Event event;
@@ -590,149 +589,153 @@ class _EventPageState extends State<EventPage> {
 
 
   Widget _buildFeedbackButton() {
+    final TextEditingController commentController = TextEditingController();
+    double rating = 3.0; // Default rating
+    String organizationRating = 'Yes'; // Default dropdown value
+    final eventCollection = EventCollection();
 
-  final TextEditingController commentController = TextEditingController();
-  double rating = 3.0; // Default rating
-  String organizationRating = 'Yes'; // Default dropdown value
-  final eventCollection = EventCollection();
+    return ElevatedButton(
+      onPressed: () {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(
+              'Feedback for ${widget.event.eventName}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            content: StatefulBuilder(
+              builder: (context, setState) => SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Star Rating
+                    const Text('Rate the event (1-5):'),
+                    const SizedBox(height: 8),
+                    RatingBar.builder(
+                      initialRating: rating,
+                      minRating: 1,
+                      direction: Axis.horizontal,
+                      allowHalfRating: false,
+                      itemCount: 5,
+                      itemSize: 30,
+                      itemBuilder: (context, _) => const Icon(
+                        Icons.star,
+                        color: Colors.amber,
+                      ),
+                      onRatingUpdate: (value) {
+                        setState(() {
+                          rating = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
 
-  return ElevatedButton(
-  onPressed: () {
-  showDialog(
-  context: context,
-  builder: (context) => AlertDialog(
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-  title: Text(
-  'Feedback for ${widget.event.eventName}',
-  style: const TextStyle(fontWeight: FontWeight.bold),
-  ),
-  content: StatefulBuilder(
-  builder: (context, setState) => SingleChildScrollView(
-  child: Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-  // Star Rating
-  const Text('Rate the event (1-5):'),
-  const SizedBox(height: 8),
-  RatingBar.builder(
-  initialRating: rating,
-  minRating: 1,
-  direction: Axis.horizontal,
-  allowHalfRating: false,
-  itemCount: 5,
-  itemSize: 30,
-  itemBuilder: (context, _) => const Icon(
-  Icons.star,
-  color: Colors.amber,
-  ),
-  onRatingUpdate: (value) {
-  setState(() {
-  rating = value;
-  });
-  },
-  ),
-  const SizedBox(height: 16),
+                    // Organization Rating Dropdown
+                    const Text('Was the event well-organized?'),
+                    const SizedBox(height: 8),
+                    DropdownButton<String>(
+                      value: organizationRating,
+                      items: ['Yes', 'Somewhat', 'No']
+                          .map((value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(value),
+                              ))
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          organizationRating = value!;
+                        });
+                      },
+                      isExpanded: true,
+                      borderRadius: BorderRadius.circular(12),
+                      underline: Container(
+                        height: 2,
+                        color: Colors.teal,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
 
-  // Organization Rating Dropdown
-  const Text('Was the event well-organized?'),
-  const SizedBox(height: 8),
-  DropdownButton<String>(
-  value: organizationRating,
-  items: ['Yes', 'Somewhat', 'No']
-      .map((value) => DropdownMenuItem(
-  value: value,
-  child: Text(value),
-  ))
-      .toList(),
-  onChanged: (value) {
-  setState(() {
-  organizationRating = value!;
-  });
-  },
-  isExpanded: true,
-  borderRadius: BorderRadius.circular(12),
-  underline: Container(
-  height: 2,
-  color: Colors.teal,
-  ),
-  ),
-  const SizedBox(height: 16),
+                    // Comment Field
+                    const Text('Additional Comments (optional):'),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: commentController,
+                      maxLength: 200,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Enter your feedback...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child:
+                    const Text('Cancel', style: TextStyle(color: Colors.grey)),
+              ),
+              TextButton(
+                onPressed: () async {
+                  try {
+                    if (userId.isEmpty) {
+                      throw Exception('User not logged in');
+                    }
 
-  // Comment Field
-  const Text('Additional Comments (optional):'),
-  const SizedBox(height: 8),
-  TextField(
-  controller: commentController,
-  maxLength: 200,
-  maxLines: 3,
-  decoration: InputDecoration(
-  hintText: 'Enter your feedback...',
-  border: OutlineInputBorder(
-  borderRadius: BorderRadius.circular(12),
-  ),
-  ),
-  ),
-  ],
-  ),
-  ),
-  ),
-  actions: [
-  TextButton(
-  onPressed: () => Navigator.pop(context),
-  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-  ),
-  TextButton(
-  onPressed: () async {
-  try {
-  if (userId.isEmpty) {
-  throw Exception('User not logged in');
-  }
+                    await eventCollection.submitFeedback(
+                      widget.event.eventID,
+                      userId,
+                      rating.toInt(),
+                      organizationRating,
+                      commentController.text.isEmpty
+                          ? null
+                          : commentController.text,
+                    );
 
-  await eventCollection.submitFeedback(
-  widget.event.eventID,
-  userId,
-  rating.toInt(),
-  organizationRating,
-  commentController.text.isEmpty ? null : commentController.text,
-  );
-
-  Navigator.pop(context); // Close dialog
-  ScaffoldMessenger.of(context).showSnackBar(
-  const SnackBar(
-  content: Text('Feedback submitted successfully!'),
-  backgroundColor: Colors.teal,
-  ),
-  );
-  } catch (e) {
-  ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(
-  content: Text('Failed to submit feedback: $e'),
-  backgroundColor: Colors.red,
-  ),
-  );
-  }
-  },
-  child: const Text('Submit', style: TextStyle(color: Colors.teal)),
-  ),
-  ],
-  ),
-  );
-  },
-  style: ElevatedButton.styleFrom(
-  minimumSize: const Size(double.infinity, 56),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-  elevation: 6,
-  backgroundColor: Colors.teal,
-  ),
-  child: const Text(
-  "Give Feedback",
-  style: TextStyle(
-  fontSize: 18,
-  fontWeight: FontWeight.bold,
-  color: Colors.white,
-  ),
-  ),
-  );
+                    Navigator.pop(context); // Close dialog
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Feedback submitted successfully!'),
+                        backgroundColor: Colors.teal,
+                      ),
+                    );
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to submit feedback: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                },
+                child:
+                    const Text('Submit', style: TextStyle(color: Colors.teal)),
+              ),
+            ],
+          ),
+        );
+      },
+      style: ElevatedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
+        backgroundColor: Colors.teal,
+      ),
+      child: const Text(
+        "Give Feedback",
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+    );
   }
 
   Widget _detailRow(IconData icon, String label, String value) {

@@ -172,6 +172,7 @@ class _LoginPageState extends State<LoginPage> {
       // Reset failed attempts on successful login
       _resetLockout();
     } catch (e) {
+      print('login error: $e');
       setState(() {
         _failedAttempts++;
         _isLogging = false;
