@@ -23,10 +23,10 @@ class _ChatsPageState extends State<ChatsPage> {
       appBar: AppBar(
         title: TextField(
           onChanged: (value) => setState(() => searchQuery = value),
-          style: Theme.of(context).textTheme.titleLarge,
+          //style: Theme.of(context).textTheme.titleLarge,
           decoration: InputDecoration(
-            hintText: 'Search chats...',
-            hintStyle: Theme.of(context).textTheme.titleLarge,
+            hintText: 'Tap to Search chats...',
+           // hintStyle: Theme.of(context).textTheme.titleLarge,
             border: InputBorder.none,
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
