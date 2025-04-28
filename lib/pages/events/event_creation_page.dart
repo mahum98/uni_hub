@@ -9,6 +9,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart'; //import 'package:permission_handler/permission_handler.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/cloudinary_service.dart';
+import 'package:uni_hub/services/fcm.dart';
 import 'package:uni_hub/services/prediction_service.dart';
 
 class EventCreationPage extends StatefulWidget {
@@ -78,7 +79,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       _isAllDay = widget.event!.isAllDay;
       _startTime = TimeOfDay.fromDateTime(widget.event!.eventDate.toDate());
       _endTime = TimeOfDay.fromDateTime(widget.event!.endDate.toDate());
-      _enableAttendance = widget.event!.qrCode!.isNotEmpty;
+      _enableAttendance = widget.event!.qrCode != null ? true : false;
       _location = widget.event!.location;
       _eventType = widget.event!.eventType;
       _isPublic = widget.event!.isPublic;
@@ -235,15 +236,16 @@ class _EventCreationPageState extends State<EventCreationPage> {
         now.year + _constraints['maxStartDateYears']!, now.month, now.day);
 
     if (!_validateDatesAndTimes(now, maxStartDate)) return;
-
-    final eventID = FirebaseFirestore.instance
-        .collection('events')
-        .doc(widget.event!.eventID)
-        .id;
+    final eventRef = widget.event != null
+        ? FirebaseFirestore.instance
+            .collection('events')
+            .doc(widget.event!.eventID)
+        : FirebaseFirestore.instance.collection('events').doc();
+    final eventID = eventRef.id;
     final qrCode = _enableAttendance ? eventID : null;
     final uploadedUrl = _selectedImage != null
         ? await uploadEventImgToCloudinary(_selectedImage!)
-        : (widget.event?.eventImgUrl.isNotEmpty == true
+        : (widget.event!.eventImgUrl.isNotEmpty
             ? widget.event!.eventImgUrl
             : null);
 
@@ -253,6 +255,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
       await EventCollection().eventsRef.doc(eventID).set(event.toMap());
       Fluttertoast.showToast(msg: 'Event "${event.eventName}" created!');
       Navigator.pop(context, true);
+      FCMService().sendNotificationToTopic(
+          event.eventID,
+          'Event ${widget.event != null ? 'Update' : 'Added'}!',
+          '${widget.event != null ? 'new event added by club ${event.clubID}' : 'event ${event.eventName} updated!'}',
+          {'eventId': event.eventID});
     } catch (e) {
       Fluttertoast.showToast(msg: 'Failed to create event: $e');
     }
@@ -323,9 +330,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
         _confidenceLower = null;
         _confidenceUpper = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Prediction failed: $e')),
-      );
+      Fluttertoast.showToast(
+          msg: 'Prediction failed: $e', toastLength: Toast.LENGTH_LONG);
     } finally {
       setState(() => _isPredicting = false); // Stop loading
     }
@@ -586,6 +592,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   subtitle: 'Fill in the details to create your event',
                   children: [
                     _buildTextField(
+                        initialValue: _eventName,
                         label: 'Event Name',
                         hint: 'Enter event name',
                         prefixIcon: Icons.event,
@@ -599,6 +606,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                         items: Event.allowedEventTypes,
                         onChanged: (v) => setState(() => _eventType = v!)),
                     _buildTextField(
+                        initialValue: _description,
                         label: 'Description',
                         hint: 'Enter description',
                         prefixIcon: Icons.description,
@@ -612,6 +620,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   icon: Icons.location_on,
                   children: [
                     _buildTextField(
+                        initialValue: _location,
                         label: 'Location',
                         hint: 'Enter location',
                         prefixIcon: Icons.place,
@@ -731,6 +740,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
                   children: [
                     _buildImagePicker(),
                     _buildTextField(
+                        initialValue: _link,
                         label: 'Add Link (optional)',
                         hint: 'Paste link',
                         prefixIcon: Icons.link,
@@ -979,6 +989,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
               label: 'Question ${index + 1}',
               hint: 'Enter question',
               maxLength: 100,
+              initialValue: question['question']!,
               onSaved: (v) =>
                   _updateRegistrationQuestion(index, 'question', v ?? ''),
             ),

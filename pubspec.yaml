@@ -63,6 +63,8 @@ dependencies:
   flutter_dotenv: ^5.2.1
   csv: ^5.1.1
   file_picker: ^8.1.7
+  flutter_animate: ^4.5.0
+  printing: ^5.12.0
   font_awesome_flutter: ^10.8.0
   app_links: ^6.4.0
   flutter_linkify: ^6.0.0
@@ -92,9 +94,12 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/logo.png"
+  image_path: "assets/logo.jpeg"
   min_sdk_android: 21 # android min sdk min:16, default 21
-
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.jpeg"
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -117,6 +122,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - .env
+    - assets/logo.jpeg
     - assets/lines.png
     - assets/private_key.json
     - assets/unihub-7590d-6efe92b5685b.json

@@ -36,14 +36,16 @@ class ClubManagementPageState extends State<ClubManagementPage> {
       child: CustomScaffold(
         appBar: AppBar(
           title: const Text('Club Management'),
-          bottom: const TabBar(
-            dividerHeight: 1,
-            indicatorSize: TabBarIndicatorSize.label,
-            indicatorColor: Colors.deepPurple,
-            automaticIndicatorColorAdjustment: true,
+          bottom: TabBar(
+            splashBorderRadius: BorderRadius.circular(10),
+            indicatorSize: TabBarIndicatorSize.tab,
+            labelColor: Colors.white60,
+            unselectedLabelColor: Colors.black38,
             indicator: BoxDecoration(
+                color: Theme.of(context).primaryColor,
                 borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(5), topLeft: Radius.circular(5))),
+                    topLeft: Radius.circular(10),
+                    topRight: Radius.circular(10))),
             tabs: [
               Tab(text: 'Announcements'),
               Tab(text: 'Join Requests'),

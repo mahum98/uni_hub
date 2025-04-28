@@ -10,9 +10,11 @@ import 'package:uni_hub/pages/clubs/club_management_page.dart';
 import 'package:uni_hub/pages/events/event_management_page.dart';
 import 'package:uni_hub/pages/tasks/manage_tasks_page.dart';
 
+import '../components/event.dart';
 import '../main.dart';
 import '../pages/chats/chat_screen.dart';
 import '../pages/clubs/club_profile_page.dart';
+import '../pages/events/event_page.dart';
 import '../pages/home/searched_profile.dart';
 
 @pragma('vm:entry-point')
@@ -160,7 +162,7 @@ class NotificationService {
                   channelDescription: '',
                   importance: Importance.high,
                   priority: Priority.high,
-                  icon: '../assets/logo.png'),
+                  icon: '../assets/logo.jpeg'),
               iOS: DarwinNotificationDetails(
                 presentAlert: true,
                 presentBadge: true,
@@ -281,8 +283,20 @@ class NotificationService {
           );
         }
         break;
-      case (' '):
-        {}
+      case ('event_update'):
+        {
+          final event = await EventCollection().getEventById(data['eventId']);
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (context) => EventPage(
+                event: event!,
+                isAdmin: event.postedBy
+                        .compareTo(FirebaseAuth.instance.currentUser!.uid) ==
+                    0,
+              ),
+            ),
+          );
+        }
         break;
       case ('  '):
         {}
