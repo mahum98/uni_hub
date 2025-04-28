@@ -151,8 +151,14 @@ class FCMService {
   /// Send a notification to a topic
   Future<void> sendNotificationToTopic(
     String topic,
+
+    /// notification title
     String title,
+
+    /// notification message
     String body,
+
+    /// payload
     Map<String, dynamic>? data,
   ) async {
     const String fcmUrl =
