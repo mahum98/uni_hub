@@ -151,15 +151,17 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
     final topKeywords = _eventPerformanceReport?['top_keywords'] as List<dynamic>? ?? [];
     final averageRating = _eventPerformanceReport?['average_rating']?.toDouble() ?? null;
     final topWords = _eventPerformanceReport?['top_words'] as List<dynamic>? ?? [];
-    final deptPercentages = _eventPerformanceReport?['department_percentages'] as Map<String, dynamic>? ?? {};
+    final sentimentDistribution = _eventPerformanceReport?['sentiment_distribution'] as Map<String, dynamic>? ?? {};
+    final attendanceCounts = _eventPerformanceReport?['attendance_counts'] as Map<String, dynamic>? ?? {};
+    final ratingDistribution = _eventPerformanceReport?['rating_distribution'] as Map<String, dynamic>? ?? {};
     final keywordFeedbackMap = _eventPerformanceReport?['keyword_feedback_map'] as Map<String, dynamic>? ?? {};
 
     // Colors for charts
     final chartColors = [Colors.blue, Colors.green, Colors.orange, Colors.purple, Colors.red];
 
-    // Pie Chart for Department Distribution
-    final deptSections = deptPercentages.entries.map((e) {
-      final index = deptPercentages.keys.toList().indexOf(e.key);
+    // Sentiment Distribution Pie Chart
+    final sentimentSections = sentimentDistribution.entries.map((e) {
+      final index = sentimentDistribution.keys.toList().indexOf(e.key);
       return PieChartSectionData(
         value: e.value.toDouble(),
         color: chartColors[index % chartColors.length],
@@ -169,7 +171,46 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
       );
     }).toList();
 
-    // Bar Chart for Keyword Frequency
+    // Attendance vs. Registration Bar Chart
+    final attendanceBars = [
+      BarChartGroupData(
+        x: 0,
+        barRods: [
+          BarChartRodData(
+            toY: (attendanceCounts['registered'] ?? 0).toDouble(),
+            color: Colors.blue,
+            width: 20,
+          ),
+        ],
+      ),
+      BarChartGroupData(
+        x: 1,
+        barRods: [
+          BarChartRodData(
+            toY: (attendanceCounts['attended'] ?? 0).toDouble(),
+            color: Colors.green,
+            width: 20,
+          ),
+        ],
+      ),
+    ];
+
+    // Rating Distribution Bar Chart
+    final ratingBars = ratingDistribution.entries.map((e) {
+      final index = int.parse(e.key) - 1;
+      return BarChartGroupData(
+        x: index,
+        barRods: [
+          BarChartRodData(
+            toY: e.value.toDouble(),
+            color: chartColors[index % chartColors.length],
+            width: 15,
+          ),
+        ],
+      );
+    }).toList();
+
+    // Keyword Frequency Bar Chart (existing)
     final keywordBars = topKeywords.asMap().entries.map((entry) {
       final index = entry.key;
       final keyword = entry.value;
@@ -195,7 +236,7 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Event Analyse Report',
+              'Event Analysis Report',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -204,22 +245,77 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
             if (averageRating != null) Text('Average Rating: ${averageRating.toStringAsFixed(1)}/5'),
             Text('Top Words: ${topWords.join(', ')}'),
             const SizedBox(height: 16),
-            // Department Distribution Pie Chart
-            const Text('Department Distribution:', style: TextStyle(fontWeight: FontWeight.bold)),
+            // Sentiment Distribution
+            const Text('Sentiment Distribution:', style: TextStyle(fontWeight: FontWeight.bold)),
             SizedBox(
               height: 200,
-              child: deptSections.isEmpty
-                  ? const Center(child: Text('No department data'))
+              child: sentimentSections.isEmpty
+                  ? const Center(child: Text('No sentiment data'))
                   : PieChart(
                 PieChartData(
-                  sections: deptSections,
+                  sections: sentimentSections,
                   centerSpaceRadius: 40,
                   sectionsSpace: 2,
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            // Keyword Frequency Bar Chart
+            // Attendance vs. Registration
+            const Text('Attendance vs. Registration:', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(
+              height: 200,
+              child: attendanceBars.isEmpty
+                  ? const Center(child: Text('No attendance data'))
+                  : BarChart(
+                BarChartData(
+                  barGroups: attendanceBars,
+                  titlesData: FlTitlesData(
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) => Text(
+                          value == 0 ? 'Registered' : 'Attended',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(show: false),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Rating Distribution
+            const Text('Rating Distribution:', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(
+              height: 200,
+              child: ratingBars.isEmpty
+                  ? const Center(child: Text('No rating data'))
+                  : BarChart(
+                BarChartData(
+                  barGroups: ratingBars,
+                  titlesData: FlTitlesData(
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) => Text('${value.toInt() + 1}★', style: const TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(show: false),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Keyword Frequency
             const Text('Keyword Frequency:', style: TextStyle(fontWeight: FontWeight.bold)),
             SizedBox(
               height: 200,
@@ -241,9 +337,7 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
                         },
                       ),
                     ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(showTitles: true, reservedSize: 40),
-                    ),
+                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
                     topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                     rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),

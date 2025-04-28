@@ -1,13 +1,13 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http; import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class FeedbackService {
   static const String apiUrl = 'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
-// Analyze feedback for an event and update Firestore
+  // Analyze feedback for an event and update Firestore
   Future<void> analyzeFeedback(String eventId) async {
     try {
-// Fetch feedback for the event
       final eventsRef = FirebaseFirestore.instance.collection('events');
       final feedbackDocs = await eventsRef
           .doc(eventId)
@@ -20,7 +20,6 @@ class FeedbackService {
         return;
       }
 
-// Prepare feedback data for backend
       final feedbackList = feedbackDocs.docs.map((doc) {
         final data = doc.data();
         return {
@@ -29,7 +28,6 @@ class FeedbackService {
         };
       }).toList();
 
-// Send to backend for analysis
       final response = await http.post(
         Uri.parse('$apiUrl/analyze-feedback'),
         headers: {'Content-Type': 'application/json'},
@@ -40,7 +38,6 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         final analyzedFeedback = List<Map<String, dynamic>>.from(result['analyzedFeedback']);
 
-// Update Firestore with analysis results
         final batch = FirebaseFirestore.instance.batch();
         for (var feedback in analyzedFeedback) {
           final feedbackId = feedback['feedbackID'] as String;
@@ -53,7 +50,6 @@ class FeedbackService {
             'isFlagged': isFlagged,
           });
 
-// If flagged, add to Reports
           if (isFlagged) {
             final reportRef = FirebaseFirestore.instance.collection('Reports').doc();
             batch.set(reportRef, {
@@ -79,6 +75,7 @@ class FeedbackService {
     }
   }
 
+  // Get Event Performance Report
   Future<Map<String, dynamic>> getEventPerformanceReport(String eventId) async {
     try {
       final response = await http.post(
@@ -92,12 +89,58 @@ class FeedbackService {
         return result['report'] as Map<String, dynamic>;
       } else {
         print('Response status: ${response.statusCode}');
-        print('Response body: ${response.body}'); // Log raw response
+        print('Response body: ${response.body}');
         throw Exception('Failed to fetch report: ${response.statusCode} - ${response.body}');
       }
     } catch (e) {
       print("Failed to fetch performance report for event $eventId: $e");
       throw Exception('Failed to fetch performance report: $e');
+    }
+  }
+
+  // Get Club Health Dashboard
+  Future<Map<String, dynamic>> getClubHealthReport(String clubId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiUrl/generate-club-health'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'clubID': clubId}),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        return result['report'] as Map<String, dynamic>;
+      } else {
+        print('Response status: ${response.statusCode}');
+        print('Response body: ${response.body}');
+        throw Exception('Failed to fetch club health report: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print("Failed to fetch club health report for club $clubId: $e");
+      throw Exception('Failed to fetch club health report: $e');
+    }
+  }
+
+  // Get Club Member Engagement
+  Future<Map<String, dynamic>> getMemberEngagementData(String clubId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiUrl/track-member-engagement'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'clubID': clubId}),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        return result['engagementData'] as Map<String, dynamic>;
+      } else {
+        print('Response status: ${response.statusCode}');
+        print('Response body: ${response.body}');
+        throw Exception('Failed to fetch member engagement data: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print("Failed to fetch engagement data for club $clubId: $e");
+      throw Exception('Failed to fetch engagement data: $e');
     }
   }
 }
