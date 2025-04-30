@@ -64,8 +64,115 @@ Future<void> main() async {
   await FirebaseAppCheck.instance.activate(
     androidProvider: AndroidProvider.debug,
   );
+  await seedDummyData();
   //checkConnectivity();
   runApp(MyApp());
+}
+
+
+Future<void> seedDummyData() async {
+  final firestore = FirebaseFirestore.instance;
+  final random = Random();
+
+  final interests = [
+    'Sports', 'Music', 'Photography', 'Tech', 'Art',
+    'Gaming', 'Travel', 'Food', 'Literature',
+  ];
+
+  final departments = [
+    'Computer Science', 'Art and Design', 'Business Studies',
+    'Electrical and Mechanical Engineering', 'Physics',
+    'Chemistry', 'Biological and Environmental Sciences',
+    'Psychology', 'Mathematics', 'Education',
+  ];
+
+  final eventTypes = [
+    'Workshop', 'Seminar', 'Meetup', 'Fair',
+    'Competition', 'Activity', 'Other',
+  ];
+
+  // Create 5 Clubs
+  List<String> clubIDs = [];
+  for (int i = 0; i < 5; i++) {
+    final clubRef = firestore.collection('clubs').doc();
+    await clubRef.set({
+      'clubID': clubRef.id,
+      'clubName': 'Club $i',
+      'clubCreatorId': 'admin$i',
+      'clubDescription': 'This is club number $i',
+      'createdAt': DateTime.now(),
+      'memberCount': random.nextInt(100),
+      'clubImageUrl': 'https://via.placeholder.com/150',
+      'isPublic': true,
+      'status': 'approved',
+      'rejectionReason': null,
+    });
+    clubIDs.add(clubRef.id);
+  }
+
+  // Create 15 Users
+  List<String> userIDs = [];
+  for (int i = 0; i < 15; i++) {
+    final userRef = firestore.collection('users').doc();
+    await userRef.set({
+      'userID': userRef.id,
+      'email': 'user$i@email.com',
+      'username': 'user$i',
+      'profilePicture': 'https://via.placeholder.com/100',
+      'friendCount': random.nextInt(50),
+      'department': departments[random.nextInt(departments.length)],
+      'about': 'About user $i',
+      'interests': List.generate(3, (_) => interests[random.nextInt(interests.length)]),
+    });
+    userIDs.add(userRef.id);
+  }
+
+  // Create 10 Events
+  for (int i = 0; i < 10; i++) {
+    final eventRef = firestore.collection('events').doc();
+    final clubID = clubIDs[random.nextInt(clubIDs.length)];
+    await eventRef.set({
+      'eventID': eventRef.id,
+      'clubID': clubID,
+      'eventName': 'Event $i',
+      'eventType': eventTypes[random.nextInt(eventTypes.length)],
+      'description': 'Description for event $i',
+      'tags': ['fun', 'tech', '2025'],
+      'location': 'Hall ${i + 1}',
+      'eventDate': Timestamp.fromDate(DateTime.now().add(Duration(days: i + 1))),
+      'endDate': Timestamp.fromDate(DateTime.now().add(Duration(days: i + 1, hours: 2))),
+      'isAllDay': false,
+      'isPublic': true,
+      'postedBy': 'user${random.nextInt(15)}',
+      'postedAt': Timestamp.now(),
+      'link': null,
+      'happened': false,
+      'eventImgUrl': 'https://via.placeholder.com/200',
+      'registrationForm': [],
+      'registrationLimit': 100,
+      'qrCode': null,
+      'duration': 2,
+      'isIndoor': random.nextBool(),
+      'attendance': 0,
+    });
+
+    // Add 5 Engagements per Event
+    for (int j = 0; j < 5; j++) {
+      final engagementRef = firestore
+          .collection('events')
+          .doc(eventRef.id)
+          .collection('engagements')
+          .doc();
+
+      await engagementRef.set({
+        'time': Timestamp.now(),
+        'type': random.nextBool() ? 'like' : 'share',
+        'userID': userIDs[random.nextInt(userIDs.length)],
+      });
+    }
+  }
+
+  print("🎉 Dummy data added successfully.");
 }
 
 class MyApp extends StatefulWidget {
