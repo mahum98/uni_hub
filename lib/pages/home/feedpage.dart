@@ -11,6 +11,7 @@ import 'package:uni_hub/pages/events/event_page.dart';
 import 'package:uni_hub/pages/home/calendar_page.dart';
 import 'package:uni_hub/pages/home/profile_page.dart';
 import 'package:uni_hub/pages/home/search_page.dart';
+import 'package:uni_hub/services/recommendation_service.dart';
 
 import '../../themes/custom_scaffold.dart';
 import 'notifications_page.dart';
@@ -28,6 +29,8 @@ class _FeedPageState extends State<FeedPage> {
   List<Event> events = [];
   bool isLoading = true;
   String sortOrder = "Latest First"; // Default sorting order
+  List<Event> recommendedEvents = [];
+  List<Event> popularEvents = [];
 
   @override
   void initState() {
@@ -47,36 +50,85 @@ class _FeedPageState extends State<FeedPage> {
     }
   }
 
+  // Future<void> _fetchEvents() async {
+  //   try {
+  //     await EventCollection().updateEventStatus();
+  //     print("Fetching not happened events from Firestore...");
+  //
+  //     // Fetch only events where 'happened' is false using getNotHappened
+  //     List<Event> fetchedEvents = await EventCollection().getUpcomingEvents();
+  //
+  //     print("Fetched ${fetchedEvents.length} not happened events.");
+  //
+  //     // Sort events based on the selected order
+  //     if (sortOrder == "Latest First") {
+  //       fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+  //     } else {
+  //       fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
+  //     }
+  //
+  //     setState(() {
+  //       events = fetchedEvents;
+  //       isLoading = false;
+  //     });
+  //   } catch (e) {
+  //     print(
+  //         "Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
+  //     setState(() {
+  //       isLoading = false;
+  //       events = [];
+  //     });
+  //   }
+  // }
   Future<void> _fetchEvents() async {
     try {
       await EventCollection().updateEventStatus();
-      print("Fetching not happened events from Firestore...");
 
-      // Fetch only events where 'happened' is false using getNotHappened
-      List<Event> fetchedEvents = await EventCollection().getUpcomingEvents();
+      List<Event> allEvents = await EventCollection().getUpcomingEvents();
 
-      print("Fetched ${fetchedEvents.length} not happened events.");
+      // 🔹 Get recommended + popular IDs
+      List<String> recommendedIDs = await RecommendationService.fetchRecommendedEvents(userId);
+      List<String> popularIDs = await RecommendationService.fetchPopularEvents();
 
-      // Sort events based on the selected order
+      // 🔹 Filter and create sections
+      recommendedEvents = allEvents
+          .where((event) => recommendedIDs.contains(event.eventID))
+          .toList();
+
+      popularEvents = allEvents
+          .where((event) =>
+      popularIDs.contains(event.eventID) &&
+          !recommendedIDs.contains(event.eventID))
+          .toList();
+
+      final Set<String> alreadyIncluded = {
+        ...recommendedEvents.map((e) => e.eventID),
+        ...popularEvents.map((e) => e.eventID),
+      };
+
+      List<Event> remaining = allEvents
+          .where((e) => !alreadyIncluded.contains(e.eventID))
+          .toList();
+
       if (sortOrder == "Latest First") {
-        fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+        remaining.sort((a, b) => b.postedAt.compareTo(a.postedAt));
       } else {
-        fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
+        remaining.sort((a, b) => a.postedAt.compareTo(b.postedAt));
       }
 
       setState(() {
-        events = fetchedEvents;
+        events = remaining;
         isLoading = false;
       });
     } catch (e) {
-      print(
-          "Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
+      print("Fetch error: $e");
       setState(() {
-        isLoading = false;
         events = [];
+        isLoading = false;
       });
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -122,91 +174,61 @@ class _FeedPageState extends State<FeedPage> {
           // Event List
           Expanded(
             child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : events.isEmpty
-                    ? const Center(child: Text("No events available."))
-                    : RefreshIndicator(
-                        onRefresh: _fetchEvents,
-                        child: ListView.builder(
-                          itemCount: events.length,
-                          itemBuilder: (context, index) {
-                            return _buildEventCard(events[index]);
-                          },
-                        ),
-                      ),
-          ),
+              ? const Center(child: CircularProgressIndicator())
+        : events.isEmpty && recommendedEvents.isEmpty && popularEvents.isEmpty
+    ? Center(
+    child: Text(
+    "No events yet 😕",
+    style: Theme.of(context).textTheme.titleMedium,
+    ),
+    )
+        : ListView(
+              children: [
+                if (recommendedEvents.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Text("🎯 Recommended for You",
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge!
+                            .copyWith(fontWeight: FontWeight.bold)),
+                  ),
+                  ...recommendedEvents
+                      .map((event) => _buildEventCard(event))
+                      .toList(),
+                ],
+                if (popularEvents.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Text("🔥 Popular Events",
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge!
+                            .copyWith(fontWeight: FontWeight.bold)),
+                  ),
+                  ...popularEvents
+                      .map((event) => _buildEventCard(event))
+                      .toList(),
+                ],
+                if (events.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Text("🗓 Upcoming Events",
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge!
+                            .copyWith(fontWeight: FontWeight.bold)),
+                  ),
+                  ...events.map((event) => _buildEventCard(event)).toList(),
+                ],
+              ],
+            )
+
+    ),
         ],
       ),
     );
   }
-
-  Widget _buildSearchBar(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: GestureDetector(
-        onTap: () {
-          Navigator.of(context).push(_createSearchRoute());
-        },
-        child: Container(
-          height: 50,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0),
-                child: Icon(Icons.search),
-              ),
-              Text(
-                "Search users or clubs...",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.hintColor,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSortingFilter() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Row(
-        children: [
-          const Text("Sort by:"),
-          const SizedBox(width: 8),
-          DropdownButton<String>(
-            value: sortOrder,
-            onChanged: (value) {
-              setState(() {
-                sortOrder = value!;
-                _fetchEvents(); // Re-fetch events based on the new order
-              });
-            },
-            items: ["Latest First", "Oldest First"]
-                .map<DropdownMenuItem<String>>((String value) {
-              return DropdownMenuItem<String>(
-                value: value,
-                child: Text(value),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildEventCard(Event event) {
     String eventTimeDisplay;
     if (event.isAllDay) {
@@ -215,7 +237,7 @@ class _FeedPageState extends State<FeedPage> {
       final startTime = TimeOfDay.fromDateTime(event.eventDate.toDate());
       final endTime = TimeOfDay.fromDateTime(event.endDate.toDate());
       eventTimeDisplay =
-          "${startTime.format(context)} - ${endTime.format(context)}";
+      "${startTime.format(context)} - ${endTime.format(context)}";
     }
 
     final deepLink = 'unihub://event/${event.eventID}';
@@ -245,41 +267,41 @@ class _FeedPageState extends State<FeedPage> {
           children: [
             ClipRRect(
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(15)),
+              const BorderRadius.vertical(top: Radius.circular(15)),
               child: event.eventImgUrl.isNotEmpty &&
-                      event.eventImgUrl != "no image"
+                  event.eventImgUrl != "no image"
                   ? CachedNetworkImage(
-                      imageUrl: encodedImageUrl,
-                      height: 200,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        height: 200,
-                        color: Colors.grey.shade200,
-                        child: const Center(child: CircularProgressIndicator()),
-                      ),
-                      errorWidget: (context, url, error) {
-                        print("Failed to load image: $url, Error: $error");
-                        return Container(
-                          height: 200,
-                          color: Colors.grey.shade200,
-                          child: Icon(
-                            Icons.image_not_supported,
-                            color: Colors.grey.shade500,
-                            size: 50,
-                          ),
-                        );
-                      },
-                    )
-                  : Container(
-                      height: 200,
-                      color: Colors.grey.shade200,
-                      child: Icon(
-                        Icons.event,
-                        color: Colors.grey.shade500,
-                        size: 50,
-                      ),
+                imageUrl: encodedImageUrl,
+                height: 200,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  height: 200,
+                  color: Colors.grey.shade200,
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
+                errorWidget: (context, url, error) {
+                  print("Failed to load image: $url, Error: $error");
+                  return Container(
+                    height: 200,
+                    color: Colors.grey.shade200,
+                    child: Icon(
+                      Icons.image_not_supported,
+                      color: Colors.grey.shade500,
+                      size: 50,
                     ),
+                  );
+                },
+              )
+                  : Container(
+                height: 200,
+                color: Colors.grey.shade200,
+                child: Icon(
+                  Icons.event,
+                  color: Colors.grey.shade500,
+                  size: 50,
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(16.0),
@@ -312,7 +334,7 @@ class _FeedPageState extends State<FeedPage> {
                                   fontSize: 12, color: Colors.white),
                             ),
                             backgroundColor:
-                                Theme.of(context).colorScheme.primary,
+                            Theme.of(context).colorScheme.primary,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                           );
@@ -396,7 +418,7 @@ class _FeedPageState extends State<FeedPage> {
                           ),
                           FutureBuilder<int>(
                             future:
-                                EngagementsCollection().countEngagementsByType(
+                            EngagementsCollection().countEngagementsByType(
                               eventID: event.eventID,
                               engagementType: 'like',
                             ),
@@ -434,6 +456,74 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
+  Widget _buildSearchBar(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.of(context).push(_createSearchRoute());
+        },
+        child: Container(
+          height: 50,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.0),
+                child: Icon(Icons.search),
+              ),
+              Text(
+                "Search users or clubs...",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.hintColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortingFilter() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Row(
+        children: [
+          const Text("Sort by:"),
+          const SizedBox(width: 8),
+          DropdownButton<String>(
+            value: sortOrder,
+            onChanged: (value) {
+              setState(() {
+                sortOrder = value!;
+                _fetchEvents(); // Re-fetch events based on the new order
+              });
+            },
+            items: ["Latest First", "Oldest First"]
+                .map<DropdownMenuItem<String>>((String value) {
+              return DropdownMenuItem<String>(
+                value: value,
+                child: Text(value),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+
 
 // Route builder for smooth slide-up transition
   Route _createSearchRoute() {

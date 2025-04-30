@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uni_hub/components/event.dart';
+
 
 /// Represents an engagement (e.g., like, share) for an event.
 class Engagement {
@@ -199,6 +201,8 @@ class EngagementsCollection {
       return 0;
     }
   }
+
+
   Future<void> logUserInteraction({
     required String userID,
     required String eventID,
