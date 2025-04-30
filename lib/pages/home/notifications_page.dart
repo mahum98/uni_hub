@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
+import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/components/notification_model.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/pages/chats/club_chat_screen.dart';
@@ -12,6 +13,7 @@ import 'package:uni_hub/pages/home/searched_profile.dart';
 import 'package:uni_hub/pages/tasks/my_tasks_page.dart';
 
 import '../../components/user.dart';
+import '../events/event_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   @override
@@ -372,6 +374,20 @@ class NotificationsPageState extends State<NotificationsPage> {
             ),
           ),
         );
+      case 'event_update':
+        {
+          final event = await EventCollection()
+              .getEventById(notification.payload!['eventId']);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => EventPage(
+                event: event!,
+                isAdmin: event.postedBy.compareTo(currentUserId!) == 0,
+              ),
+            ),
+          );
+        }
       case 'club_announcement':
         final clubId = notification.payload?['clubId'] as String?;
         final clubName = notification.payload?['clubName'] as String?;

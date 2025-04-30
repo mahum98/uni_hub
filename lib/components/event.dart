@@ -311,6 +311,7 @@ class EventCollection {
     }
   }
 
+  // Reject a registration request
   Future<void> rejectRequest(String eventId, String userId) async {
     try {
       await eventsRef
@@ -402,6 +403,7 @@ class EventCollection {
     }
   }
 
+  // Method to increment the attendance count for an event
   Future<void> incrementAttendance(String eventId) async {
     try {
       await FirebaseFirestore.instance.runTransaction((transaction) async {
@@ -417,7 +419,14 @@ class EventCollection {
     }
   }
 
-  Future<void> submitFeedback(String eventId, String userId, int rating, String organizationRating, String? comment,) async {
+  // Submit feedback for an event (store directly in Firestore)
+  Future<void> submitFeedback(
+    String eventId,
+    String userId,
+    int rating,
+    String organizationRating,
+    String? comment,
+  ) async {
     try {
       // Validate input
       if (rating < 1 || rating > 5) {
@@ -472,7 +481,11 @@ class EventCollection {
         'isFlagged': 'pending', // To be updated after analysis
       };
 
-      await eventsRef.doc(eventId).collection('Feedback').add(feedbackData);
+      await eventsRef
+          .doc(eventId)
+          .collection('feedback')
+          .doc(userId)
+          .set(feedbackData);
       print("Feedback submitted for event $eventId by user $userId");
     } catch (e) {
       print("Failed to submit feedback: $e");
@@ -485,7 +498,7 @@ class EventCollection {
     try {
       final querySnapshot = await eventsRef
           .doc(eventId)
-          .collection('Feedback')
+          .collection('feedback')
           .orderBy('timestamp', descending: true)
           .get();
       return querySnapshot.docs
@@ -500,10 +513,16 @@ class EventCollection {
     }
   }
 
-  Future<void> updateFeedbackAnalysis(String eventId, String feedbackId, String commentLabel, bool isFlagged,) async {
+  // Update feedback after analysis
+  Future<void> updateFeedbackAnalysis(
+    String eventId,
+    String feedbackId,
+    String commentLabel,
+    bool isFlagged,
+  ) async {
     try {
       final feedbackRef =
-          eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+          eventsRef.doc(eventId).collection('feedback').doc(feedbackId);
       if (!(await feedbackRef.get()).exists) {
         throw Exception(
             'Feedback $feedbackId does not exist for event $eventId');
@@ -520,10 +539,11 @@ class EventCollection {
     }
   }
 
+  // Delete feedback
   Future<void> deleteFeedback(String eventId, String feedbackId) async {
     try {
       final feedbackRef =
-          eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+          eventsRef.doc(eventId).collection('feedback').doc(feedbackId);
       if (!(await feedbackRef.get()).exists) {
         throw Exception(
             'Feedback $feedbackId does not exist for event $eventId');
@@ -537,10 +557,15 @@ class EventCollection {
   }
 
   // Flag feedback for moderation
-  Future<void> flagFeedback(String eventId, String feedbackId, String reporterId, String description,) async {
+  Future<void> flagFeedback(
+    String eventId,
+    String feedbackId,
+    String reporterId,
+    String description,
+  ) async {
     try {
       final feedbackRef =
-          eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
+          eventsRef.doc(eventId).collection('feedback').doc(feedbackId);
       if (!(await feedbackRef.get()).exists) {
         throw Exception(
             'Feedback $feedbackId does not exist for event $eventId');
@@ -548,10 +573,10 @@ class EventCollection {
 
       await feedbackRef.update({'isFlagged': true});
 
-      await FirebaseFirestore.instance.collection('Reports').doc().set({
+      await FirebaseFirestore.instance.collection('reports').doc().set({
         'reporterID': reporterId,
         'targetID': feedbackId,
-        'targetType': 'Feedback',
+        'targetType': 'feedback',
         'eventID': eventId,
         'description': description,
         'timestamp': FieldValue.serverTimestamp(),

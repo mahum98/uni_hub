@@ -19,9 +19,7 @@ class RegisteredUsersPage extends StatelessWidget {
           .collection('registeredUsers')
           .get();
 
-      return snapshot.docs
-          .map((doc) => doc.data())
-          .toList();
+      return snapshot.docs.map((doc) => doc.data()).toList();
     } catch (e) {
       print("Error fetching registered users: $e");
       return [];
@@ -29,7 +27,8 @@ class RegisteredUsersPage extends StatelessWidget {
   }
 
   // Fetch registration requests for an event
-  Future<List<Map<String, dynamic>>> _getRegistrationRequests(Event event) async {
+  Future<List<Map<String, dynamic>>> _getRegistrationRequests(
+      Event event) async {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('events')
@@ -39,9 +38,9 @@ class RegisteredUsersPage extends StatelessWidget {
 
       return snapshot.docs
           .map((doc) => {
-        ...doc.data(),
-        'userId': doc.id,
-      })
+                ...doc.data(),
+                'userId': doc.id,
+              })
           .toList();
     } catch (e) {
       print("Error fetching registration requests: $e");
@@ -52,14 +51,27 @@ class RegisteredUsersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: event.registrationForm != null && event.registrationForm!.isNotEmpty ? 2 : 1,
+      length:
+          event.registrationForm != null && event.registrationForm!.isNotEmpty
+              ? 2
+              : 1,
       child: Scaffold(
         appBar: AppBar(
           title: Text("Users for ${event.eventName}"),
           bottom: TabBar(
+            splashBorderRadius: BorderRadius.circular(10),
+            indicatorSize: TabBarIndicatorSize.tab,
+            labelColor: Colors.white60,
+            unselectedLabelColor: Colors.black38,
+            indicator: BoxDecoration(
+                color: Theme.of(context).primaryColor,
+                borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(10),
+                    topRight: Radius.circular(10))),
             tabs: [
               const Tab(text: "Registered Users"),
-              if (event.registrationForm != null && event.registrationForm!.isNotEmpty)
+              if (event.registrationForm != null &&
+                  event.registrationForm!.isNotEmpty)
                 const Tab(text: "Responses"),
             ],
           ),
@@ -94,7 +106,8 @@ class RegisteredUsersPage extends StatelessWidget {
               },
             ),
             // Tab 2: Responses or "Not applicable"
-            if (event.registrationForm != null && event.registrationForm!.isNotEmpty)
+            if (event.registrationForm != null &&
+                event.registrationForm!.isNotEmpty)
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _getRegistrationRequests(event),
                 builder: (context, snapshot) {
@@ -112,8 +125,10 @@ class RegisteredUsersPage extends StatelessWidget {
                     itemCount: requests.length,
                     itemBuilder: (context, index) {
                       final request = requests[index];
-                      final userId = request['userId'] as String? ?? 'Unknown User ID';
-                      final userName = request['userName'] as String? ?? 'Unknown User';
+                      final userId =
+                          request['userId'] as String? ?? 'Unknown User ID';
+                      final userName =
+                          request['userName'] as String? ?? 'Unknown User';
                       final status = request['status'] as String? ?? 'Unknown';
 
                       return Card(
@@ -124,36 +139,42 @@ class RegisteredUsersPage extends StatelessWidget {
                           subtitle: Text("Status: $status"),
                           trailing: status == 'pending'
                               ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: Icon(Icons.check, color: Colors.green),
-                                onPressed: () async {
-                                  final eventCollection = EventCollection();
-                                  await eventCollection.approveRequest(
-                                      event.eventID, userId, userName);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                        content: Text(
-                                            'Approved $userName for ${event.eventName}')),
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.close, color: Colors.red),
-                                onPressed: () async {
-                                  final eventCollection = EventCollection();
-                                  await eventCollection.rejectRequest(
-                                      event.eventID, userId);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                        content: Text(
-                                            'Rejected $userName for ${event.eventName}')),
-                                  );
-                                },
-                              ),
-                            ],
-                          )
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: Icon(Icons.check,
+                                          color: Colors.green),
+                                      onPressed: () async {
+                                        final eventCollection =
+                                            EventCollection();
+                                        await eventCollection.approveRequest(
+                                            event.eventID, userId, userName);
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                              content: Text(
+                                                  'Approved $userName for ${event.eventName}')),
+                                        );
+                                      },
+                                    ),
+                                    IconButton(
+                                      icon:
+                                          Icon(Icons.close, color: Colors.red),
+                                      onPressed: () async {
+                                        final eventCollection =
+                                            EventCollection();
+                                        await eventCollection.rejectRequest(
+                                            event.eventID, userId);
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                              content: Text(
+                                                  'Rejected $userName for ${event.eventName}')),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                )
                               : null,
                           onTap: () {
                             Navigator.push(
@@ -163,7 +184,9 @@ class RegisteredUsersPage extends StatelessWidget {
                                   event: event,
                                   userId: userId,
                                   userName: userName,
-                                  answers: request['answers'] as Map<String, dynamic>? ?? {},
+                                  answers: request['answers']
+                                          as Map<String, dynamic>? ??
+                                      {},
                                 ),
                               ),
                             );
