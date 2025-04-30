@@ -48,15 +48,32 @@ class EngagementsCollection {
         type: engagementType,
         userID: userID,
       );
-      await eventsCollection
+
+      final firestore = FirebaseFirestore.instance;
+
+      // Save under event
+      await firestore
+          .collection('events')
           .doc(eventID)
           .collection('engagements')
           .add(engagement.toMap());
-      print(
-          'Engagement added successfully for event $eventID by user $userID.');
+
+      // Save under user interactions (for ML)
+      await firestore
+          .collection('users')
+          .doc(userID)
+          .collection('interactions')
+          .doc(eventID)
+          .set({
+        'eventId': eventID,
+        'type': engagementType,
+        'time': Timestamp.now(),
+      }, SetOptions(merge: true));
+
+      print('Engagement + Interaction saved');
     } catch (e) {
-      print('Error adding engagement: $e');
-      throw Exception('Failed to add engagement: $e');
+      print('Error saving engagement: $e');
+      throw Exception('Failed to save interaction: $e');
     }
   }
 
@@ -182,4 +199,26 @@ class EngagementsCollection {
       return 0;
     }
   }
+  Future<void> logUserInteraction({
+    required String userID,
+    required String eventID,
+    required String engagementType,
+  }) async {
+    final firestore = FirebaseFirestore.instance;
+
+    final engagement = {
+      'eventId': eventID,
+      'type': engagementType,
+      'time': Timestamp.now(),
+    };
+
+    final userInteractionRef = firestore
+        .collection('users')
+        .doc(userID)
+        .collection('interactions')
+        .doc(eventID); // overwrite per event
+
+    await userInteractionRef.set(engagement, SetOptions(merge: true));
+  }
+
 }

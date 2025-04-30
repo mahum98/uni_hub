@@ -34,6 +34,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   List<Map<String, dynamic>> _suggestedTimeslots = [];
   EventCollection eventCollection = EventCollection();
 
+
   // Form Fields
   String _eventName = '';
   String _eventType = Event.allowedEventTypes.first;
@@ -52,6 +53,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
   bool _enableAttendance = false;
   double? _confidenceLower;
   double? _confidenceUpper;
+  List<String> _selectedTags = <String>[];
 
   // Constants
   static const _constraints = {
@@ -408,6 +410,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
         eventName: _eventName,
         eventType: _eventType,
         description: _description,
+        tags: _selectedTags,
         location: _location,
         eventDate: Timestamp.fromDate(_getStartDateTime()),
         endDate: Timestamp.fromDate(_getEndDateTime()),
@@ -526,6 +529,23 @@ class _EventCreationPageState extends State<EventCreationPage> {
       });
     }
   }
+  _buildTagSelector() {
+    final List<String> availableTags = ['tech', 'design', 'sports', 'culture', 'ai', 'music', 'business', 'volunteering'];
+    return Wrap(
+      spacing: 8.0,
+      children: availableTags.map((tag) {
+        return FilterChip(
+          label: Text(tag),
+          selected: _selectedTags.contains(tag),
+          onSelected: (selected) {
+            setState(() {
+              selected ? _selectedTags.add(tag) : _selectedTags.remove(tag);
+            });
+          },
+        );
+      }).toList(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -606,8 +626,11 @@ class _EventCreationPageState extends State<EventCreationPage> {
                         maxLines: 3,
                         onSaved: (v) => _description = v!),
                   ],
+
                 ),
-                _buildSectionCard(
+            _buildTagSelector(),
+
+            _buildSectionCard(
                   title: 'Location & Venue',
                   icon: Icons.location_on,
                   children: [
