@@ -72,39 +72,85 @@ class _ChatSelectionScreenState extends State<ChatSelectionScreen> {
     );
   }
 
-  Future<void> _shareWithFriend(BuildContext context, String friendId, String friendName) async {
+//
+//   Future<void> _shareWithFriend(BuildContext context, String friendId, String friendName) async {
+//     try {
+//       // Check if a chat already exists between the current user and the friend
+//       final existingChats = await _chatCollection.getChats(currentUserId);
+//       String? chatId;
+//
+//       for (var chat in existingChats) {
+//         final participants = chat['participants'] as List<dynamic>;
+//         if (participants.contains(currentUserId) && participants.contains(friendId)) {
+//           chatId = chat.id;
+//           break;
+//         }
+//       }
+//
+//       // If no chat exists, create a new one
+//       if (chatId == null) {
+//         chatId = await _chatCollection.createChat([currentUserId, friendId]);
+//       }
+//
+//       // Send the deep link message
+//       final message = 'Check out this event: ${widget.deepLink}';
+//       await _chatCollection.sendMessage(
+//         chatId: chatId,
+//         senderId: currentUserId,
+//         senderName: await _usersCollection.getUsername(currentUserId),
+//         text: message,
+//       );
+//
+//       Fluttertoast.showToast(
+//         msg: 'Event shared with $friendName!',
+//         toastLength: Toast.LENGTH_LONG,
+//       );
+//       Navigator.pop(context); // Return to EventPage
+//     } catch (e) {
+//       Fluttertoast.showToast(
+//         msg: 'Failed to share event: $e',
+//         toastLength: Toast.LENGTH_LONG,
+//       );
+//     }
+//   }
+// }
+  Future<void> _shareWithFriend(BuildContext context, String friendId,
+      String friendName) async {
     try {
-      // Check if a chat already exists between the current user and the friend
-      final existingChats = await _chatCollection.getChats(currentUserId);
+      final chatCollection = ChatCollection();
+      final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+
+      // Check if a chat exists
+      final existingChats = await chatCollection.getChats(currentUserId);
       String? chatId;
 
       for (var chat in existingChats) {
         final participants = chat['participants'] as List<dynamic>;
-        if (participants.contains(currentUserId) && participants.contains(friendId)) {
+        if (participants.contains(currentUserId) &&
+            participants.contains(friendId)) {
           chatId = chat.id;
           break;
         }
       }
 
-      // If no chat exists, create a new one
+      // Create a new chat if none exists
       if (chatId == null) {
-        chatId = await _chatCollection.createChat([currentUserId, friendId]);
+        chatId = await chatCollection.createChat([currentUserId, friendId]);
       }
 
-      // Send the deep link message
-      final message = 'Check out this event: ${widget.deepLink}';
-      await _chatCollection.sendMessage(
+      // Send the deep link as the message text
+      await chatCollection.sendMessage(
         chatId: chatId,
         senderId: currentUserId,
-        senderName: await _usersCollection.getUsername(currentUserId),
-        text: message,
+        senderName: await StudentUsersCollection().getUsername(currentUserId),
+        text: widget.deepLink, // Store deep link in text field
       );
 
       Fluttertoast.showToast(
         msg: 'Event shared with $friendName!',
         toastLength: Toast.LENGTH_LONG,
       );
-      Navigator.pop(context); // Return to EventPage
+      Navigator.pop(context);
     } catch (e) {
       Fluttertoast.showToast(
         msg: 'Failed to share event: $e',

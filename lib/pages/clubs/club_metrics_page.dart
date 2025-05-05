@@ -48,7 +48,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       List<Map<String, dynamic>> allFeedback = [];
       int totalLikes = 0;
       for (var event in events) {
-        await FeedbackService().analyzeFeedback(event.eventID);
+        await FeedbackService().getClubHealthReport(event.eventID);
         final feedback = await EventCollection().getFeedbackForEvent(event.eventID);
         allFeedback.addAll(feedback);
 

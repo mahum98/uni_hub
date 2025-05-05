@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 
@@ -7,84 +6,52 @@ class FeedbackService {
   static const String apiUrl =
       'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
-  // Analyze feedback for an event and update Firestore
-  Future<void> analyzeFeedback(String eventId) async {
+  // Trigger event report generation
+  Future<void> generateEventReport(String eventId) async {
     try {
-      final eventsRef = FirebaseFirestore.instance.collection('events');
-      final feedbackDocs = await eventsRef
-          .doc(eventId)
-          .collection('Feedback')
-          .where('commentLabel', isEqualTo: 'pending')
-          .get();
-
-      if (feedbackDocs.docs.isEmpty) {
-        print("No pending feedback to analyze for event $eventId");
-        return;
-      }
-
-      final feedbackList = feedbackDocs.docs.map((doc) {
-        final data = doc.data();
-        // Convert Firestore timestamps to a serializable format (e.g., ISO 8601 string)
-        final timestamp = data['timestamp'] is Timestamp
-            ? (data['timestamp'] as Timestamp).toDate().toIso8601String()
-            : null;
-        return {
-          'feedbackID': doc.id,
-          'comment': data['comment'] as String,
-          'timestamp': timestamp,
-          // Include timestamp as a string (optional, if needed by API)
-        };
-      }).toList();
-
+      // Call backend to generate report
       final response = await http.post(
-        Uri.parse('$apiUrl/analyze-feedback'),
+        Uri.parse('$apiUrl/generate-event-report'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'feedback': feedbackList}),
+        body: jsonEncode({'eventID': eventId}),
       );
 
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
-        final analyzedFeedback =
-            List<Map<String, dynamic>>.from(result['analyzedFeedback']);
+        final report = result['report'] as Map<String, dynamic>;
 
-        final batch = FirebaseFirestore.instance.batch();
-        for (var feedback in analyzedFeedback) {
-          final feedbackId = feedback['feedbackID'] as String;
-          final commentLabel = feedback['commentLabel'] as String;
-          final isFlagged = feedback['isFlagged'] as bool;
+        // Update Firestore with flagged comments
+        final flaggedComments = List<String>.from(report['flagged_comments'] ?? []);
+        if (flaggedComments.isNotEmpty) {
+          final batch = FirebaseFirestore.instance.batch();
+          for (var feedbackId in flaggedComments) {
+            final feedbackRef = FirebaseFirestore.instance
+                .collection('events')
+                .doc(eventId)
+                .collection('feedback')
+                .doc(feedbackId);
+            batch.update(feedbackRef, {'isFlagged': true});
 
-          final feedbackRef =
-              eventsRef.doc(eventId).collection('Feedback').doc(feedbackId);
-          batch.update(feedbackRef, {
-            'commentLabel': commentLabel,
-            'isFlagged': isFlagged,
-          });
-
-          if (isFlagged) {
-            final reportRef =
-                FirebaseFirestore.instance.collection('Reports').doc();
+            final reportRef = FirebaseFirestore.instance.collection('reports').doc();
             batch.set(reportRef, {
               'reporterID': 'system',
               'targetID': feedbackId,
-              'targetType': 'Feedback',
+              'targetType': 'feedback',
               'eventID': eventId,
               'description': 'Auto-flagged due to inappropriate content',
               'timestamp': FieldValue.serverTimestamp(),
-              // This stays in Firestore, not sent to API
             });
           }
+          await batch.commit();
         }
-
-        await batch.commit();
-        print("Feedback analysis completed for event $eventId");
+        print("Event report generated for event $eventId");
       } else {
         final errorBody = jsonDecode(response.body);
-        throw Exception(
-            'Failed to analyze feedback: ${errorBody['error'] ?? response.body}');
+        throw Exception('Failed to generate report: ${errorBody['error'] ?? response.body}');
       }
     } catch (e) {
-      print("Failed to analyze feedback for event $eventId: $e");
-      throw Exception('Failed to analyze feedback: $e');
+      print("Failed to generate report for event $eventId: $e");
+      throw Exception('Failed to generate report: $e');
     }
   }
 
@@ -101,10 +68,8 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         return result['report'] as Map<String, dynamic>;
       } else {
-        print('Response status: ${response.statusCode}');
-        print('Response body: ${response.body}');
-        throw Exception(
-            'Failed to fetch report: ${response.statusCode} - ${response.body}');
+        print('Response status: ${response.statusCode}, body: ${response.body}');
+        throw Exception('Failed to fetch report: ${response.body}');
       }
     } catch (e) {
       print("Failed to fetch performance report for event $eventId: $e");
@@ -125,10 +90,8 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         return result['report'] as Map<String, dynamic>;
       } else {
-        print('Response status: ${response.statusCode}');
-        print('Response body: ${response.body}');
-        throw Exception(
-            'Failed to fetch club health report: ${response.statusCode} - ${response.body}');
+        print('Response status: ${response.statusCode}, body: ${response.body}');
+        throw Exception('Failed to fetch club health report: ${response.body}');
       }
     } catch (e) {
       print("Failed to fetch club health report for club $clubId: $e");
@@ -149,10 +112,8 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         return result['engagementData'] as Map<String, dynamic>;
       } else {
-        print('Response status: ${response.statusCode}');
-        print('Response body: ${response.body}');
-        throw Exception(
-            'Failed to fetch member engagement data: ${response.statusCode} - ${response.body}');
+        print('Response status: ${response.statusCode}, body: ${response.body}');
+        throw Exception('Failed to fetch engagement data: ${response.body}');
       }
     } catch (e) {
       print("Failed to fetch engagement data for club $clubId: $e");

@@ -35,7 +35,7 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
     setState(() => _isLoading = true);
     try {
       final registeredCount = await _getRegisteredUsersCount();
-      await FeedbackService().analyzeFeedback(widget.event.eventID);
+      await FeedbackService().generateEventReport(widget.event.eventID);
       final feedback = await EventCollection().getFeedbackForEvent(widget.event.eventID);
       final likeCount = await EngagementsCollection().countEngagementsByType(
         eventID: widget.event.eventID,
@@ -56,7 +56,6 @@ class _EventMetricsPageState extends State<EventMetricsPage> {
       );
     }
   }
-
   Future<void> _fetchEventPerformanceReport() async {
     setState(() => _isLoading = true);
     try {
