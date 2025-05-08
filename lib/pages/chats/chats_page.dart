@@ -23,10 +23,8 @@ class _ChatsPageState extends State<ChatsPage> {
       appBar: AppBar(
         title: TextField(
           onChanged: (value) => setState(() => searchQuery = value),
-          //style: Theme.of(context).textTheme.titleLarge,
           decoration: InputDecoration(
             hintText: 'Tap to Search chats...',
-           // hintStyle: Theme.of(context).textTheme.titleLarge,
             border: InputBorder.none,
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
@@ -85,156 +83,137 @@ class _ChatsPageState extends State<ChatsPage> {
                 return const Center(child: CircularProgressIndicator());
               }
 
+              // Create userMap here
               final userMap = {
                 for (var doc in userSnapshot.data!.docs) doc.id: doc
               };
 
-              // Fetch App Managers to identify them dynamically
               return FutureBuilder<QuerySnapshot>(
-                  future: FirebaseFirestore.instance
-                      .collection('appManagers')
-                      .where(FieldPath.documentId, whereIn: userIds)
-                      .get(),
-                  builder: (context, appManagersSnapshot) {
-                    if (!appManagersSnapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
+                future: FirebaseFirestore.instance
+                    .collection('appManagers')
+                    .where(FieldPath.documentId, whereIn: userIds)
+                    .get(),
+                builder: (context, appManagersSnapshot) {
+                  if (!appManagersSnapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-                    final appManagerIds = appManagersSnapshot.data!.docs
-                        .map((doc) => doc.id)
-                        .toSet();
+                  final appManagerIds = appManagersSnapshot.data!.docs
+                      .map((doc) => doc.id)
+                      .toSet();
 
-                    return ListView.builder(
-                      itemCount: chats.length,
-                      itemBuilder: (context, index) {
-                        final chat = chats[index];
-                        if (!chat.exists) return const SizedBox.shrink();
-                        final participants =
-                            List<String>.from(chat['participants'])
-                              ..sort(); // Ensure sorting
-                        print(
-                            "Chat ${chat.id} participants: $participants"); // Debug
-                        if (participants.isEmpty || participants.length != 2)
-                          return const SizedBox.shrink();
+                  // Create a list to store chats with their last message timestamp
+                  return FutureBuilder<List<Map<String, dynamic>>>(
+                    future: Future.wait(chats.map((chat) async {
+                      final messageSnapshot = await ChatCollection()
+                          .chatCollection
+                          .doc(chat.id)
+                          .collection('messages')
+                          .orderBy('timestamp', descending: true)
+                          .limit(1)
+                          .get();
 
-                        final otherUserId = participants
-                            .firstWhere((id) => id != currentUserId);
-                        String otherUserName = 'Unknown User';
-                        String otherUserProfile = '';
-
-                        // Check if the other participant is a user or App Manager
-                        if (userMap.containsKey(otherUserId)) {
-                          // Regular user
-                          final otherUserData = userMap[otherUserId]!;
-                          otherUserName =
-                              otherUserData['username'] ?? 'Unknown User';
-                          otherUserProfile =
-                              otherUserData['profilePicture'] ?? '';
-                        } else if (appManagerIds.contains(otherUserId)) {
-                          // App Manager
-                          final appManagerDoc =
-                              appManagersSnapshot.data!.docs.firstWhere(
-                            (doc) => doc.id == otherUserId,
-                            orElse: () =>
-                                throw Exception('App Manager not found'),
-                          );
-                          otherUserName =
-                              'App Manager-${appManagerDoc['managerName'] ?? 'Unknown'}';
-                          otherUserProfile =
-                              ''; // No profile picture for App Managers (can be customized)
-                        } else {
-                          // Unknown participant (handle edge cases)
-                          otherUserName = 'Unknown Participant';
-                          otherUserProfile = '';
-                        }
-
-                        // Search filter
-                        if (searchQuery.isNotEmpty &&
-                            !otherUserName
-                                .toLowerCase()
-                                .contains(searchQuery.toLowerCase())) {
-                          return const SizedBox.shrink();
-                        }
-
-                        return FutureBuilder<QuerySnapshot>(
-                          future: ChatCollection()
-                              .chatCollection
-                              .doc(chat.id)
-                              .collection('messages')
-                              .orderBy('timestamp', descending: true)
-                              .limit(1)
-                              .get(),
-                          builder: (context, messageSnapshot) {
-                            String lastMessageText = "No messages yet";
-                            DateTime? lastMessageTime;
-                            if (messageSnapshot.hasError)
-                              lastMessageText = "...";
-                            if (messageSnapshot.hasData &&
-                                messageSnapshot.data!.docs.isNotEmpty) {
-                              final lastMessage =
-                                  messageSnapshot.data!.docs.first.data()
-                                      as Map<String, dynamic>;
-                              print(
-                                  "Last message for chat ${chat.id}: $lastMessage"); // Debug
-                              lastMessageText =
-                                  lastMessage['text'] ?? "No text";
-                              lastMessageTime =
-                                  (lastMessage['timestamp'] as Timestamp?)
-                                      ?.toDate();
-                            }
-
-                            return ListTile(
-                              leading: CircleAvatar(
-                                backgroundImage: otherUserProfile.isNotEmpty
-                                    ? AssetImage(otherUserProfile)
-                                    : null,
-                                child: otherUserProfile.isEmpty
-                                    ? const Icon(Icons.person)
-                                    : null,
-                              ),
-                              title: Text(otherUserName),
-                              subtitle: Text(
-                                lastMessageText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              trailing: lastMessageTime != null
-                                  ? Text(
-                                      TimeOfDay.fromDateTime(lastMessageTime)
-                                          .format(context),
-                                      style: const TextStyle(fontSize: 12),
-                                    )
-                                  : null,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => ChatScreen(
-                                    chatId: chat.id,
-                                    otherUsername: otherUserName,
-                                    otherUserId: otherUserId,
-                                  ),
-                                ),
-                              ).then((_) => setState(() {})),
-                            );
-                          },
-
-                          /*trailing: PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'Delete') {
-                        _confirmDeleteChat(context, chat.id);
+                      DateTime? lastMessageTime;
+                      String lastMessageText = "No messages yet";
+                      if (messageSnapshot.docs.isNotEmpty) {
+                        final lastMessage = messageSnapshot.docs.first.data() as Map<String, dynamic>;
+                        lastMessageText = lastMessage['text'] ?? "No text";
+                        lastMessageTime = (lastMessage['timestamp'] as Timestamp?)?.toDate();
                       }
+
+                      return {
+                        'chat': chat,
+                        'lastMessageTime': lastMessageTime ?? DateTime(1970),
+                        'lastMessageText': lastMessageText,
+                      };
+                    })),
+                    builder: (context, futureSnapshot) {
+                      if (!futureSnapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      // Sort chats by lastMessageTime (newest first)
+                      final sortedChats = futureSnapshot.data!
+                        ..sort((a, b) => b['lastMessageTime'].compareTo(a['lastMessageTime']));
+
+                      return ListView.builder(
+                        itemCount: sortedChats.length,
+                        itemBuilder: (context, index) {
+                          final chatData = sortedChats[index];
+                          final chat = chatData['chat'];
+                          final lastMessageText = chatData['lastMessageText'];
+                          final lastMessageTime = chatData['lastMessageTime'] as DateTime;
+
+                          if (!chat.exists) return const SizedBox.shrink();
+                          final participants = List<String>.from(chat['participants'])
+                            ..sort();
+                          if (participants.isEmpty || participants.length != 2) {
+                            return const SizedBox.shrink();
+                          }
+
+                          final otherUserId = participants.firstWhere((id) => id != currentUserId);
+                          String otherUserName = 'Unknown User';
+                          String otherUserProfile = '';
+
+                          // Check if the other participant is a user or App Manager
+                          if (userMap.containsKey(otherUserId)) {
+                            final otherUserData = userMap[otherUserId]!;
+                            otherUserName = otherUserData['username'] ?? 'Unknown User';
+                            otherUserProfile = otherUserData['profilePicture'] ?? '';
+                          } else if (appManagerIds.contains(otherUserId)) {
+                            final appManagerDoc = appManagersSnapshot.data!.docs.firstWhere(
+                                  (doc) => doc.id == otherUserId,
+                              orElse: () => throw Exception('App Manager not found'),
+                            );
+                            otherUserName = 'App Manager-${appManagerDoc['managerName'] ?? 'Unknown'}';
+                            otherUserProfile = '';
+                          } else {
+                            otherUserName = 'Unknown Participant';
+                            otherUserProfile = '';
+                          }
+
+                          // Search filter
+                          if (searchQuery.isNotEmpty &&
+                              !otherUserName.toLowerCase().contains(searchQuery.toLowerCase())) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundImage: otherUserProfile.isNotEmpty
+                                  ? AssetImage(otherUserProfile)
+                                  : null,
+                              child: otherUserProfile.isEmpty ? const Icon(Icons.person) : null,
+                            ),
+                            title: Text(otherUserName),
+                            subtitle: Text(
+                              lastMessageText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: lastMessageTime != DateTime(1970)
+                                ? Text(
+                              TimeOfDay.fromDateTime(lastMessageTime).format(context),
+                              style: const TextStyle(fontSize: 12),
+                            )
+                                : null,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ChatScreen(
+                                  chatId: chat.id,
+                                  otherUsername: otherUserName,
+                                  otherUserId: otherUserId,
+                                ),
+                              ),
+                            ).then((_) => setState(() {})),
+                          );
+                        },
+                      );
                     },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: 'Delete',
-                        child: Text('Delete Chat'),
-                      ),
-                    ],
-                                        ),*/
-                        );
-                      },
-                    );
-                  });
+                  );
+                },
+              );
             },
           );
         },
