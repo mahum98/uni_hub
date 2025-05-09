@@ -624,10 +624,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     );
   }
 
-  Widget _buildAdminActionCard(
-      {required IconData icon,
-      required String label,
-      required VoidCallback onTap}) {
+  Widget _buildAdminActionCard({required IconData icon, required String label,required VoidCallback onTap}) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
