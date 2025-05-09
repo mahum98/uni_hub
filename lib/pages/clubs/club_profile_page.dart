@@ -517,13 +517,13 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                                 : "No description available",
                             maxLines: 3,
                             overflow: TextOverflow.fade,
-                            style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
+                            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                           ),
                           secondChild: Text(
                             widget.club.clubDescription.isNotEmpty
                                 ? widget.club.clubDescription
                                 : "No description available",
-                            style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
+                            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                           ),
                           crossFadeState: _isDescriptionExpanded
                               ? CrossFadeState.showSecond
