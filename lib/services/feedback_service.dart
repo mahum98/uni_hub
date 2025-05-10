@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 
@@ -21,7 +22,8 @@ class FeedbackService {
         final report = result['report'] as Map<String, dynamic>;
 
         // Update Firestore with flagged comments
-        final flaggedComments = List<String>.from(report['flagged_comments'] ?? []);
+        final flaggedComments =
+            List<String>.from(report['flagged_comments'] ?? []);
         if (flaggedComments.isNotEmpty) {
           final batch = FirebaseFirestore.instance.batch();
           for (var feedbackId in flaggedComments) {
@@ -32,7 +34,8 @@ class FeedbackService {
                 .doc(feedbackId);
             batch.update(feedbackRef, {'isFlagged': true});
 
-            final reportRef = FirebaseFirestore.instance.collection('reports').doc();
+            final reportRef =
+                FirebaseFirestore.instance.collection('reports').doc();
             batch.set(reportRef, {
               'reporterID': 'system',
               'targetID': feedbackId,
@@ -47,7 +50,8 @@ class FeedbackService {
         print("Event report generated for event $eventId");
       } else {
         final errorBody = jsonDecode(response.body);
-        throw Exception('Failed to generate report: ${errorBody['error'] ?? response.body}');
+        throw Exception(
+            'Failed to generate report: ${errorBody['error'] ?? response.body}');
       }
     } catch (e) {
       print("Failed to generate report for event $eventId: $e");
@@ -68,7 +72,8 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         return result['report'] as Map<String, dynamic>;
       } else {
-        print('Response status: ${response.statusCode}, body: ${response.body}');
+        print(
+            'Response status: ${response.statusCode}, body: ${response.body}');
         throw Exception('Failed to fetch report: ${response.body}');
       }
     } catch (e) {
@@ -90,7 +95,8 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         return result['report'] as Map<String, dynamic>;
       } else {
-        print('Response status: ${response.statusCode}, body: ${response.body}');
+        print(
+            'Response status: ${response.statusCode}, body: ${response.body}');
         throw Exception('Failed to fetch club health report: ${response.body}');
       }
     } catch (e) {
@@ -112,7 +118,8 @@ class FeedbackService {
         final result = jsonDecode(response.body);
         return result['engagementData'] as Map<String, dynamic>;
       } else {
-        print('Response status: ${response.statusCode}, body: ${response.body}');
+        print(
+            'Response status: ${response.statusCode}, body: ${response.body}');
         throw Exception('Failed to fetch engagement data: ${response.body}');
       }
     } catch (e) {

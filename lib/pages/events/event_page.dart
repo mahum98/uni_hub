@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -35,14 +36,15 @@ class EventPage extends StatefulWidget {
 class _EventPageState extends State<EventPage> {
   int registeredUsersCount = 0;
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-  bool isButtonDisabled = false;
+  final ValueNotifier<bool> isButtonDisabled = ValueNotifier<bool>(false);
   bool isPast = false;
   bool isRegistered = false;
   bool isEventHappening = false;
   bool attended = false;
-
   late ValueNotifier<int> _likeCount;
   late ValueNotifier<bool> _isLiked;
+  DateTime? _lastTimingCheck;
+  static const Duration _timingDebounce = Duration(seconds: 1);
 
   @override
   void initState() {
@@ -59,6 +61,7 @@ class _EventPageState extends State<EventPage> {
   void dispose() {
     _likeCount.dispose();
     _isLiked.dispose();
+    isButtonDisabled.dispose();
     super.dispose();
   }
 
@@ -83,7 +86,6 @@ class _EventPageState extends State<EventPage> {
   Future<void> _fetchRegisteredUsersCount() async {
     try {
       registeredUsersCount = await _getRegisteredUsersCount();
-      setState(() {});
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error fetching registered users: $e');
     }
@@ -117,23 +119,27 @@ class _EventPageState extends State<EventPage> {
       bool limitReached = widget.event.registrationLimit != null &&
           registeredUsersCount >= widget.event.registrationLimit!;
 
-      setState(() {
-        isRegistered = isUserRegistered;
-        isButtonDisabled = alreadyRegisteredOrRequested || limitReached;
-        this.attended = attended;
-      });
+      isButtonDisabled.value =
+          alreadyRegisteredOrRequested || limitReached || isUserRegistered;
+      isRegistered = isUserRegistered;
+      this.attended = attended;
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error checking registration status: $e');
     }
   }
 
   void _checkEventTiming() {
+    if (_lastTimingCheck != null &&
+        DateTime.now().difference(_lastTimingCheck!) < _timingDebounce) {
+      return;
+    }
     DateTime now = DateTime.now();
     DateTime eventStart = widget.event.eventDate.toDate();
     DateTime eventEnd = widget.event.endDate.toDate();
     setState(() {
       isPast = now.isAfter(eventEnd);
       isEventHappening = now.isAfter(eventStart) && now.isBefore(eventEnd);
+      _lastTimingCheck = DateTime.now();
     });
   }
 
@@ -547,30 +553,48 @@ class _EventPageState extends State<EventPage> {
   }
 
   Widget _buildRegistrationButton() {
-    return ElevatedButton(
-      onPressed: isRegistered || isPast
-          ? null
-          : () async => await _handleRegistration(),
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size(double.infinity, 56),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        elevation: 6,
-        backgroundColor: isButtonDisabled || isPast
-            ? Colors.grey[400]
-            : Theme.of(context).primaryColor,
-      ),
-      child: Text(
-        isPast
-            ? "Event Passed"
-            : isRegistered
-                ? "Registered"
-                : "Register Now",
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: isButtonDisabled,
+      builder: (context, disabled, child) {
+        return ElevatedButton(
+          onPressed: disabled || isPast
+              ? null
+              : () async {
+                  isButtonDisabled.value = true; // Show loading state
+                  await _handleRegistration();
+                },
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 56),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            elevation: 6,
+            backgroundColor: disabled || isPast
+                ? Colors.grey[400]?.withOpacity(0.8)
+                : Theme.of(context).primaryColor,
+          ),
+          child: disabled || isPast
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 2,
+                  ),
+                )
+              : Text(
+                  isPast
+                      ? "Event Passed"
+                      : isRegistered
+                          ? "Registered"
+                          : "Register Now",
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+        );
+      },
     );
   }
 
@@ -787,7 +811,6 @@ class _EventPageState extends State<EventPage> {
       Fluttertoast.showToast(msg: 'User not logged in.');
       return;
     }
-    setState(() => isButtonDisabled = true);
     String userName = 'Unknown User';
     try {
       final userDoc = await FirebaseFirestore.instance
@@ -814,13 +837,29 @@ class _EventPageState extends State<EventPage> {
         );
         await StudentUsersCollection()
             .addEventToUserCalendar(userId, widget.event);
-        Fluttertoast.showToast(msg: 'Successfully Registered');
-        await _fetchRegisteredUsersCount();
+        FirebaseMessaging.instance.subscribeToTopic(widget.event.eventID);
+        await _checkUserRegistrationStatus(); // Refresh registration status
+        _fetchRegisteredUsersCount(); // Update count
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Successfully Registered!'),
+            duration: const Duration(seconds: 2),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                await EventCollection().unregisterUserFromEvent(
+                  widget.event.eventID,
+                  userId,
+                );
+                await _checkUserRegistrationStatus();
+                _fetchRegisteredUsersCount();
+              },
+            ),
+          ),
+        );
       }
     } catch (e) {
       Fluttertoast.showToast(msg: 'Failed to register: $e');
-    } finally {
-      setState(() => isButtonDisabled = false);
     }
   }
 

@@ -253,7 +253,8 @@ class EventCollection {
   }
 
   // Register user to event and add to calendar
-  Future<void> registerUserToEvent(String eventId, String userId, String userName) async {
+  Future<void> registerUserToEvent(
+      String eventId, String userId, String userName) async {
     try {
       if (!await hasSpaceForRegistration(eventId)) {
         throw Exception("Registration limit reached for event $eventId!");
@@ -296,7 +297,8 @@ class EventCollection {
     }
   }
 
-  Future<void> approveRequest(String eventId, String userId, String userName) async {
+  Future<void> approveRequest(
+      String eventId, String userId, String userName) async {
     try {
       await registerUserToEvent(eventId, userId, userName);
       await eventsRef
@@ -326,7 +328,8 @@ class EventCollection {
     }
   }
 
-  Future<bool> isUserAlreadyRegisteredOrRequested(String userId, Event event) async {
+  Future<bool> isUserAlreadyRegisteredOrRequested(
+      String userId, Event event) async {
     try {
       // Check if the user is already registered
       final registeredSnapshot = await eventsRef
@@ -586,6 +589,10 @@ class EventCollection {
       print("Failed to flag feedback: $e");
       throw Exception('Failed to flag feedback: $e');
     }
+  }
+
+  unregisterUserFromEvent(String eventID, String userId) {
+    // TODO: undo registration
   }
 
 //

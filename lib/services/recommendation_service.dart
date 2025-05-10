@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class RecommendationService {
@@ -12,6 +13,7 @@ class RecommendationService {
       final jsonData = json.decode(response.body);
       return List<String>.from(jsonData['recommendedEvents']);
     } else {
+      print(response.statusCode);
       throw Exception('Failed to load recommendations');
     }
   }
@@ -21,7 +23,8 @@ class RecommendationService {
 
     if (response.statusCode == 200) {
       final jsonData = json.decode(response.body);
-      return List<String>.from(jsonData['popularEvents'].map((e) => e['eventID']));
+      return List<String>.from(
+          jsonData['popularEvents'].map((e) => e['eventID']));
     } else {
       throw Exception('Failed to load popular events');
     }

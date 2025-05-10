@@ -25,9 +25,9 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
   static const int _batchSize = 20;
   bool _isFetchingMore = false;
   DocumentSnapshot? _lastDoc;
+
   // Cache to store fetched event data
   final Map<String, Event> _eventCache = {};
-
 
   @override
   void initState() {
@@ -296,14 +296,14 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
   }
 
   Widget _buildMessageBubble(
-      BuildContext context,
-      String text,
-      DateTime? timestamp,
-      bool isMe,
-      String msgId,
-      String senderName, {
-        bool showSenderName = false,
-      }) {
+    BuildContext context,
+    String text,
+    DateTime? timestamp,
+    bool isMe,
+    String msgId,
+    String senderName, {
+    bool showSenderName = false,
+  }) {
     final displayName = senderName.replaceFirst('App Manager-', '');
     final isAppManager = senderName.startsWith('App Manager-');
 
@@ -329,9 +329,9 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
     Widget messageContent = linkMatch != null
         ? _buildRichText(context, text, linkMatch, isMe)
         : Text(
-      text,
-      style: TextStyle(color: isMe ? Colors.white : Colors.black87),
-    );
+            text,
+            style: TextStyle(color: isMe ? Colors.white : Colors.black87),
+          );
 
     Widget bubble = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
@@ -339,15 +339,15 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
         child: ConstrainedBox(
           constraints:
-          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
+              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
           child: Container(
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
               color: isMe
                   ? Theme.of(context).colorScheme.primary
                   : isAppManager
-                  ? Colors.orange[100]!
-                  : Colors.grey[300]!,
+                      ? Colors.orange[100]!
+                      : Colors.grey[300]!,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(12),
                 topRight: const Radius.circular(12),
@@ -364,7 +364,7 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
             ),
             child: Column(
               crossAxisAlignment:
-              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 if (showSenderName && !isMe)
                   Text(
@@ -380,16 +380,16 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
                   Text(
                     DateFormat('hh:mm a').format(timestamp),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: isMe
-                          ? Theme.of(context)
-                          .colorScheme
-                          .onPrimary
-                          .withValues(alpha: 0.7)
-                          : Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                    ),
+                          color: isMe
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary
+                                  .withValues(alpha: 0.7)
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.7),
+                        ),
                   ),
               ],
             ),
@@ -400,44 +400,45 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
 
     return isMe
         ? Dismissible(
-      key: Key(msgId),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Colors.red,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
-      onDismissed: (_) {
-        setState(() {
-          _messages.removeWhere((msg) => msg['msgId'] == msgId);
-        });
-      },
-      child: bubble,
-    )
+            key: Key(msgId),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+            confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
+            onDismissed: (_) {
+              setState(() {
+                _messages.removeWhere((msg) => msg['msgId'] == msgId);
+              });
+            },
+            child: bubble,
+          )
         : bubble;
   }
+
   Widget _buildEventCard(
-      BuildContext context,
-      String eventId,
-      bool isMe,
-      DateTime? timestamp,
-      String displayName,
-      bool isAppManager,
-      bool showSenderName,
-      String msgId,
-      ) {
+    BuildContext context,
+    String eventId,
+    bool isMe,
+    DateTime? timestamp,
+    String displayName,
+    bool isAppManager,
+    bool showSenderName,
+    String msgId,
+  ) {
     Widget card = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
         child: ConstrainedBox(
           constraints:
-          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
+              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
           child: Column(
             crossAxisAlignment:
-            isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
               if (showSenderName && !isMe)
                 Padding(
@@ -454,41 +455,41 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
               _eventCache.containsKey(eventId)
                   ? _buildEventCardContent(context, _eventCache[eventId]!, isMe)
                   : FutureBuilder<DocumentSnapshot>(
-                future: FirebaseFirestore.instance
-                    .collection('events')
-                    .doc(eventId)
-                    .get(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return _buildErrorMessage('Failed to load event');
-                  }
-                  if (!snapshot.hasData) {
-                    return _buildLoadingIndicator();
-                  }
+                      future: FirebaseFirestore.instance
+                          .collection('events')
+                          .doc(eventId)
+                          .get(),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return _buildErrorMessage('Failed to load event');
+                        }
+                        if (!snapshot.hasData) {
+                          return _buildLoadingIndicator();
+                        }
 
-                  final event = Event.fromFirestore(snapshot.data!);
-                  // Cache the event
-                  _eventCache[eventId] = event;
+                        final event = Event.fromFirestore(snapshot.data!);
+                        // Cache the event
+                        _eventCache[eventId] = event;
 
-                  return _buildEventCardContent(context, event, isMe);
-                },
-              ),
+                        return _buildEventCardContent(context, event, isMe);
+                      },
+                    ),
               if (timestamp != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4.0),
                   child: Text(
                     DateFormat('hh:mm a').format(timestamp),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: isMe
-                          ? Theme.of(context)
-                          .colorScheme
-                          .onPrimary
-                          .withValues(alpha: 0.7)
-                          : Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                    ),
+                          color: isMe
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary
+                                  .withValues(alpha: 0.7)
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.7),
+                        ),
                   ),
                 ),
             ],
@@ -499,36 +500,36 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
 
     return isMe
         ? Dismissible(
-      key: Key(msgId),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Colors.red,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
-      onDismissed: (_) {
-        setState(() {
-          _messages.removeWhere((msg) => msg['msgId'] == msgId);
-        });
-      },
-      child: card,
-    )
+            key: Key(msgId),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+            confirmDismiss: (_) => _showDeleteConfirmation(context, msgId),
+            onDismissed: (_) {
+              setState(() {
+                _messages.removeWhere((msg) => msg['msgId'] == msgId);
+              });
+            },
+            child: card,
+          )
         : card;
   }
 
   Widget _buildEventCardContent(BuildContext context, Event event, bool isMe) {
     return GestureDetector(
       onTap: () {
-        Navigator Galerij;(
-        context,
-        MaterialPageRoute(
-          builder: (context) => EventPage(
-            event: event,
-            isAdmin: event.postedBy == FirebaseAuth.instance.currentUser!.uid,
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => EventPage(
+              event: event,
+              isAdmin: event.postedBy == FirebaseAuth.instance.currentUser!.uid,
+            ),
           ),
-        ),
         );
       },
       child: Card(
@@ -542,7 +543,7 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
             if (event.eventImgUrl.isNotEmpty && event.eventImgUrl != 'no image')
               ClipRRect(
                 borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(12)),
+                    const BorderRadius.vertical(top: Radius.circular(12)),
                 child: Image.network(
                   event.eventImgUrl,
                   height: 150,
@@ -578,20 +579,22 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
                       Text(
                         DateFormat('MMM d, yyyy')
                             .format(event.eventDate.toDate()),
-                        style: const TextStyle(fontSize: 14, color: Colors.grey),
+                        style:
+                            const TextStyle(fontSize: 14, color: Colors.grey),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, size: 16, color: Colors.grey),
+                      const Icon(Icons.location_on,
+                          size: 16, color: Colors.grey),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           event.location,
                           style:
-                          const TextStyle(fontSize: 14, color: Colors.grey),
+                              const TextStyle(fontSize: 14, color: Colors.grey),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -623,6 +626,7 @@ abstract class BaseChatScreenState<T extends BaseChatScreen> extends State<T> {
       child: CircularProgressIndicator(),
     );
   }
+
   Future<bool?> _showDeleteConfirmation(BuildContext context, String msgId) {
     return showDialog<bool>(
       context: context,
