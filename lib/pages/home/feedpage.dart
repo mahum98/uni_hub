@@ -83,47 +83,52 @@ class _FeedPageState extends State<FeedPage> {
   Future<void> _fetchEvents() async {
     try {
       await EventCollection().updateEventStatus();
-      List<Event> allEvents = await EventCollection().getUpcomingEvents();
+      final allEvents   = await EventCollection().getUpcomingEvents();
+      final feedData    = await RecommendationService.fetchFeed(userId);
 
-      // 🔥 Get feed data (personalized, popular, latest)
-      final feedData = await RecommendationService.fetchFeed(userId);
       final personalizedIDs = feedData['personalized'] ?? [];
-      final popularIDs = feedData['popular'] ?? [];
-      final latestIDs = feedData['latest'] ?? [];
+      final popularIDs      = feedData['popular']      ?? [];
+      final latestIDs       = feedData['latest']       ?? [];
 
-      // 🎯 Match events
+      // ----------------- build sections -----------------
       recommendedEvents = allEvents
-          .where((event) => personalizedIDs.contains(event.eventID))
+          .where((e) => personalizedIDs.contains(e.eventID))
           .toList();
 
       popularEvents = allEvents
-          .where((event) =>
-      popularIDs.contains(event.eventID) &&
-          !personalizedIDs.contains(event.eventID))
+          .where((e) => popularIDs.contains(e.eventID) &&
+          !personalizedIDs.contains(e.eventID))
           .toList();
-
-      final included = {
-        ...recommendedEvents.map((e) => e.eventID),
-        ...popularEvents.map((e) => e.eventID),
-      };
 
       events = allEvents
-          .where((event) =>
-      latestIDs.contains(event.eventID) &&
-          !included.contains(event.eventID))
+          .where((e) => latestIDs.contains(e.eventID) &&
+          !personalizedIDs.contains(e.eventID) &&
+          !popularIDs.contains(e.eventID))
           .toList();
 
-      setState(() {
-        isLoading = false;
-      });
+      // Fallback if everything empty → just show all upcoming sorted
+      if (recommendedEvents.isEmpty &&
+          popularEvents.isEmpty &&
+          events.isEmpty) {
+        events = List<Event>.from(allEvents)
+          ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
+      }
+
+      setState(() => isLoading = false);
     } catch (e) {
-      print("Error fetching feed: $e");
+      _showErrorToast('Couldn’t load feed, showing all upcoming events.');
+      final allEvents = await EventCollection().getUpcomingEvents();
+      allEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+
       setState(() {
-        events = [];
-        isLoading = false;
+        recommendedEvents = [];
+        popularEvents     = [];
+        events            = allEvents;
+        isLoading         = false;
       });
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
