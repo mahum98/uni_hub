@@ -83,52 +83,47 @@ class _FeedPageState extends State<FeedPage> {
   Future<void> _fetchEvents() async {
     try {
       await EventCollection().updateEventStatus();
-
       List<Event> allEvents = await EventCollection().getUpcomingEvents();
 
-      // 🔹 Get recommended + popular IDs
-      List<String> recommendedIDs = await RecommendationService.fetchRecommendedEvents(userId);
-      List<String> popularIDs = await RecommendationService.fetchPopularEvents();
+      // 🔥 Get feed data (personalized, popular, latest)
+      final feedData = await RecommendationService.fetchFeed(userId);
+      final personalizedIDs = feedData['personalized'] ?? [];
+      final popularIDs = feedData['popular'] ?? [];
+      final latestIDs = feedData['latest'] ?? [];
 
-      // 🔹 Filter and create sections
+      // 🎯 Match events
       recommendedEvents = allEvents
-          .where((event) => recommendedIDs.contains(event.eventID))
+          .where((event) => personalizedIDs.contains(event.eventID))
           .toList();
 
       popularEvents = allEvents
           .where((event) =>
       popularIDs.contains(event.eventID) &&
-          !recommendedIDs.contains(event.eventID))
+          !personalizedIDs.contains(event.eventID))
           .toList();
 
-      final Set<String> alreadyIncluded = {
+      final included = {
         ...recommendedEvents.map((e) => e.eventID),
         ...popularEvents.map((e) => e.eventID),
       };
 
-      List<Event> remaining = allEvents
-          .where((e) => !alreadyIncluded.contains(e.eventID))
+      events = allEvents
+          .where((event) =>
+      latestIDs.contains(event.eventID) &&
+          !included.contains(event.eventID))
           .toList();
 
-      if (sortOrder == "Latest First") {
-        remaining.sort((a, b) => b.postedAt.compareTo(a.postedAt));
-      } else {
-        remaining.sort((a, b) => a.postedAt.compareTo(b.postedAt));
-      }
-
       setState(() {
-        events = remaining;
         isLoading = false;
       });
     } catch (e) {
-      print("Fetch error: $e");
+      print("Error fetching feed: $e");
       setState(() {
         events = [];
         isLoading = false;
       });
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -165,68 +160,80 @@ class _FeedPageState extends State<FeedPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Search bar
-          _buildSearchBar(theme),
-          // Sorting Filter
-          _buildSortingFilter(),
-          // Event List
-          Expanded(
-            child: isLoading
-              ? const Center(child: CircularProgressIndicator())
-        : events.isEmpty && recommendedEvents.isEmpty && popularEvents.isEmpty
-    ? Center(
-    child: Text(
-    "No events yet 😕",
-    style: Theme.of(context).textTheme.titleMedium,
-    ),
-    )
-        : ListView(
-              children: [
-                if (recommendedEvents.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Text("🎯 Recommended for You",
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge!
-                            .copyWith(fontWeight: FontWeight.bold)),
-                  ),
-                  ...recommendedEvents
-                      .map((event) => _buildEventCard(event))
-                      .toList(),
-                ],
-                if (popularEvents.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Text("🔥 Popular Events",
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge!
-                            .copyWith(fontWeight: FontWeight.bold)),
-                  ),
-                  ...popularEvents
-                      .map((event) => _buildEventCard(event))
-                      .toList(),
-                ],
-                if (events.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Text("🗓 Upcoming Events",
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge!
-                            .copyWith(fontWeight: FontWeight.bold)),
-                  ),
-                  ...events.map((event) => _buildEventCard(event)).toList(),
-                ],
-              ],
-            )
 
-    ),
-        ],
-      ),
+              body: Column(
+                children: [
+                  _buildSearchBar(theme),
+                  _buildSortingFilter(),
+                  Expanded(
+                    child: isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : recommendedEvents.isEmpty &&
+                        popularEvents.isEmpty &&
+                        events.isEmpty
+                        ? Center(
+                      child: Text(
+                        "No events yet 😕",
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    )
+                        : ListView(
+                      children: [
+                        if (recommendedEvents.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text("🎯 Recommended for You",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          ...recommendedEvents
+                              .map((event) => _buildEventCard(event))
+                              .toList(),
+                        ],
+                        if (popularEvents.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text("🔥 Popular Events",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          SizedBox(
+                            height: 250, // Adjust height based on card size
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: popularEvents.length,
+                              itemBuilder: (context, index) {
+                                final event = popularEvents[index];
+                                return Container(
+                                  width: 300, // card width
+                                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: _buildEventCard(event),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                        if (events.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text("🗓 Upcoming Events",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          ...events.map((event) => _buildEventCard(event)).toList(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
     );
   }
   Widget _buildEventCard(Event event) {
@@ -522,8 +529,6 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
-
-
 
 // Route builder for smooth slide-up transition
   Route _createSearchRoute() {

@@ -5,25 +5,28 @@ class RecommendationService {
   static const String baseUrl =
       'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
-  static Future<List<String>> fetchRecommendedEvents(String userId) async {
-    final response = await http.get(Uri.parse('$baseUrl/recommend/$userId'));
-
+  static Future<Map<String, List<String>>> fetchFeed(String userId) async {
+    final response = await http.get(Uri.parse('$baseUrl/feed/$userId'));
     if (response.statusCode == 200) {
       final jsonData = json.decode(response.body);
-      return List<String>.from(jsonData['recommendedEvents']);
+      return {
+        'personalized': List<String>.from(jsonData['personalized']),
+        'popular': List<String>.from(jsonData['popular']),
+        'latest': List<String>.from(jsonData['latest']),
+      };
     } else {
-      throw Exception('Failed to load recommendations');
+      throw Exception('Failed to load feed data');
     }
   }
 
-  static Future<List<String>> fetchPopularEvents() async {
-    final response = await http.get(Uri.parse('$baseUrl/popular-events'));
-
+  static Future<List<Map<String, dynamic>>>
+      fetchPopularEventsWithCounts() async {
+    final response =
+        await http.get(Uri.parse('$baseUrl/popular-events?raw=true'));
     if (response.statusCode == 200) {
-      final jsonData = json.decode(response.body);
-      return List<String>.from(jsonData['popularEvents'].map((e) => e['eventID']));
+      return List<Map<String, dynamic>>.from(json.decode(response.body));
     } else {
-      throw Exception('Failed to load popular events');
+      throw Exception('Failed to load detailed popular events');
     }
   }
 }
