@@ -19,14 +19,88 @@ class CalendarPage extends StatefulWidget {
 
 class _CalendarPageState extends State<CalendarPage> {
   DateTime _selectedDate = DateTime.now();
-  List<Map<String, dynamic>> _events = [];
+  List<Map<String, dynamic>> _personalEvents = [];
+  List<Map<String, dynamic>> _semesterEvents = [];
+  String? _currentSemester;
+
+  @override
+  void initState() {
+    super.initState();
+    _determineCurrentSemester();
+    _fetchEventsForDate(_selectedDate);
+  }
+
+  void _determineCurrentSemester() {
+    final now = DateTime.now();
+    final month = now.month;
+    _currentSemester =
+        month >= 2 && month <= 6 ? 'spring${now.year}' : 'fall${now.year}';
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchSemesterEventsForDate(
+      DateTime date) async {
+    try {
+      final startOfDay = DateTime(date.year, date.month, date.day, 0, 0, 0);
+      final endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 00);
+
+      final semesterSnapshot = await FirebaseFirestore.instance
+          .collection('semester_calendar')
+          .doc(_currentSemester)
+          .get();
+
+      final semesterEvents = <Map<String, dynamic>>[];
+
+      if (semesterSnapshot.exists) {
+        final data = semesterSnapshot.data()!;
+
+        for (var key in ['examPeriods', 'holidays', 'officialEvents']) {
+          final events = data[key] as List<dynamic>? ?? [];
+
+          for (var raw in events) {
+            final map = raw as Map<String, dynamic>;
+            final dateStr = map['date']?.toString();
+            if (dateStr == null || dateStr.isEmpty) continue;
+
+            // parse start
+            final start = DateTime.parse(dateStr);
+
+            // parse end (optional)
+            final endStr = map['endDate']?.toString();
+            final end = endStr != null && endStr.isNotEmpty
+                ? DateTime.parse(endStr)
+                : start;
+
+            // filter to match the requested date
+            if (start.isAfter(endOfDay) || end.isBefore(startOfDay)) continue;
+
+            semesterEvents.add({
+              'id': '${semesterSnapshot.id}_${key}_${map['name']}',
+              'title': map['name'] ?? '',
+              'time': start.isBefore(end)
+                  ? '${DateFormat('h:mm a').format(start)} - ${DateFormat('h:mm a').format(end)}'
+                  : 'All Day',
+              'eventId': semesterSnapshot.id,
+              'type': 'semester',
+            });
+          }
+        }
+      }
+
+      return semesterEvents;
+    } catch (e) {
+      debugPrint("Error fetching semester events: $e");
+      Fluttertoast.showToast(msg: "Failed to fetch semester events.");
+      return [];
+    }
+  }
 
   Future<void> _fetchEventsForDate(DateTime date) async {
     try {
       DateTime startOfDay = DateTime(date.year, date.month, date.day, 0, 0, 0);
       DateTime endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59);
 
-      final snapshot = await FirebaseFirestore.instance
+      // Fetch personal events
+      final personalSnapshot = await FirebaseFirestore.instance
           .collection('users')
           .doc(widget.userID)
           .collection('calendar')
@@ -35,21 +109,28 @@ class _CalendarPageState extends State<CalendarPage> {
           .where('eventDate', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
           .get();
 
+      // Fetch semester events
+      final semesterEvents = await _fetchSemesterEventsForDate(date);
+
       setState(() {
-        _events = snapshot.docs.map((doc) {
+        _personalEvents = personalSnapshot.docs.map((doc) {
           return {
             'id': doc.id,
             'title': doc['eventName'] ?? 'Unnamed Event',
             'time': doc['eventTime'] ?? 'All Day',
-            'eventId': doc.id, // Add eventId for future use
+            'eventId': doc.id,
+            'type': 'personal',
           };
         }).toList();
+
+        _semesterEvents = semesterEvents;
       });
     } catch (e) {
-      print("Error fetching events: $e");
+      debugPrint("Error fetching events: $e");
       Fluttertoast.showToast(msg: "Failed to fetch events.");
       setState(() {
-        _events = [];
+        _personalEvents = [];
+        _semesterEvents = [];
       });
     }
   }
@@ -69,18 +150,18 @@ class _CalendarPageState extends State<CalendarPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text("Add Event"),
+          title: const Text("Add Event"),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameController,
-                  decoration: InputDecoration(labelText: "Event Name"),
+                  decoration: const InputDecoration(labelText: "Event Name"),
                 ),
                 TextField(
                   controller: timeController,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     labelText: "Event Time (e.g., 02:00 PM - 04:00 PM)",
                   ),
                 ),
@@ -90,7 +171,7 @@ class _CalendarPageState extends State<CalendarPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text("Cancel"),
+              child: const Text("Cancel"),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -117,22 +198,16 @@ class _CalendarPageState extends State<CalendarPage> {
                   _fetchEventsForDate(_selectedDate);
                   Fluttertoast.showToast(msg: "Event added successfully.");
                 } catch (e) {
-                  print("Error adding event: $e");
+                  debugPrint("Error adding event: $e");
                   Fluttertoast.showToast(msg: "Failed to add event.");
                 }
               },
-              child: Text("Add"),
+              child: const Text("Add"),
             ),
           ],
         );
       },
     );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchEventsForDate(_selectedDate);
   }
 
   @override
@@ -143,6 +218,13 @@ class _CalendarPageState extends State<CalendarPage> {
           "My Calendar",
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        /*actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: _addEvent,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
+        ],*/
       ),
       body: Column(
         children: [
@@ -162,47 +244,62 @@ class _CalendarPageState extends State<CalendarPage> {
                 shape: BoxShape.circle,
               ),
             ),
-            headerStyle: HeaderStyle(
+            headerStyle: const HeaderStyle(
               formatButtonVisible: false,
               titleCentered: true,
             ),
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
             "Events for ${DateFormat('MMM d, yyyy').format(_selectedDate.toLocal())}",
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           Expanded(
-            child: _events.isEmpty
-                ? Center(child: Text("No events for this date."))
+            child: _personalEvents.isEmpty && _semesterEvents.isEmpty
+                ? const Center(child: Text("No events for this date."))
                 : ListView.builder(
-                    itemCount: _events.length,
+                    itemCount: _personalEvents.length + _semesterEvents.length,
                     itemBuilder: (context, index) {
-                      final event = _events[index];
+                      final event = index < _personalEvents.length
+                          ? _personalEvents[index]
+                          : _semesterEvents[index - _personalEvents.length];
+                      final isSemesterEvent = index >= _personalEvents.length;
+
                       return Card(
-                        color: Theme.of(context).colorScheme.surface,
-                        margin:
-                            EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                        color: isSemesterEvent
+                            ? Colors.lightBlue[50]
+                            : Theme.of(context).colorScheme.surface,
+                        margin: const EdgeInsets.symmetric(
+                            vertical: 8, horizontal: 16),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.primary,
-                            child: Icon(Icons.event),
+                            backgroundColor: isSemesterEvent
+                                ? Colors.lightBlue
+                                : Theme.of(context).colorScheme.primary,
+                            child: Icon(
+                              isSemesterEvent
+                                  ? Icons.calendar_today
+                                  : Icons.event,
+                            ),
                           ),
                           title: Text(event['title']),
                           subtitle: Text(event['time']),
                           onTap: () async {
                             final e = await EventCollection()
-                                .getEventById(event['id']);
-                            final role = await ClubsCollection()
-                                .getUserRoleInClub(e!.clubID, widget.userID);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => EventPage(
-                                    isAdmin: role == 'admin', event: e),
-                              ),
-                            );
+                                .getEventById(event['eventId']);
+                            if (e != null) {
+                              final role = await ClubsCollection()
+                                  .getUserRoleInClub(e.clubID, widget.userID);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => EventPage(
+                                    isAdmin: role == 'admin',
+                                    event: e,
+                                  ),
+                                ),
+                              );
+                            }
                           },
                         ),
                       );
@@ -211,11 +308,6 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
         ],
       ),
-      // floatingActionButton: FloatingActionButton(
-      //   onPressed: _addEvent,
-      //   child: Icon(Icons.add),
-      //   backgroundColor: Theme.of(context).colorScheme.primary,
-      // ),
     );
   }
 }

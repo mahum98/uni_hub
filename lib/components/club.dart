@@ -598,6 +598,7 @@ class ClubsCollection {
       final querySnapshot = await clubsCollection
           .where('clubNameLower', isGreaterThanOrEqualTo: query)
           .where('clubNameLower', isLessThanOrEqualTo: '$query\uf8ff')
+          .where('status', isNotEqualTo: 'pending')
           .limit(20) // Limit results to improve performance
           .get();
 
