@@ -4,12 +4,14 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:uni_hub/components/report.dart';
 import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/chats/chat_screen.dart';
 import 'package:uni_hub/themes/searched_scaffold.dart';
+import 'package:uni_hub/themes/theme_data.dart';
 
 import '../../components/friendship.dart';
 import '../../services/fcm.dart';
@@ -300,11 +302,7 @@ class _SearchedProfileState extends State<SearchedProfile> {
         senderName: username);
   }
 
-  Future<void> sendFriendRequestNotification({
-    required String senderId,
-    required String receiverId,
-    required String senderName,
-  }) async {
+  Future<void> sendFriendRequestNotification({required String senderId, required String receiverId, required String senderName,}) async {
     try {
       final receiverToken =
           await StudentUsersCollection().getFcmToken(receiverId);
@@ -419,8 +417,17 @@ class _SearchedProfileState extends State<SearchedProfile> {
                 targetName: widget.user.username,
                 targetType: 'user',
                 description: _descriptionController.text.trim(),
+
+              );
+              Fluttertoast.showToast(
+                msg: "Submitted",
+                toastLength: Toast.LENGTH_SHORT,
+                gravity: ToastGravity.BOTTOM,
+                backgroundColor: AppColors.primary,
+                textColor: AppColors.onSurface,
               );
               Navigator.pop(context);
+
             },
             child: const Text('Submit'),
           ),

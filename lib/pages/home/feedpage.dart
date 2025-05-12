@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -25,8 +23,7 @@ class FeedPage extends StatefulWidget {
   State<FeedPage> createState() => _FeedPageState();
 }
 
-class _FeedPageState extends State<FeedPage>
-    with AutomaticKeepAliveClientMixin {
+class _FeedPageState extends State<FeedPage> {
   bool hasUnreadNotifications = false;
   late String userId;
   List<Event> events = [];
@@ -34,12 +31,6 @@ class _FeedPageState extends State<FeedPage>
   String sortOrder = "Latest First"; // Default sorting order
   List<Event> recommendedEvents = [];
   List<Event> popularEvents = [];
-  DateTime? _lastFetchTime;
-  static const Duration _cacheDuration = Duration(minutes: 5);
-  final _debounce = Debouncer(milliseconds: 500);
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -49,77 +40,98 @@ class _FeedPageState extends State<FeedPage>
     _listenForUnreadNotifications();
   }
 
+  // Fetch the current user's ID from Firebase Auth
   void _getUserId() {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      setState(() => userId = user.uid);
+      setState(() {
+        userId = user.uid;
+      });
     }
   }
 
+  // Future<void> _fetchEvents() async {
+  //   try {
+  //     await EventCollection().updateEventStatus();
+  //     print("Fetching not happened events from Firestore...");
+  //
+  //     // Fetch only events where 'happened' is false using getNotHappened
+  //     List<Event> fetchedEvents = await EventCollection().getUpcomingEvents();
+  //
+  //     print("Fetched ${fetchedEvents.length} not happened events.");
+  //
+  //     // Sort events based on the selected order
+  //     if (sortOrder == "Latest First") {
+  //       fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+  //     } else {
+  //       fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
+  //     }
+  //
+  //     setState(() {
+  //       events = fetchedEvents;
+  //       isLoading = false;
+  //     });
+  //   } catch (e) {
+  //     print(
+  //         "Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
+  //     setState(() {
+  //       isLoading = false;
+  //       events = [];
+  //     });
+  //   }
+  // }
   Future<void> _fetchEvents() async {
-    if (_lastFetchTime != null &&
-        DateTime.now().difference(_lastFetchTime!) < _cacheDuration &&
-        events.isNotEmpty) {
-      return;
-    }
-
-    setState(() => isLoading = true);
-
-    List<Event> allEvents = [];
-    List<Event> recommended = [];
-    List<Event> popular = [];
-    List<Event> remaining = [];
-
     try {
       await EventCollection().updateEventStatus();
-      allEvents = await EventCollection().getUpcomingEvents();
+      final allEvents   = await EventCollection().getUpcomingEvents();
+      final feedData    = await RecommendationService.fetchFeed(userId);
 
-      final recIDs = await RecommendationService.fetchRecommendedEvents(userId);
-      final popIDs = await RecommendationService.fetchPopularEvents();
+      final personalizedIDs = feedData['personalized'] ?? [];
+      final popularIDs      = feedData['popular']      ?? [];
+      final latestIDs       = feedData['latest']       ?? [];
 
-      recommended = allEvents.where((e) => recIDs.contains(e.eventID)).toList();
-      popular = allEvents
-          .where(
-              (e) => popIDs.contains(e.eventID) && !recIDs.contains(e.eventID))
+      // ----------------- build sections -----------------
+      recommendedEvents = allEvents
+          .where((e) => personalizedIDs.contains(e.eventID))
           .toList();
 
-      final used = {
-        ...recommended.map((e) => e.eventID),
-        ...popular.map((e) => e.eventID)
-      };
-      remaining = allEvents.where((e) => !used.contains(e.eventID)).toList();
+      popularEvents = allEvents
+          .where((e) => popularIDs.contains(e.eventID) &&
+          !personalizedIDs.contains(e.eventID))
+          .toList();
 
-      remaining.sort((a, b) {
-        final aTs = a.postedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final bTs = b.postedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        return sortOrder == "Latest First"
-            ? bTs.toString().compareTo(aTs.toString())
-            : aTs.toString().compareTo(bTs.toString());
-      });
-    } catch (e, st) {
-      debugPrint("❌ Error in _fetchEvents(): $e\n$st");
-    } finally {
+      events = allEvents
+          .where((e) => latestIDs.contains(e.eventID) &&
+          !personalizedIDs.contains(e.eventID) &&
+          !popularIDs.contains(e.eventID))
+          .toList();
+
+      // Fallback if everything empty → just show all upcoming sorted
+      if (recommendedEvents.isEmpty &&
+          popularEvents.isEmpty &&
+          events.isEmpty) {
+        events = List<Event>.from(allEvents)
+          ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
+      }
+
+      setState(() => isLoading = false);
+    } catch (e) {
+      _showErrorToast('Couldn’t load feed, showing all upcoming events.');
+      final allEvents = await EventCollection().getUpcomingEvents();
+      allEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+
       setState(() {
-        events = remaining;
-        recommendedEvents = recommended;
-        popularEvents = popular;
-        isLoading = false;
-        _lastFetchTime = DateTime.now();
+        recommendedEvents = [];
+        popularEvents     = [];
+        events            = allEvents;
+        isLoading         = false;
       });
     }
   }
 
-  void _onSortChanged(String? value) {
-    if (value == null) return;
-    _debounce.run(() {
-      setState(() => sortOrder = value);
-      _fetchEvents();
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     final theme = Theme.of(context);
 
     return CustomScaffold(
@@ -128,87 +140,133 @@ class _FeedPageState extends State<FeedPage>
         title: const Text('Feed'),
         leading: IconButton(
           icon: const Icon(Icons.person),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (context) => ProfilePage(userId: userId)),
-          ),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProfilePage(userId: userId),
+              ),
+            );
+          },
         ),
-        actions: [notificationsIcon(), _calendarIcon()],
-      ),
-      body: Column(
-        children: [
-          _buildSearchBar(theme),
-          _buildSortingFilter(),
-          Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : events.isEmpty &&
-                        recommendedEvents.isEmpty &&
-                        popularEvents.isEmpty
-                    ? const Center(
-                        child: Text("No events yet 😕",
-                            style: TextStyle(fontSize: 18)))
-                    : ListView(
-                        children: [
-                          if (recommendedEvents.isNotEmpty) ...[
-                            const Padding(
-                              padding: EdgeInsets.all(12.0),
-                              child: Text("🎯 Recommended for You",
-                                  style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold)),
-                            ),
-                            ...recommendedEvents
-                                .map((event) => _buildEventCard(event))
-                                .toList(),
-                          ],
-                          if (popularEvents.isNotEmpty) ...[
-                            const Padding(
-                              padding: EdgeInsets.all(12.0),
-                              child: Text("🔥 Popular Events",
-                                  style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold)),
-                            ),
-                            ...popularEvents
-                                .map((event) => _buildEventCard(event))
-                                .toList(),
-                          ],
-                          if (events.isNotEmpty) ...[
-                            const Padding(
-                              padding: EdgeInsets.all(12.0),
-                              child: Text("🗓 Upcoming Events",
-                                  style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold)),
-                            ),
-                            ...events
-                                .map((event) => _buildEventCard(event))
-                                .toList(),
-                          ],
-                        ],
-                      ),
+        actions: [
+          notificationsIcon(),
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      CalendarPage(userID: userId), // Pass the userID
+                ),
+              );
+            },
           ),
         ],
       ),
+
+              body: Column(
+                children: [
+                  _buildSearchBar(theme),
+                  _buildSortingFilter(),
+                  Expanded(
+                    child: isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : recommendedEvents.isEmpty &&
+                        popularEvents.isEmpty &&
+                        events.isEmpty
+                        ? Center(
+                      child: Text(
+                        "No events yet 😕",
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    )
+                        : ListView(
+                      children: [
+                        if (recommendedEvents.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text("🎯 Recommended for You",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          ...recommendedEvents
+                              .map((event) => _buildEventCard(event))
+                              .toList(),
+                        ],
+                        if (popularEvents.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text("🔥 Popular Events",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          SizedBox(
+                            height: 250, // Adjust height based on card size
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: popularEvents.length,
+                              itemBuilder: (context, index) {
+                                final event = popularEvents[index];
+                                return Container(
+                                  width: 300, // card width
+                                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: _buildEventCard(event),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                        if (events.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text("🗓 Upcoming Events",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          ...events.map((event) => _buildEventCard(event)).toList(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
     );
   }
-
   Widget _buildEventCard(Event event) {
-    const eventTimeDisplay =
-        "All Day"; // Simplified for optimization, adjust logic if needed
+    String eventTimeDisplay;
+    if (event.isAllDay) {
+      eventTimeDisplay = "All Day";
+    } else {
+      final startTime = TimeOfDay.fromDateTime(event.eventDate.toDate());
+      final endTime = TimeOfDay.fromDateTime(event.endDate.toDate());
+      eventTimeDisplay =
+      "${startTime.format(context)} - ${endTime.format(context)}";
+    }
+
     final deepLink = 'unihub://event/${event.eventID}';
-    final encodedImageUrl = Uri.encodeFull(event.eventImgUrl ?? '');
+    final encodedImageUrl = Uri.encodeFull(event.eventImgUrl);
 
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              EventPage(event: event, isAdmin: event.postedBy == userId),
-        ),
-      ),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => EventPage(
+              event: event,
+              isAdmin: event.postedBy == userId,
+            ),
+          ),
+        );
+      },
       child: Card(
         elevation: 4,
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -221,19 +279,40 @@ class _FeedPageState extends State<FeedPage>
           children: [
             ClipRRect(
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(15)),
-              child: CachedNetworkImage(
+              const BorderRadius.vertical(top: Radius.circular(15)),
+              child: event.eventImgUrl.isNotEmpty &&
+                  event.eventImgUrl != "no image"
+                  ? CachedNetworkImage(
                 imageUrl: encodedImageUrl,
                 height: 200,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                placeholder: (context, url) => const SizedBox(
+                placeholder: (context, url) => Container(
+                  height: 200,
+                  color: Colors.grey.shade200,
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
+                errorWidget: (context, url, error) {
+                  print("Failed to load image: $url, Error: $error");
+                  return Container(
                     height: 200,
-                    child: Center(child: CircularProgressIndicator())),
-                errorWidget: (context, url, error) => const SizedBox(
-                    height: 200,
-                    child: Icon(Icons.image_not_supported,
-                        color: Colors.grey, size: 50)),
+                    color: Colors.grey.shade200,
+                    child: Icon(
+                      Icons.image_not_supported,
+                      color: Colors.grey.shade500,
+                      size: 50,
+                    ),
+                  );
+                },
+              )
+                  : Container(
+                height: 200,
+                color: Colors.grey.shade200,
+                child: Icon(
+                  Icons.event,
+                  color: Colors.grey.shade500,
+                  size: 50,
+                ),
               ),
             ),
             Padding(
@@ -248,9 +327,10 @@ class _FeedPageState extends State<FeedPage>
                         child: Text(
                           event.eventName,
                           style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.black87),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -258,15 +338,19 @@ class _FeedPageState extends State<FeedPage>
                       const SizedBox(width: 8),
                       FutureBuilder<String>(
                         future: ClubsCollection().getClubName(event.clubID),
-                        builder: (context, snapshot) => Chip(
-                          label: Text(snapshot.data ?? "Club",
-                              style:
-                                  TextStyle(fontSize: 12, color: Colors.white)),
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                        ),
+                        builder: (context, snapshot) {
+                          return Chip(
+                            label: Text(
+                              snapshot.data ?? "Club",
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.white),
+                            ),
+                            backgroundColor:
+                            Theme.of(context).colorScheme.primary,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -275,7 +359,7 @@ class _FeedPageState extends State<FeedPage>
                     children: [
                       Icon(Icons.calendar_today,
                           size: 16, color: Colors.grey.shade600),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
                         style: TextStyle(
@@ -288,7 +372,7 @@ class _FeedPageState extends State<FeedPage>
                     children: [
                       Icon(Icons.location_on,
                           size: 16, color: Colors.grey.shade600),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           event.location,
@@ -305,7 +389,10 @@ class _FeedPageState extends State<FeedPage>
                         ? "${event.description.substring(0, 100)}..."
                         : event.description,
                     style: TextStyle(
-                        fontSize: 14, color: Colors.grey.shade800, height: 1.4),
+                      fontSize: 14,
+                      color: Colors.grey.shade800,
+                      height: 1.4,
+                    ),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -319,48 +406,59 @@ class _FeedPageState extends State<FeedPage>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   FutureBuilder<bool>(
-                    future: EngagementsCollection()
-                        .isLikedByUser(eventID: event.eventID, userID: userId),
+                    future: EngagementsCollection().isLikedByUser(
+                      eventID: event.eventID,
+                      userID: userId,
+                    ),
                     builder: (context, snapshot) {
-                      final isLiked = snapshot.data ?? false;
+                      bool isLiked = snapshot.data ?? false;
                       return Row(
                         children: [
                           IconButton(
                             icon: Icon(
-                                isLiked
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: isLiked ? Colors.pink : Colors.grey,
-                                size: 24),
+                              isLiked ? Icons.favorite : Icons.favorite_border,
+                              color: isLiked ? Colors.pink : Colors.grey,
+                              size: 24,
+                            ),
                             onPressed: () async {
                               await EngagementsCollection().toggleLike(
-                                  eventID: event.eventID, userID: userId);
+                                eventID: event.eventID,
+                                userID: userId,
+                              );
                               setState(() {});
                             },
                           ),
                           FutureBuilder<int>(
-                            future: EngagementsCollection()
-                                .countEngagementsByType(
-                                    eventID: event.eventID,
-                                    engagementType: 'like'),
-                            builder: (context, snapshot) => Text(
-                              "${snapshot.data ?? 0} Likes",
-                              style: const TextStyle(
-                                  color: Colors.grey, fontSize: 14),
+                            future:
+                            EngagementsCollection().countEngagementsByType(
+                              eventID: event.eventID,
+                              engagementType: 'like',
                             ),
+                            builder: (context, snapshot) {
+                              int likesCount = snapshot.data ?? 0;
+                              return Text(
+                                "$likesCount Likes",
+                                style: TextStyle(
+                                    color: Colors.grey.shade700, fontSize: 14),
+                              );
+                            },
                           ),
                         ],
                       );
                     },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.share, color: Colors.grey, size: 24),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
+                    icon: Icon(Icons.share,
+                        color: Colors.grey.shade700, size: 24),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
                           builder: (context) =>
-                              ChatSelectionScreen(deepLink: deepLink)),
-                    ),
+                              ChatSelectionScreen(deepLink: deepLink),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -370,29 +468,38 @@ class _FeedPageState extends State<FeedPage>
       ),
     );
   }
-
   Widget _buildSearchBar(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: GestureDetector(
-        onTap: () => Navigator.of(context).push(_createSearchRoute()),
+        onTap: () {
+          Navigator.of(context).push(_createSearchRoute());
+        },
         child: Container(
           height: 50,
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(30),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                  color: Colors.black12, blurRadius: 8, offset: Offset(0, 2))
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
             ],
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Icon(Icons.search)),
-              Text("Search users or clubs...",
-                  style: TextStyle(color: Colors.grey)),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.0),
+                child: Icon(Icons.search),
+              ),
+              Text(
+                "Search users or clubs...",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.hintColor,
+                ),
+              ),
             ],
           ),
         ),
@@ -409,28 +516,43 @@ class _FeedPageState extends State<FeedPage>
           const SizedBox(width: 8),
           DropdownButton<String>(
             value: sortOrder,
-            onChanged: _onSortChanged,
+            onChanged: (value) {
+              setState(() {
+                sortOrder = value!;
+                _fetchEvents(); // Re-fetch events based on the new order
+              });
+            },
             items: ["Latest First", "Oldest First"]
-                .map<DropdownMenuItem<String>>((String value) =>
-                    DropdownMenuItem<String>(value: value, child: Text(value)))
-                .toList(),
+                .map<DropdownMenuItem<String>>((String value) {
+              return DropdownMenuItem<String>(
+                value: value,
+                child: Text(value),
+              );
+            }).toList(),
           ),
         ],
       ),
     );
   }
 
+// Route builder for smooth slide-up transition
   Route _createSearchRoute() {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) =>
           const SearchPage(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        const begin = Offset(0.0, 1.0);
-        const end = Offset.zero;
+        const begin = Offset(0.0, 1.0); // Slide from bottom
+        const end = Offset.zero; // End at current position
         const curve = Curves.easeInOut;
+
         final tween =
             Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-        return SlideTransition(position: animation.drive(tween), child: child);
+        final offsetAnimation = animation.drive(tween);
+
+        return SlideTransition(
+          position: offsetAnimation,
+          child: child,
+        );
       },
     );
   }
@@ -441,69 +563,51 @@ class _FeedPageState extends State<FeedPage>
         .where('receiverId', isEqualTo: userId)
         .where('isRead', isEqualTo: false)
         .snapshots()
-        .timeout(const Duration(seconds: 5), onTimeout: (sink) {})
-        .distinct()
         .listen((snapshot) {
-      if (mounted) {
-        setState(() => hasUnreadNotifications = snapshot.docs.isNotEmpty);
-      }
-    },
-            onError: (e) => debugPrint("Notification error: $e"),
-            cancelOnError: true);
-  }
-
-  Widget _calendarIcon() {
-    return IconButton(
-      icon: const Icon(Icons.calendar_month),
-      onPressed: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => CalendarPage(userID: userId)),
-      ),
-    );
+      setState(() {
+        hasUnreadNotifications =
+            snapshot.docs.isNotEmpty; // This ensures the UI updates
+      });
+    });
   }
 
   Widget notificationsIcon() {
     return Stack(
       children: [
         IconButton(
-          icon: const Icon(Icons.notifications),
+          icon: Icon(Icons.notifications),
           onPressed: () async {
             await Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => NotificationsPage()),
             );
-            // Refresh notification status after returning
-            _listenForUnreadNotifications();
+            // _listenForUnreadNotifications();
           },
         ),
-        if (hasUnreadNotifications)
-          const Positioned(
-              right: 10,
-              top: 10,
-              child: Icon(Icons.circle, size: 10, color: Colors.red)),
+        if (hasUnreadNotifications) // Conditionally show red dot
+          Positioned(
+            right: 10, // Adjust position as needed
+            top: 10,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
       ],
     );
   }
 
   void _showErrorToast(String message) {
     Fluttertoast.showToast(
-        msg: message,
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.BOTTOM,
-        backgroundColor: Colors.red,
-        textColor: Colors.white);
-  }
-}
-
-// Debouncer class to prevent rapid calls
-class Debouncer {
-  final int milliseconds;
-  Timer? _timer;
-
-  Debouncer({required this.milliseconds});
-
-  void run(VoidCallback action) {
-    _timer?.cancel();
-    _timer = Timer(Duration(milliseconds: milliseconds), action);
+      msg: message,
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: Colors.red,
+      textColor: Colors.white,
+    );
   }
 }

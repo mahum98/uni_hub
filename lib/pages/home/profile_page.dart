@@ -42,7 +42,6 @@ class _ProfilePageState extends State<ProfilePage> {
     _getUserData().whenComplete(() => isLoading = false);
   }
 
-  // Log out method
   void _logOut() async {
     try {
       await _authService.signOut();
@@ -691,11 +690,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildCardSection({
-    required String title,
-    required Widget content,
-    VoidCallback? onEdit,
-  }) {
+  Widget _buildCardSection({required String title, required Widget content, VoidCallback? onEdit,}) {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
