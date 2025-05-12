@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/services/feedback_service.dart';
-import 'package:uni_hub/pages/events/engagement.dart';
 
 class ClubMetricsPage extends StatefulWidget {
   final String clubId;
@@ -32,52 +30,53 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
 
   Future<void> _fetchClubMetrics() async {
     setState(() => _isLoading = true);
-    try {
-      // Fetch Club Health and Engagement using FeedbackService
-      _clubHealthData = await FeedbackService().getClubHealthReport(widget.clubId);
-      _memberEngagementData = await FeedbackService().getMemberEngagementData(widget.clubId);
 
-      // Fetch events for the club
-      final eventSnapshot = await FirebaseFirestore.instance
+    try {
+      // 1. Club health & engagement
+      _clubHealthData =
+          await FeedbackService().getClubHealthReport(widget.clubId);
+      _memberEngagementData =
+          await FeedbackService().getMemberEngagementData(widget.clubId);
+
+      // 2. Load all events for this club
+      final eventSnap = await FirebaseFirestore.instance
           .collection('events')
           .where('clubID', isEqualTo: widget.clubId)
           .get();
-      final events = eventSnapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
+      _events = eventSnap.docs.map((d) => Event.fromFirestore(d)).toList();
 
-      // Analyze feedback for all events and fetch updated feedback
-      List<Map<String, dynamic>> allFeedback = [];
-      int totalLikes = 0;
-      for (var event in events) {
-        await FeedbackService().getClubHealthReport(event.eventID);
-        final feedback = await EventCollection().getFeedbackForEvent(event.eventID);
-        allFeedback.addAll(feedback);
-
-        final likeCount = await EngagementsCollection().countEngagementsByType(
-          eventID: event.eventID,
-          engagementType: 'like',
-        );
-        totalLikes += likeCount;
+      // 3. Aggregate feedback & likes
+      List<Map<String, dynamic>> feedbacks = [];
+      int likes = 0;
+      for (var e in _events) {
+        final fb = await FeedbackService().getFeedbackForEvent(e.eventID);
+        feedbacks.addAll(fb);
+        likes += await FeedbackService().countLikes(e.eventID);
       }
 
-      // Fetch club document to get memberCount
+      // 4. Member count
       final clubDoc = await FirebaseFirestore.instance
           .collection('clubs')
           .doc(widget.clubId)
           .get();
-      final memberCount = clubDoc.data()?['memberCount'] as int? ?? 0;
+      _totalMembers = clubDoc.data()?['memberCount'] ?? 0;
 
       setState(() {
-        _events = events;
-        _allFeedback = allFeedback;
-        _totalLikes = totalLikes;
-        _totalMembers = memberCount;
+        _allFeedback = feedbacks;
+        _totalLikes = likes;
         _isLoading = false;
       });
     } catch (e) {
-      print('Error fetching club metrics: $e');
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+      });
+      print(e);
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error fetching club metrics: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error fetching metrics: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -98,22 +97,23 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (_clubHealthData != null) _buildClubHealthSummary(),
-            const SizedBox(height: 16),
-            if (_memberEngagementData != null) _buildMemberEngagementSection(),
-            const SizedBox(height: 16),
-            _buildMembershipSection(),
-            const SizedBox(height: 16),
-            _buildEngagementSection(),
-            const SizedBox(height: 16),
-            _buildFeedbackSection(),
-          ],
-        ),
-      ),
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_clubHealthData != null) _buildClubHealthSummary(),
+                  const SizedBox(height: 16),
+                  if (_memberEngagementData != null)
+                    _buildMemberEngagementSection(),
+                  const SizedBox(height: 16),
+                  _buildMembershipSection(),
+                  const SizedBox(height: 16),
+                  _buildEngagementSection(),
+                  const SizedBox(height: 16),
+                  _buildFeedbackSection(),
+                ],
+              ),
+            ),
     );
   }
 
@@ -131,7 +131,8 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Club Health Summary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Club Health Summary',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text('New Members (30 days): $newMembers'),
             Text('Events Hosted (30 days): $eventsHosted'),
@@ -172,7 +173,8 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Member Engagement', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Member Engagement',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             SizedBox(
               height: 200,
@@ -199,7 +201,8 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Membership', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Membership',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text('Total Members: $_totalMembers'),
           ],
@@ -217,7 +220,8 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Event Engagement', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Event Engagement',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text('Total Likes Across Events: $_totalLikes'),
           ],
@@ -236,8 +240,11 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       );
     }
 
-    final avgRating = _allFeedback.map((f) => f['rating'] as int).reduce((a, b) => a + b) / _allFeedback.length;
-    final flaggedCount = _allFeedback.where((f) => f['isFlagged'] == true).length;
+    final avgRating =
+        _allFeedback.map((f) => f['rating'] as int).reduce((a, b) => a + b) /
+            _allFeedback.length;
+    final flaggedCount =
+        _allFeedback.where((f) => f['isFlagged'] == true).length;
 
     return Card(
       elevation: 4,
@@ -247,7 +254,8 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Feedback Analysis', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Feedback Analysis',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text('Average Rating: ${avgRating.toStringAsFixed(1)}/5'),
             Text('Flagged Feedbacks: $flaggedCount'),
