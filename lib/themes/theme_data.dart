@@ -1,33 +1,63 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color primary = Color(0xFF9B59B6); // Purple accent (vibrant, Instagram-like)
-  static const Color background = Color(0xFFFFFFFF); // Pure white for light mode
-  static const Color surface = Color(0xFFF5F5F5); // Light gray for cards, secondary backgrounds
+  static const Color primary =
+      Color(0xFF9B59B6); // Purple accent (vibrant, Instagram-like)
+  static const Color background =
+      Color(0xFFFFFFFF); // Pure white for light mode
+  static const Color surface =
+      Color(0xFFF5F5F5); // Light gray for cards, secondary backgrounds
   static const Color onSurface = Color(0xFF1C1C1E); // Near-black for text/icons
   static const Color muted = Color(0xFF8E8E93); // Gray for secondary text/icons
   static const Color divider = Color(0xFFE5E5EA); // Subtle gray for dividers
   static const Color backgroundDark = Color(0xFF1C1C1E); // Dark mode background
   static const Color surfaceDark = Color(0xFF2C2C2E); // Dark mode surface
-  static const Color onSurfaceDark = Color(0xFFFFFFFF); // White for dark mode text/icons
-  static const Color mutedDark = Color(0xFF8E8E93); // Same muted gray for dark mode
+  static const Color onSurfaceDark =
+      Color(0xFFFFFFFF); // White for dark mode text/icons
+  static const Color mutedDark =
+      Color(0xFF8E8E93); // Same muted gray for dark mode
 }
+
 const TextTheme minimalTextTheme = TextTheme(
-  headlineLarge: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.onSurface),
-  headlineMedium: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.onSurface),
-  bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.normal, color: AppColors.onSurface),
-  bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: AppColors.onSurface),
-  labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary), // Buttons
-  labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: AppColors.muted), // Secondary text
+  headlineLarge: TextStyle(
+      fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+  headlineMedium: TextStyle(
+      fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.onSurface),
+  bodyLarge: TextStyle(
+      fontSize: 16, fontWeight: FontWeight.normal, color: AppColors.onSurface),
+  bodyMedium: TextStyle(
+      fontSize: 14, fontWeight: FontWeight.normal, color: AppColors.onSurface),
+  labelLarge: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: AppColors.primary), // Buttons
+  labelMedium: TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.normal,
+      color: AppColors.muted), // Secondary text
 );
 
 const TextTheme minimalTextThemeDark = TextTheme(
-  headlineLarge: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.onSurfaceDark),
-  headlineMedium: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.onSurfaceDark),
-  bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.normal, color: AppColors.onSurfaceDark),
-  bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: AppColors.onSurfaceDark),
-  labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary),
-  labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: AppColors.mutedDark),
+  headlineLarge: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.bold,
+      color: AppColors.onSurfaceDark),
+  headlineMedium: TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      color: AppColors.onSurfaceDark),
+  bodyLarge: TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.normal,
+      color: AppColors.onSurfaceDark),
+  bodyMedium: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.normal,
+      color: AppColors.onSurfaceDark),
+  labelLarge: TextStyle(
+      fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary),
+  labelMedium: TextStyle(
+      fontSize: 12, fontWeight: FontWeight.normal, color: AppColors.mutedDark),
 );
 
 final ThemeData lightMode = ThemeData(
@@ -40,7 +70,7 @@ final ThemeData lightMode = ThemeData(
   ),
   scaffoldBackgroundColor: AppColors.background,
   appBarTheme: AppBarTheme(
-    backgroundColor: AppColors.background,
+    backgroundColor: AppColors.primary,
     elevation: 0, // Flat, minimal look
     iconTheme: IconThemeData(color: AppColors.onSurface),
     titleTextStyle: TextStyle(
