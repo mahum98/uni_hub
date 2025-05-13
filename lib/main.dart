@@ -171,7 +171,7 @@ Future<void> seedDummyData() async {
       'memberCount': random.nextInt(100),
       'clubImageUrl': 'https://via.placeholder.com/150',
       'isPublic': true,
-      'status': 'approved',
+      'status': 'active',
       'rejectionReason': null,
     });
     clubIDs.add(clubRef.id);

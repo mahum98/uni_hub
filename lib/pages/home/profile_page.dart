@@ -60,6 +60,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _getUserData() async {
     try {
+      //  await ClubsCollection().addClubsToUsersArray();
       int fc = await FriendshipsCollection().getFriendCount(widget.userId);
       DocumentSnapshot userDoc = await StudentUsersCollection()
           .usersCollection
@@ -690,7 +691,11 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildCardSection({required String title, required Widget content, VoidCallback? onEdit,}) {
+  Widget _buildCardSection({
+    required String title,
+    required Widget content,
+    VoidCallback? onEdit,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(

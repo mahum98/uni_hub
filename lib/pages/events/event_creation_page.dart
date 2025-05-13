@@ -35,7 +35,6 @@ class _EventCreationPageState extends State<EventCreationPage> {
   List<Map<String, dynamic>> _suggestedTimeslots = [];
   EventCollection eventCollection = EventCollection();
 
-
   // Form Fields
   String _eventName = '';
   String _eventType = Event.allowedEventTypes.first;
@@ -261,7 +260,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
           event.eventID,
           'Event ${widget.event != null ? 'Update' : 'Added'}!',
           '${widget.event != null ? 'new event added by club ${event.clubID}' : 'event ${event.eventName} updated!'}',
-          {'eventId': event.eventID});
+          {'type': 'event_update', 'eventId': event.eventID});
     } catch (e) {
       Fluttertoast.showToast(msg: 'Failed to create event: $e');
     }
@@ -535,8 +534,18 @@ class _EventCreationPageState extends State<EventCreationPage> {
       });
     }
   }
+
   _buildTagSelector() {
-    final List<String> availableTags = ['tech', 'design', 'sports', 'culture', 'ai', 'music', 'business', 'volunteering'];
+    final List<String> availableTags = [
+      'tech',
+      'design',
+      'sports',
+      'culture',
+      'ai',
+      'music',
+      'business',
+      'volunteering'
+    ];
     return Wrap(
       spacing: 8.0,
       children: availableTags.map((tag) {
@@ -634,11 +643,9 @@ class _EventCreationPageState extends State<EventCreationPage> {
                         maxLines: 3,
                         onSaved: (v) => _description = v!),
                   ],
-
                 ),
-            _buildTagSelector(),
-
-            _buildSectionCard(
+                _buildTagSelector(),
+                _buildSectionCard(
                   title: 'Location & Venue',
                   icon: Icons.location_on,
                   children: [

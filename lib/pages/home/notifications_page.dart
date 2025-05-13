@@ -490,7 +490,7 @@ class NotificationsPageState extends State<NotificationsPage> {
 
       default:
         debugPrint('Unhandled notification type: ${notification.type}');
-        _showErrorToast('Unsupported notification type.');
+      //  _showErrorToast('Unsupported notification type.');
     }
   }
 

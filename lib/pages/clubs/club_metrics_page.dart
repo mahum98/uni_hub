@@ -46,7 +46,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
     try {
       // Fetch club health
       _clubHealthData =
-          await FeedbackService().getClubHealthReport(widget.clubId);
+      await FeedbackService().getClubHealthReport(widget.clubId);
 
       // Fetch tag cloud
       _tagCloudData = await FeedbackService().getFeedbackTagCloud();
@@ -224,7 +224,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           children: [
             Text(
               'Registrations vs Attendance',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme
+                  .of(context)
+                  .textTheme
+                  .headlineSmall,
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -282,7 +285,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                       dotData: const FlDotData(show: true),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: Colors.blue.withOpacity(0.1),
+                        color: Colors.blue.withValues(alpha: 0.1),
                       ),
                     ),
                     LineChartBarData(
@@ -293,7 +296,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                       dotData: const FlDotData(show: true),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: Colors.green.withOpacity(0.1),
+                        color: Colors.green.withValues(alpha: 0.1),
                       ),
                     ),
                   ],
@@ -360,7 +363,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           children: [
             Text(
               'Attendance Tracking',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme
+                  .of(context)
+                  .textTheme
+                  .headlineSmall,
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -415,7 +421,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                       dotData: const FlDotData(show: true),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: Colors.green.withOpacity(0.1),
+                        color: Colors.green.withValues(alpha: 0.1),
                       ),
                     ),
                   ],
@@ -466,7 +472,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
     }
     final dir = await getTemporaryDirectory();
     final file =
-        await File('${dir.path}/club_report.csv').writeAsString(csv.toString());
+    await File('${dir.path}/club_report.csv').writeAsString(csv.toString());
     await Share.shareXFiles([XFile(file.path)], text: 'Club Metrics Report');
   }
 
@@ -476,7 +482,9 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       appBar: AppBar(
         title: const Text('Club Dashboard'),
         elevation: 0,
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: Theme
+            .of(context)
+            .primaryColor,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -488,40 +496,40 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _fetchClubMetrics,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_error != null)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 16),
-                        decoration: BoxDecoration(
-                          color: Colors.red[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(_error!,
-                            style: const TextStyle(color: Colors.red)),
-                      ),
-                    _buildClubHealthSummary(),
-                    const SizedBox(height: 16),
-                    _buildFeedbackTagCloud(),
-                    const SizedBox(height: 16),
-                    _buildMembershipSection(),
-                    const SizedBox(height: 16),
-                    _buildEngagementSection(),
-                    const SizedBox(height: 16),
-                    _buildFeedbackSection(),
-                    const Divider(height: 32),
-                    _buildReportControls(),
-                    const SizedBox(height: 16),
-                    if (_reportData.isNotEmpty) _buildReportTable(),
-                  ],
+        onRefresh: _fetchClubMetrics,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_error != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.red[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(_error!,
+                      style: const TextStyle(color: Colors.red)),
                 ),
-              ),
-            ),
+              _buildClubHealthSummary(),
+              const SizedBox(height: 16),
+              _buildFeedbackTagCloud(),
+              const SizedBox(height: 16),
+              _buildMembershipSection(),
+              const SizedBox(height: 16),
+              _buildEngagementSection(),
+              const SizedBox(height: 16),
+              _buildFeedbackSection(),
+              const Divider(height: 32),
+              _buildReportControls(),
+              const SizedBox(height: 16),
+              if (_reportData.isNotEmpty) _buildReportTable(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -541,7 +549,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Club Health',
-                style: Theme.of(context).textTheme.headlineSmall),
+                style: Theme
+                    .of(context)
+                    .textTheme
+                    .headlineSmall),
             const SizedBox(height: 12),
             _buildMetricRow(
                 Icons.person_add, 'New Members (30d)', newM.toString()),
@@ -564,7 +575,9 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, color: Theme.of(context).primaryColor, size: 20),
+          Icon(icon, color: Theme
+              .of(context)
+              .primaryColor, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(label)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -595,7 +608,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Feedback Tag Cloud',
-                style: Theme.of(context).textTheme.headlineSmall),
+                style: Theme
+                    .of(context)
+                    .textTheme
+                    .headlineSmall),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -606,8 +622,13 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                 return Chip(
                   label: Text('$word ($count)'),
                   backgroundColor:
-                      Theme.of(context).primaryColor.withOpacity(0.1),
-                  labelStyle: TextStyle(color: Theme.of(context).primaryColor),
+                  Theme
+                      .of(context)
+                      .primaryColor
+                      .withValues(alpha: 0.1),
+                  labelStyle: TextStyle(color: Theme
+                      .of(context)
+                      .primaryColor),
                 );
               }).toList(),
             ),
@@ -626,7 +647,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         title: const Text('Total Members'),
         trailing: Text(
           '$_totalMembers',
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: Theme
+              .of(context)
+              .textTheme
+              .headlineSmall,
         ),
       ),
     );
@@ -641,7 +665,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         title: const Text('Total Likes'),
         trailing: Text(
           '$_totalLikes',
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: Theme
+              .of(context)
+              .textTheme
+              .headlineSmall,
         ),
       ),
     );
@@ -662,7 +689,9 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         _allFeedback.map((f) => f['rating'] as int).reduce((a, b) => a + b) /
             _allFeedback.length;
     final flaggedCount =
-        _allFeedback.where((f) => f['isFlagged'] == true).length;
+        _allFeedback
+            .where((f) => f['isFlagged'] == true)
+            .length;
 
     return Card(
       elevation: 4,
@@ -673,7 +702,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Feedback Analysis',
-                style: Theme.of(context).textTheme.headlineSmall),
+                style: Theme
+                    .of(context)
+                    .textTheme
+                    .headlineSmall),
             const SizedBox(height: 12),
             _buildMetricRow(
                 Icons.star, 'Avg Rating', '${avgRating.toStringAsFixed(1)}/5'),
@@ -695,7 +727,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Generate Report',
-                style: Theme.of(context).textTheme.headlineSmall),
+                style: Theme
+                    .of(context)
+                    .textTheme
+                    .headlineSmall),
             const SizedBox(height: 12),
             // Use Column instead of Row to stack elements vertically
             Column(
@@ -705,10 +740,12 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                   decoration: InputDecoration(
                     border: const OutlineInputBorder(),
                     contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     labelText: 'Report Type',
                     labelStyle:
-                        TextStyle(color: Theme.of(context).primaryColor),
+                    TextStyle(color: Theme
+                        .of(context)
+                        .primaryColor),
                   ),
                   value: _reportType,
                   onChanged: (v) => setState(() => _reportType = v!),
@@ -723,13 +760,15 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                     final dr = await showDateRangePicker(
                       context: context,
                       firstDate:
-                          DateTime.now().subtract(const Duration(days: 365)),
+                      DateTime.now().subtract(const Duration(days: 365)),
                       lastDate: DateTime.now(),
                       builder: (context, child) {
                         return Theme(
                           data: Theme.of(context).copyWith(
                             colorScheme: ColorScheme.light(
-                              primary: Theme.of(context).primaryColor,
+                              primary: Theme
+                                  .of(context)
+                                  .primaryColor,
                             ),
                           ),
                           child: child!,
@@ -742,7 +781,9 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                   label: Text(
                     _dateRange == null
                         ? 'Select Date Range'
-                        : '${DateFormat.yMd().format(_dateRange!.start)} - ${DateFormat.yMd().format(_dateRange!.end)}',
+                        : '${DateFormat.yMd().format(
+                        _dateRange!.start)} - ${DateFormat.yMd().format(
+                        _dateRange!.end)}',
                     overflow: TextOverflow.ellipsis,
                   ),
                   style: OutlinedButton.styleFrom(
@@ -788,12 +829,13 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: DataTable(
           columnSpacing: 16,
           columns: columns
-              .map((c) => DataColumn(
-                    label: Text(
-                      c,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ))
+              .map((c) =>
+              DataColumn(
+                label: Text(
+                  c,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ))
               .toList(),
           rows: _reportData.map((row) {
             return DataRow(
@@ -802,11 +844,13 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                 return DataCell(
                   c == 'Comment'
                       ? Text(
-                          value.toString().length > 30
-                              ? '${value.toString().substring(0, 30)}...'
-                              : value.toString(),
-                          overflow: TextOverflow.ellipsis,
-                        )
+                    value
+                        .toString()
+                        .length > 30
+                        ? '${value.toString().substring(0, 30)}...'
+                        : value.toString(),
+                    overflow: TextOverflow.ellipsis,
+                  )
                       : Text(value.toString()),
                 );
               }).toList(),
