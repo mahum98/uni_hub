@@ -164,8 +164,8 @@ class _LoginPageState extends State<LoginPage> {
         password: password,
         context: context,
       )
-          .timeout(const Duration(seconds: 2), onTimeout: () {
-        throw TimeoutException("Login timed out after 2 seconds"); // perf nfr
+          .timeout(const Duration(seconds: 10), onTimeout: () {
+        throw TimeoutException("Login timed out after 10 seconds"); // perf nfr
       });
 
       setState(() => _isLogging = false);

@@ -21,6 +21,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   bool isLoading = false;
+
 // this method should be in authService class for consistency with login
   Future<void> signUp({required String selectedAvatar}) async {
     final email = emailController.text.trim();
@@ -62,8 +63,8 @@ class _SignUpPageState extends State<SignUpPage> {
         email: email,
         password: password,
       )
-          .timeout(const Duration(seconds: 2), onTimeout: () {
-        throw TimeoutException("Login timed out after 2 seconds"); // perf nfr
+          .timeout(const Duration(seconds: 10), onTimeout: () {
+        throw TimeoutException("Login timed out after 10 seconds"); // perf nfr
       });
       String userId = userCredential.user!.uid;
       await StudentUsersCollection().addUserInfo(
@@ -81,7 +82,7 @@ class _SignUpPageState extends State<SignUpPage> {
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => OnboardingPage(userId: userId)),
-          (route) => false,
+              (route) => false,
         );
       }
     } on FirebaseAuthException catch (e) {
@@ -89,8 +90,8 @@ class _SignUpPageState extends State<SignUpPage> {
           e.code == 'email-already-in-use'
               ? 'This email is already registered.'
               : e.code == 'weak-password'
-                  ? 'The password provided is too weak.'
-                  : 'An error occurred: ${e.message}',
+              ? 'The password provided is too weak.'
+              : 'An error occurred: ${e.message}',
           isError: true);
     } catch (e) {
       showToast('An unexpected error occurred: $e', isError: true);
@@ -160,30 +161,37 @@ class _SignUpPageState extends State<SignUpPage> {
                           onPressed: isLoading
                               ? null
                               : () {
-                                  if (_formKey.currentState!.validate()) {
-                                    signUp(
-                                        selectedAvatar:
-                                            "assets/profile_avatars/av1.png");
-                                  }
-                                },
+                            if (_formKey.currentState!.validate()) {
+                              signUp(
+                                  selectedAvatar:
+                                  "assets/profile_avatars/av1.png");
+                            }
+                          },
                           style: ElevatedButton.styleFrom(
                             backgroundColor:
-                                Theme.of(context).colorScheme.primary,
+                            Theme
+                                .of(context)
+                                .colorScheme
+                                .primary,
                             padding: const EdgeInsets.symmetric(
                                 vertical: 16, horizontal: 24),
                             minimumSize: Size(
-                                MediaQuery.of(context).size.width * 0.8, 50),
+                                MediaQuery
+                                    .of(context)
+                                    .size
+                                    .width * 0.8, 50),
                           ),
                           child: isLoading
                               ? const CircularProgressIndicator(
-                                  color: Colors.white)
+                              color: Colors.white)
                               : Text(
-                                  "Create Account",
-                                  style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimary),
-                                ),
+                            "Create Account",
+                            style: TextStyle(
+                                color: Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .onPrimary),
+                          ),
                         ),
                         const SizedBox(height: 10),
                         TextButton(
