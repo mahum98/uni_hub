@@ -28,9 +28,10 @@ class _FeedPageState extends State<FeedPage> {
   late String userId;
   List<Event> events = [];
   bool isLoading = true;
-  String sortOrder = "Latest First"; // Default sorting order
+  String sortOrder = "Latest First";
   List<Event> recommendedEvents = [];
   List<Event> popularEvents = [];
+  Map<String, int> popularEngagementCounts = {};
 
   @override
   void initState() {
@@ -40,95 +41,259 @@ class _FeedPageState extends State<FeedPage> {
     _listenForUnreadNotifications();
   }
 
-  // Fetch the current user's ID from Firebase Auth
   void _getUserId() {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       setState(() {
         userId = user.uid;
+        // userId = "1hclr1gJYVmer7spD8CU"; // For testing
       });
     }
   }
 
-  // Future<void> _fetchEvents() async {
-  //   try {
-  //     await EventCollection().updateEventStatus();
-  //     print("Fetching not happened events from Firestore...");
-  //
-  //     // Fetch only events where 'happened' is false using getNotHappened
-  //     List<Event> fetchedEvents = await EventCollection().getUpcomingEvents();
-  //
-  //     print("Fetched ${fetchedEvents.length} not happened events.");
-  //
-  //     // Sort events based on the selected order
-  //     if (sortOrder == "Latest First") {
-  //       fetchedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
-  //     } else {
-  //       fetchedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
-  //     }
-  //
-  //     setState(() {
-  //       events = fetchedEvents;
-  //       isLoading = false;
-  //     });
-  //   } catch (e) {
-  //     print(
-  //         "Error fetching not happened events: ${e.runtimeType}: ${e.toString()}");
-  //     setState(() {
-  //       isLoading = false;
-  //       events = [];
-  //     });
-  //   }
-  // }
   Future<void> _fetchEvents() async {
     try {
       await EventCollection().updateEventStatus();
-      final allEvents   = await EventCollection().getUpcomingEvents();
-      final feedData    = await RecommendationService.fetchFeed(userId);
+      final allEvents = await EventCollection().getUpcomingEvents();
+      print('All Events: ${allEvents.length}');
+
+      Map<String, List<String>> feedData;
+      try {
+        feedData = await RecommendationService.fetchFeed(userId);
+        print('Feed Data: $feedData');
+      } catch (e) {
+        print('Feed Fetch Error: $e');
+        _showErrorToast(
+            'Failed to load personalized feed. Showing all events.');
+        feedData = {'personalized': [], 'popular': [], 'latest': []};
+      }
 
       final personalizedIDs = feedData['personalized'] ?? [];
-      final popularIDs      = feedData['popular']      ?? [];
-      final latestIDs       = feedData['latest']       ?? [];
+      final popularIDs = feedData['popular'] ?? [];
+      final latestIDs = feedData['latest'] ?? [];
 
-      // ----------------- build sections -----------------
-      recommendedEvents = allEvents
-          .where((e) => personalizedIDs.contains(e.eventID))
-          .toList();
-
+      recommendedEvents =
+          allEvents.where((e) => personalizedIDs.contains(e.eventID)).toList();
       popularEvents = allEvents
-          .where((e) => popularIDs.contains(e.eventID) &&
-          !personalizedIDs.contains(e.eventID))
+          .where((e) =>
+              popularIDs.contains(e.eventID) &&
+              !personalizedIDs.contains(e.eventID))
           .toList();
-
       events = allEvents
-          .where((e) => latestIDs.contains(e.eventID) &&
-          !personalizedIDs.contains(e.eventID) &&
-          !popularIDs.contains(e.eventID))
+          .where((e) =>
+              latestIDs.contains(e.eventID) &&
+              !personalizedIDs.contains(e.eventID) &&
+              !popularIDs.contains(e.eventID))
           .toList();
 
-      // Fallback if everything empty → just show all upcoming sorted
-      if (recommendedEvents.isEmpty &&
-          popularEvents.isEmpty &&
-          events.isEmpty) {
-        events = List<Event>.from(allEvents)
-          ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
+      try {
+        final popularData =
+            await RecommendationService.fetchPopularEventsWithCounts();
+        popularEngagementCounts = {
+          for (var item in popularData) item['eventID']: item['engagements']
+        };
+      } catch (e) {
+        print('Popular Events Fetch Error: $e');
+        _showErrorToast('Failed to load popular event stats.');
+        popularEngagementCounts = {};
+      }
+
+      if (sortOrder == "Latest First") {
+        recommendedEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+        popularEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
+        events.sort((a, b) => a.postedAt.compareTo(b.postedAt));
+      } else {
+        recommendedEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
+        popularEvents.sort((a, b) => a.postedAt.compareTo(b.postedAt));
+        events.sort((a, b) => b.postedAt.compareTo(a.postedAt));
       }
 
       setState(() => isLoading = false);
     } catch (e) {
-      _showErrorToast('Couldn’t load feed, showing all upcoming events.');
-      final allEvents = await EventCollection().getUpcomingEvents();
-      allEvents.sort((a, b) => b.postedAt.compareTo(a.postedAt));
-
+      print('Fetch Events Error: $e');
+      _showErrorToast('Failed to load events.');
       setState(() {
         recommendedEvents = [];
-        popularEvents     = [];
-        events            = allEvents;
-        isLoading         = false;
+        popularEvents = [];
+        events = [];
+        isLoading = false;
       });
     }
   }
 
+  Future<String> _getEventTag(Event event) async {
+    final friendSnapshot = await FirebaseFirestore.instance
+        .collection('friendships')
+        .where('user1', isEqualTo: userId)
+        .get();
+    final friendIds = friendSnapshot.docs.map((doc) => doc['user2']).toList();
+
+    final engagementSnapshot = await FirebaseFirestore.instance
+        .collection('events')
+        .doc(event.eventID)
+        .collection('engagements')
+        .where('userID',
+            whereIn: friendIds.isNotEmpty
+                ? friendIds
+                : ["dummy"]) // Avoid empty whereIn
+        .where('type', isEqualTo: 'like')
+        .get();
+    if (engagementSnapshot.docs.isNotEmpty) return "❤️ Liked by ur friend";
+
+    if (recommendedEvents.contains(event)) return "🎯 For you";
+    if (popularEvents.contains(event))
+      return "🔥 Hot trending (${popularEngagementCounts[event.eventID] ?? 0} likes)";
+    if (events.contains(event)) return "🆕 New";
+    return "🗓 Event"; // Default tag if none match
+  }
+
+  Widget _buildPopularEventCard(Event event, {required String tag}) {
+    String eventTimeDisplay;
+    if (event.isAllDay) {
+      eventTimeDisplay = "All Day";
+    } else {
+      final startTime = TimeOfDay.fromDateTime(event.eventDate.toDate());
+      final endTime = TimeOfDay.fromDateTime(event.endDate.toDate());
+      eventTimeDisplay =
+          "${startTime.format(context)} - ${endTime.format(context)}";
+    }
+
+    final deepLink = 'unihub://event/${event.eventID}';
+    final encodedImageUrl = Uri.encodeFull(event.eventImgUrl);
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EventPage(event: event, isAdmin: event.postedBy == userId),
+          ),
+        );
+      },
+      child: Card(
+        elevation: 4,
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: BorderSide(color: Colors.grey.shade200, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(15)),
+              child: event.eventImgUrl.isNotEmpty &&
+                      event.eventImgUrl != "no image"
+                  ? CachedNetworkImage(
+                      imageUrl: encodedImageUrl,
+                      height: 88,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        height: 90,
+                        color: Colors.grey.shade200,
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (context, url, error) {
+                        print("Failed to load image: $url, Error: $error");
+                        return Container(
+                          height: 90,
+                          color: Colors.grey.shade200,
+                          child: Icon(Icons.image_not_supported,
+                              color: Colors.grey.shade500, size: 40),
+                        );
+                      },
+                    )
+                  : Container(
+                      height: 90,
+                      color: Colors.grey.shade200,
+                      child: Icon(Icons.event,
+                          color: Colors.grey.shade500, size: 40),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(3.0), // Reduced from 4 to 3
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          event.eventName,
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87), // Reduced from 14 to 13
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 3), // Reduced from 4 to 3
+                      FutureBuilder<String>(
+                        future: ClubsCollection().getClubName(event.clubID),
+                        builder: (context, snapshot) {
+                          return Chip(
+                            label: Text(snapshot.data ?? "Club",
+                                style: const TextStyle(
+                                    fontSize: 7,
+                                    color:
+                                        Colors.white)), // Reduced from 8 to 7
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 3, vertical: 1),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 1), // Reduced from 2 to 1
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Colors.deepPurple.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      tag,
+                      style: const TextStyle(
+                          fontSize: 7,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.deepPurple), // Reduced from 8 to 7
+                    ),
+                  ),
+                  const SizedBox(height: 1), // Reduced from 2 to 1
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today,
+                          size: 9,
+                          color: Colors.grey.shade600), // Reduced from 10 to 9
+                      const SizedBox(width: 3), // Reduced from 4 to 3
+                      Expanded(
+                        child: Text(
+                          "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
+                          style: TextStyle(
+                              fontSize: 9,
+                              color:
+                                  Colors.grey.shade700), // Reduced from 10 to 9
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,8 +309,7 @@ class _FeedPageState extends State<FeedPage> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ProfilePage(userId: userId),
-              ),
+                  builder: (context) => ProfilePage(userId: userId)),
             );
           },
         ),
@@ -157,91 +321,110 @@ class _FeedPageState extends State<FeedPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      CalendarPage(userID: userId), // Pass the userID
-                ),
+                    builder: (context) => CalendarPage(userID: userId)),
               );
             },
           ),
         ],
       ),
-
-              body: Column(
-                children: [
-                  _buildSearchBar(theme),
-                  _buildSortingFilter(),
-                  Expanded(
-                    child: isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : recommendedEvents.isEmpty &&
+      body: Column(
+        children: [
+          _buildSearchBar(theme),
+          _buildSortingFilter(),
+          Expanded(
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : recommendedEvents.isEmpty &&
                         popularEvents.isEmpty &&
                         events.isEmpty
-                        ? Center(
-                      child: Text(
-                        "No events yet 😕",
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    )
-                        : ListView(
-                      children: [
-                        if (recommendedEvents.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Text("🎯 Recommended for You",
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge!
-                                    .copyWith(fontWeight: FontWeight.bold)),
-                          ),
-                          ...recommendedEvents
-                              .map((event) => _buildEventCard(event))
-                              .toList(),
-                        ],
-                        if (popularEvents.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Text("🔥 Popular Events",
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge!
-                                    .copyWith(fontWeight: FontWeight.bold)),
-                          ),
-                          SizedBox(
-                            height: 250, // Adjust height based on card size
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: popularEvents.length,
-                              itemBuilder: (context, index) {
-                                final event = popularEvents[index];
-                                return Container(
-                                  width: 300, // card width
-                                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: _buildEventCard(event),
-                                );
-                              },
+                    ? Center(
+                        child: Text(
+                          "No events yet 😕",
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      )
+                    : ListView(
+                        children: [
+                          if (popularEvents.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Text("🔥 Popular Events",
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium!
+                                      .copyWith(fontWeight: FontWeight.bold)),
                             ),
-                          ),
+                            SizedBox(
+                              height:
+                                  180, // Reduced height to fit tighter layout
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: popularEvents.length,
+                                itemBuilder: (context, index) {
+                                  final event = popularEvents[index];
+                                  return FutureBuilder<String>(
+                                    future: _getEventTag(event),
+                                    builder: (context, snapshot) {
+                                      return Container(
+                                        width: 280,
+                                        margin: const EdgeInsets.symmetric(
+                                            horizontal: 8),
+                                        child: _buildPopularEventCard(event,
+                                            tag: snapshot.data ?? ""),
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                          if (recommendedEvents.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Text("🎯 For You",
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium!
+                                      .copyWith(fontWeight: FontWeight.bold)),
+                            ),
+                            ...recommendedEvents
+                                .map((event) => FutureBuilder<String>(
+                                      future: _getEventTag(event),
+                                      builder: (context, snapshot) {
+                                        return _buildEventCard(event,
+                                            tag: snapshot.data ?? "");
+                                      },
+                                    ))
+                                .toList(),
+                          ],
+                          if (events.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Text("🗓 Upcoming Events",
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge!
+                                      .copyWith(fontWeight: FontWeight.bold)),
+                            ),
+                            ...events
+                                .map((event) => FutureBuilder<String>(
+                                      future: _getEventTag(event),
+                                      builder: (context, snapshot) {
+                                        return _buildEventCard(event,
+                                            tag: snapshot.data ?? "");
+                                      },
+                                    ))
+                                .toList(),
+                          ],
                         ],
-                        if (events.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Text("🗓 Upcoming Events",
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge!
-                                    .copyWith(fontWeight: FontWeight.bold)),
-                          ),
-                          ...events.map((event) => _buildEventCard(event)).toList(),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
+                      ),
+          ),
+        ],
+      ),
     );
   }
-  Widget _buildEventCard(Event event) {
+
+  Widget _buildEventCard(Event event, {required String tag}) {
     String eventTimeDisplay;
     if (event.isAllDay) {
       eventTimeDisplay = "All Day";
@@ -249,7 +432,7 @@ class _FeedPageState extends State<FeedPage> {
       final startTime = TimeOfDay.fromDateTime(event.eventDate.toDate());
       final endTime = TimeOfDay.fromDateTime(event.endDate.toDate());
       eventTimeDisplay =
-      "${startTime.format(context)} - ${endTime.format(context)}";
+          "${startTime.format(context)} - ${endTime.format(context)}";
     }
 
     final deepLink = 'unihub://event/${event.eventID}';
@@ -260,10 +443,8 @@ class _FeedPageState extends State<FeedPage> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => EventPage(
-              event: event,
-              isAdmin: event.postedBy == userId,
-            ),
+            builder: (context) =>
+                EventPage(event: event, isAdmin: event.postedBy == userId),
           ),
         );
       },
@@ -279,124 +460,151 @@ class _FeedPageState extends State<FeedPage> {
           children: [
             ClipRRect(
               borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(15)),
+                  const BorderRadius.vertical(top: Radius.circular(15)),
               child: event.eventImgUrl.isNotEmpty &&
-                  event.eventImgUrl != "no image"
+                      event.eventImgUrl != "no image"
                   ? CachedNetworkImage(
-                imageUrl: encodedImageUrl,
-                height: 200,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  height: 200,
-                  color: Colors.grey.shade200,
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-                errorWidget: (context, url, error) {
-                  print("Failed to load image: $url, Error: $error");
-                  return Container(
-                    height: 200,
-                    color: Colors.grey.shade200,
-                    child: Icon(
-                      Icons.image_not_supported,
-                      color: Colors.grey.shade500,
-                      size: 50,
-                    ),
-                  );
-                },
-              )
+                      imageUrl: encodedImageUrl,
+                      height: 200,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        height: 200,
+                        color: Colors.grey.shade200,
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (context, url, error) {
+                        print("Failed to load image: $url, Error: $error");
+                        return Container(
+                          height: 200,
+                          color: Colors.grey.shade200,
+                          child: Icon(Icons.image_not_supported,
+                              color: Colors.grey.shade500, size: 50),
+                        );
+                      },
+                    )
                   : Container(
-                height: 200,
-                color: Colors.grey.shade200,
-                child: Icon(
-                  Icons.event,
-                  color: Colors.grey.shade500,
-                  size: 50,
-                ),
-              ),
+                      height: 200,
+                      color: Colors.grey.shade200,
+                      child: Icon(Icons.event,
+                          color: Colors.grey.shade500, size: 50),
+                    ),
             ),
             Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                    maxHeight: 250), // Limit total height of content
+                child: SingleChildScrollView(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          event.eventName,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FutureBuilder<String>(
-                        future: ClubsCollection().getClubName(event.clubID),
-                        builder: (context, snapshot) {
-                          return Chip(
-                            label: Text(
-                              snapshot.data ?? "Club",
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              event.eventName,
                               style: const TextStyle(
-                                  fontSize: 12, color: Colors.white),
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.black87),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            backgroundColor:
-                            Theme.of(context).colorScheme.primary,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                          );
-                        },
+                          ),
+                          const SizedBox(width: 8),
+                          FutureBuilder<String>(
+                            future: ClubsCollection().getClubName(event.clubID),
+                            builder: (context, snapshot) {
+                              return Chip(
+                                label: Text(snapshot.data ?? "Club",
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.white)),
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.primary,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Icon(Icons.calendar_today,
-                          size: 16, color: Colors.grey.shade600),
-                      const SizedBox(width: 8),
-                      Text(
-                        "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
-                        style: TextStyle(
-                            fontSize: 14, color: Colors.grey.shade700),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.location_on,
-                          size: 16, color: Colors.grey.shade600),
-                      const SizedBox(width: 8),
-                      Expanded(
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.deepPurple.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: Text(
-                          event.location,
-                          style: TextStyle(
-                              fontSize: 14, color: Colors.grey.shade700),
-                          overflow: TextOverflow.ellipsis,
+                          tag,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.deepPurple),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Icon(Icons.calendar_today,
+                              size: 16, color: Colors.grey.shade600),
+                          const SizedBox(width: 8),
+                          Text(
+                            "${event.eventDate.toDate().toLocal().toString().split(' ')[0]} • $eventTimeDisplay",
+                            style: TextStyle(
+                                fontSize: 14, color: Colors.grey.shade700),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on,
+                              size: 16, color: Colors.grey.shade600),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              event.location,
+                              style: TextStyle(
+                                  fontSize: 14, color: Colors.grey.shade700),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        event.description.length > 100
+                            ? "${event.description.substring(0, 100)}..."
+                            : event.description,
+                        style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade800,
+                            height: 1.4),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 8),
+                      if (event.tags.isNotEmpty) ...[
+                        Wrap(
+                          spacing: 8,
+                          children: event.tags
+                              .map((tag) => Chip(
+                                    label: Text(tag,
+                                        style: const TextStyle(fontSize: 12)),
+                                    backgroundColor: Colors.grey.shade200,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    event.description.length > 100
-                        ? "${event.description.substring(0, 100)}..."
-                        : event.description,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade800,
-                      height: 1.4,
-                    ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                ),
               ),
             ),
             Divider(height: 1, color: Colors.grey.shade300),
@@ -406,10 +614,8 @@ class _FeedPageState extends State<FeedPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   FutureBuilder<bool>(
-                    future: EngagementsCollection().isLikedByUser(
-                      eventID: event.eventID,
-                      userID: userId,
-                    ),
+                    future: EngagementsCollection()
+                        .isLikedByUser(eventID: event.eventID, userID: userId),
                     builder: (context, snapshot) {
                       bool isLiked = snapshot.data ?? false;
                       return Row(
@@ -422,25 +628,21 @@ class _FeedPageState extends State<FeedPage> {
                             ),
                             onPressed: () async {
                               await EngagementsCollection().toggleLike(
-                                eventID: event.eventID,
-                                userID: userId,
-                              );
+                                  eventID: event.eventID, userID: userId);
                               setState(() {});
                             },
                           ),
                           FutureBuilder<int>(
-                            future:
-                            EngagementsCollection().countEngagementsByType(
-                              eventID: event.eventID,
-                              engagementType: 'like',
-                            ),
+                            future: EngagementsCollection()
+                                .countEngagementsByType(
+                                    eventID: event.eventID,
+                                    engagementType: 'like'),
                             builder: (context, snapshot) {
                               int likesCount = snapshot.data ?? 0;
-                              return Text(
-                                "$likesCount Likes",
-                                style: TextStyle(
-                                    color: Colors.grey.shade700, fontSize: 14),
-                              );
+                              return Text("$likesCount Likes",
+                                  style: TextStyle(
+                                      color: Colors.grey.shade700,
+                                      fontSize: 14));
                             },
                           ),
                         ],
@@ -454,9 +656,8 @@ class _FeedPageState extends State<FeedPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              ChatSelectionScreen(deepLink: deepLink),
-                        ),
+                            builder: (context) =>
+                                ChatSelectionScreen(deepLink: deepLink)),
                       );
                     },
                   ),
@@ -468,6 +669,7 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
+
   Widget _buildSearchBar(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -526,7 +728,10 @@ class _FeedPageState extends State<FeedPage> {
                 .map<DropdownMenuItem<String>>((String value) {
               return DropdownMenuItem<String>(
                 value: value,
-                child: Text(value),
+                child: Text(
+                  value,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               );
             }).toList(),
           ),

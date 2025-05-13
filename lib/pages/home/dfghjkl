@@ -1,334 +1,206 @@
-@override
-Widget build(BuildContext context) {
+ Widget build(BuildContext context) {
   final theme = Theme.of(context);
-
-  if (currentUserId == null) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-        elevation: 0,
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.notifications_off_outlined, size: 80, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            const Text(
-              'Please log in to view notifications',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                // Navigate to login page
-              },
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              child: const Text('Log In'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  return Scaffold(
-    appBar: AppBar(
-      title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.bold)),
-      centerTitle: true,
-      elevation: 0,
-      actions: [
-        IconButton(
-          onPressed: () async => await deleteAllNotifications(context),
-          icon: const Icon(Icons.delete_outline),
-          tooltip: 'Clear all notifications',
-        )
-      ],
-    ),
-    body: StreamBuilder<List<NotificationModel>>(
-      stream: NotificationModel.fetchNotifications(currentUserId!),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (snapshot.hasError) {
-          debugPrint('Stream error: ${snapshot.error}');
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 60, color: theme.colorScheme.error),
-                const SizedBox(height: 16),
-                const Text(
-                  'Something went wrong',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () {
-                    // Refresh the page
-                    setState(() {});
-                  },
-                  child: const Text('Try again'),
-                ),
-              ],
-            ),
-          );
-        }
-
-        final notifications = snapshot.data;
-
-        if (notifications == null || notifications.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.notifications_none_outlined, size: 80, color: Colors.grey[400]),
-                const SizedBox(height: 16),
-                const Text(
-                  'No notifications yet',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'You\'ll see updates here when you get new notifications',
-                  style: TextStyle(fontSize: 14, color: Colors.grey),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          );
-        }
-
-        return ListView.separated(
-          padding: const EdgeInsets.only(top: 8),
-          itemCount: notifications.length,
-          separatorBuilder: (context, index) => const Divider(height: 1, indent: 70),
-          itemBuilder: (context, index) {
-            final notification = notifications[index];
-            final bool isUnread = !notification.isRead;
-
-            // Format timestamp to be more readable
-            final timestamp = DateTime.parse(notification.timestamp);
-            final timeAgo = _getTimeAgo(timestamp);
-
-            // Choose icon based on notification type
-            IconData notificationIcon;
-            Color iconColor;
-
-            switch (notification.type) {
-              case 'friend_request':
-                notificationIcon = Icons.person_add;
-                iconColor = theme.colorScheme.primary;
-                break;
-              case 'text_message':
-                notificationIcon = Icons.message;
-                iconColor = Colors.green;
-                break;
-              default:
-                notificationIcon = Icons.notifications;
-                iconColor = Colors.amber;
-            }
-
-            return Dismissible(
-              key: Key(notification.notificationID),
-              background: Container(
-                color: Colors.red,
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 20),
-                child: const Icon(Icons.delete, color: Colors.white),
-              ),
-              direction: DismissDirection.endToStart,
-              onDismissed: (_) => deleteNotification(context, notification.notificationID),
-              child: Card(
-                margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                elevation: isUnread ? 2 : 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: isUnread
-                      ? BorderSide(color: theme.colorScheme.primary.withOpacity(0.5), width: 1)
-                      : BorderSide.none,
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  leading: CircleAvatar(
-                    backgroundColor: iconColor.withOpacity(0.2),
-                    child: Icon(notificationIcon, color: iconColor),
-                  ),
-                  title: Text(
-                    notification.message,
-                    style: TextStyle(
-                      fontWeight: isUnread ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      timeAgo,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  ),
-                  trailing: isUnread
-                      ? Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        )
-                      : const Icon(Icons.chevron_right, color: Colors.grey),
-                  onTap: () async {
-                    await markAsRead(context, notification.notificationID);
-
-                    switch (notification.type) {
-                      case 'friend_request':
-                        try {
-                          final userDoc = await FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(notification.senderId)
-                              .get();
-
-                          if (!userDoc.exists) {
-                            debugPrint('User not found for ID: ${notification.senderId}');
-                            _showErrorToast('User not found');
-                            return;
-                          }
-
-                          final studentUser = StudentUser.fromFirestore(
-                              userDoc.data()!, userDoc.id);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => SearchedProfile(user: studentUser),
-                            ),
-                          );
-                        } catch (e) {
-                          debugPrint('Error navigating to profile: $e');
-                          _showErrorToast('Failed to load user profile');
-                        }
-                        break;
-                      case 'text_message':
-                        try {
-                          final chat = await ChatCollection()
-                              .chatCollection
-                              .where('participants', whereIn: [
-                            [currentUserId, notification.senderId],
-                            [notification.senderId, currentUserId]
-                          ]).get();
-
-                          if (chat.docs.isEmpty) {
-                            debugPrint('Chat not found for userID: ${notification.senderId}');
-                            _showErrorToast('Chat not found');
-                            return;
-                          }
-
-                          final otherUserName = await StudentUsersCollection()
-                              .getUsername(notification.senderId);
-
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ChatScreen(
-                                chatId: chat.docs.first.id,
-                                otherUsername: otherUserName,
-                                otherUserId: notification.senderId,
-                              ),
-                            ),
-                          );
-                          NotificationModel.deleteNotification(notification.notificationID);
-                        } catch (e) {
-                          debugPrint('Error navigating to chat: $e');
-                          _showErrorToast('Failed to load chat');
-                        }
-                        break;
-                      default:
-                        debugPrint('Unhandled notification type: ${notification.type}');
-                    }
-                  },
-                  onLongPress: () {
-                    showModalBottomSheet(
-                      context: context,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                      ),
-                      builder: (context) => SafeArea(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ListTile(
-                              leading: const Icon(Icons.delete_outline, color: Colors.red),
-                              title: const Text('Delete notification'),
-                              onTap: () async {
-                                Navigator.pop(context);
-                                await deleteNotification(context, notification.notificationID);
-                              },
-                            ),
-                            if (isUnread)
-                              ListTile(
-                                leading: const Icon(Icons.mark_email_read_outlined),
-                                title: const Text('Mark as read'),
-                                onTap: () async {
-                                  Navigator.pop(context);
-                                  await markAsRead(context, notification.notificationID);
-                                },
-                              ),
-                            if (!isUnread)
-                              ListTile(
-                                leading: const Icon(Icons.mark_email_unread_outlined),
-                                title: const Text('Mark as unread'),
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  // Implement mark as unread functionality
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        );
-      },
-    ),
+  return CustomScaffold(
+  appBar: AppBar(title: const Text('')),
+  body: Stack(
+  children: [
+  Padding(
+  padding: const EdgeInsets.all(16.0),
+  child: Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+  Row(
+  mainAxisAlignment: MainAxisAlignment.center,
+  children: [
+  SizedBox(
+  width: MediaQuery.of(context).size.width * 0.85,
+  child: Container(
+  decoration: BoxDecoration(
+  borderRadius: BorderRadius.circular(30),
+  color: theme.colorScheme.surface,
+  boxShadow: [
+  BoxShadow(
+  color: Colors.black.withValues(alpha: 0.1),
+  blurRadius: 10,
+  offset: const Offset(0, 4),
+  ),
+  ],
+  ),
+  child: TextField(
+  controller: _searchController,
+  autofocus: true,
+  decoration: InputDecoration(
+  hintText: "Search users or clubs...",
+  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+  color: theme.colorScheme.onSurface
+      .withValues(alpha: 0.5),
+  ),
+  prefixIcon: IconButton(
+  icon: const Icon(Icons.arrow_back),
+  onPressed: () => Navigator.of(context).pop(),
+  ),
+  suffixIcon: _searchController.text.isNotEmpty
+  ? IconButton(
+  icon: const Icon(Icons.clear),
+  onPressed: () {
+  _searchController.clear();
+  _debouncedSearch('');
+  },
+  )
+      : null,
+  border: OutlineInputBorder(
+  borderRadius: BorderRadius.circular(30),
+  borderSide: BorderSide.none,
+  ),
+  contentPadding:
+  const EdgeInsets.symmetric(vertical: 15),
+  ),
+  onChanged: _debouncedSearch,
+  ),
+  ),
+  ),
+  ],
+  ),
+  const SizedBox(height: 20),
+  // Popular People Section
+  Text(
+  'Popular People',
+  style: theme.textTheme.bodyLarge
+      ?.copyWith(fontWeight: FontWeight.bold),
+  ),
+  const SizedBox(height: 10),
+  SizedBox(
+  height: 120,
+  child: _popularPeople.isEmpty
+  ? const Center(child: Text("No popular people found"))
+      : ListView.builder(
+  scrollDirection: Axis.horizontal,
+  itemCount: _popularPeople.length,
+  itemBuilder: (context, index) {
+  final user = _popularPeople[index];
+  return Container(
+  width: 100,
+  margin: const EdgeInsets.symmetric(horizontal: 8),
+  child: GestureDetector(
+  onTap: () {
+  if (user.userID ==
+  FirebaseAuth.instance.currentUser?.uid) {
+  Navigator.push(
+  context,
+  MaterialPageRoute(
+  builder: (context) => ProfilePage(
+  userId: FirebaseAuth
+      .instance.currentUser!.uid,
+  ),
+  ),
   );
-}
-
-// Helper method to format timestamp
-String _getTimeAgo(DateTime dateTime) {
-  final difference = DateTime.now().difference(dateTime);
-
-  if (difference.inDays > 7) {
-    return DateFormat('MMM d, yyyy').format(dateTime);
-  } else if (difference.inDays > 0) {
-    return '${difference.inDays} ${difference.inDays == 1 ? 'day' : 'days'} ago';
-  } else if (difference.inHours > 0) {
-    return '${difference.inHours} ${difference.inHours == 1 ? 'hour' : 'hours'} ago';
-  } else if (difference.inMinutes > 0) {
-    return '${difference.inMinutes} ${difference.inMinutes == 1 ? 'minute' : 'minutes'} ago';
   } else {
-    return 'Just now';
-  }
-}
-
-// Show toast message
-void _showErrorToast(String message) {
-  Fluttertoast.showToast(
-    msg: message,
-    backgroundColor: Colors.red[700],
-    textColor: Colors.white,
-    toastLength: Toast.LENGTH_SHORT,
-    gravity: ToastGravity.BOTTOM,
+  Navigator.push(
+  context,
+  MaterialPageRoute(
+  builder: (context) =>
+  SearchedProfile(user: user),
+  ),
   );
-}
+  }
+  },
+  child: Column(
+  children: [
+  CircleAvatar(
+  radius: 40,
+  backgroundImage: user.profilePicture
+      .isNotEmpty
+  ? NetworkImage(user.profilePicture)
+      : const AssetImage(
+  'assets/profile_avatars/av1.png')
+  as ImageProvider,
+  ),
+  const SizedBox(height: 8),
+  Text(
+  user.username,
+  style: theme.textTheme.bodySmall,
+  textAlign: TextAlign.center,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  ),
+  ],
+  ),
+  ),
+  );
+  },
+  ),
+  ),
+  const SizedBox(height: 20),
+  // Popular Clubs Section
+  Text(
+  'Popular Clubs',
+  style: theme.textTheme.bodyLarge
+      ?.copyWith(fontWeight: FontWeight.bold),
+  ),
+  const SizedBox(height: 10),
+  SizedBox(
+  height: 120,
+  child: _popularClubs.isEmpty
+  ? const Center(child: Text("No popular clubs found"))
+      : ListView.builder(
+  scrollDirection: Axis.horizontal,
+  itemCount: _popularClubs.length,
+  itemBuilder: (context, index) {
+  final club = _popularClubs[index];
+  return Container(
+  width: 100,
+  margin: const EdgeInsets.symmetric(horizontal: 8),
+  child: GestureDetector(
+  onTap: () {
+  club.status == 'active'
+  ? Navigator.push(
+  context,
+  MaterialPageRoute(
+  builder: (context) =>
+  ClubProfilePage(club: club),
+  ),
+  )
+      : Fluttertoast.showToast(
+  msg: 'This club is pending approval',
+  toastLength: Toast.LENGTH_SHORT,
+  gravity: ToastGravity.BOTTOM,
+  backgroundColor: Colors.red,
+  textColor: Colors.white,
+  );
+  },
+  child: Column(
+  children: [
+  CircleAvatar(
+  radius: 40,
+  backgroundImage: club.clubPicture
+      .isNotEmpty
+  ? NetworkImage(club.clubPicture)
+      : const AssetImage(
+  'assets/club_default.png')
+  as ImageProvider,
+  ),
+  const SizedBox(height: 8),
+  Text(
+  club.clubName,
+  style: theme.textTheme.bodySmall,
+  textAlign: TextAlign.center,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  ),
+  ],
+  ),
+  ),
+  );
+  },
+  ),
+  ),
+  const SizedBox(height: 100),
+  ],
+  ),
+  ),
+  // ... (rest of the Stack children remain unchanged)
+  ],
+  ),
+  );
+  }
+  }

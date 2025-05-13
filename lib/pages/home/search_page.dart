@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -27,6 +28,15 @@ class _SearchPageState extends State<SearchPage> {
   bool _isLoading = false;
   String? _lastQuery;
   Timer? _debounceTimer;
+  List<StudentUser> _popularPeople = [];
+  List<Club> _popularClubs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchPopularPeople();
+    _fetchPopularClubs();
+  }
 
   @override
   void dispose() {
@@ -101,6 +111,111 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
+  Future<void> _fetchPopularPeople() async {
+    try {
+      final usersSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .orderBy('popularityScore', descending: true)
+          .limit(10)
+          .get();
+      print('Fetched ${usersSnapshot.docs.length} popular users');
+
+      final popularPeople = <StudentUser>[];
+      for (var userDoc in usersSnapshot.docs) {
+        final userId = userDoc.id;
+        final userData = userDoc.data();
+        print('User: $userId, Data: $userData');
+        try {
+          final user = StudentUser.fromFirestore(userData, userId);
+          popularPeople.add(user);
+        } catch (e) {
+          print('Error processing user $userId: $e');
+          continue;
+        }
+      }
+
+      setState(() {
+        _popularPeople = popularPeople;
+        print(
+            'Popular people (ordered): ${_popularPeople.map((u) => "${u.username} (Score: ${u.popularityScore}, FriendCount: ${u.friendCount})").toList()}');
+      });
+    } catch (e) {
+      print('Error fetching popular people: $e');
+      Fluttertoast.showToast(
+        msg: "Error fetching popular people",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+    }
+  }
+
+  Future<void> _fetchPopularClubs() async {
+    try {
+      final clubsSnapshot = await FirebaseFirestore.instance
+          .collection('clubs')
+          .where('status', isEqualTo: 'active')
+          .get();
+      List<Map<String, dynamic>> clubScores = [];
+
+      for (var clubDoc in clubsSnapshot.docs) {
+        final clubId = clubDoc.id;
+        final clubData = clubDoc.data();
+
+        // Count members
+        final membersSnapshot = await FirebaseFirestore.instance
+            .collection('clubs')
+            .doc(clubId)
+            .collection('members')
+            .get();
+        final memberCount = membersSnapshot.docs.length;
+
+        // Count events
+        final eventsSnapshot = await FirebaseFirestore.instance
+            .collection('events')
+            .where('clubID', isEqualTo: clubId)
+            .where('happened', isEqualTo: false)
+            .get();
+        final eventCount = eventsSnapshot.docs.length;
+
+        // Count total event registrations
+        int registrationCount = 0;
+        for (var eventDoc in eventsSnapshot.docs) {
+          final engagementsSnapshot = await FirebaseFirestore.instance
+              .collection('events')
+              .doc(eventDoc.id)
+              .collection('engagements')
+              .get();
+          registrationCount += engagementsSnapshot.docs.length;
+        }
+
+        // Calculate a popularity score
+        final score = (memberCount * 2) + eventCount + registrationCount;
+        clubScores.add({
+          'club': Club.fromFirestore(clubData, clubId),
+          'score': score,
+        });
+      }
+
+      // Sort by score and limit to top 10
+      clubScores.sort((a, b) => b['score'].compareTo(a['score']));
+      setState(() {
+        _popularClubs =
+            clubScores.take(10).map((e) => e['club'] as Club).toList();
+      });
+    } catch (e) {
+      print('Error fetching popular clubs: $e');
+      Fluttertoast.showToast(
+        msg: "Error fetching popular clubs",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -166,42 +281,137 @@ class _SearchPageState extends State<SearchPage> {
                   ],
                 ),
                 const SizedBox(height: 20),
+                // Popular People Section
                 Text(
-                  'Find by category',
+                  'Popular People',
                   style: theme.textTheme.bodyLarge
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
-                Expanded(
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      CategoryCard(
-                          label: 'Entertainment',
-                          imagePath: 'assets/entertainment.png',
-                          onTap: () {}),
-                      CategoryCard(
-                          label: 'Social',
-                          imagePath: 'assets/social.png',
-                          onTap: () {}),
-                      CategoryCard(
-                          label: 'Food',
-                          imagePath: 'assets/food.png',
-                          onTap: () {}),
-                      CategoryCard(
-                          label: 'Sports',
-                          imagePath: 'assets/sport.png',
-                          onTap: () {}),
-                      CategoryCard(
-                          label: 'Music',
-                          imagePath: 'assets/music.png',
-                          onTap: () {}),
-                      CategoryCard(
-                          label: 'Academic',
-                          imagePath: 'assets/study.png',
-                          onTap: () {}),
-                    ],
-                  ),
+                SizedBox(
+                  height: 120,
+                  child: _popularPeople.isEmpty
+                      ? const Center(child: Text("No popular people found"))
+                      : ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _popularPeople.length,
+                          itemBuilder: (context, index) {
+                            final user = _popularPeople[index];
+                            return Container(
+                              width: 100,
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
+                              child: GestureDetector(
+                                onTap: () {
+                                  if (user.userID ==
+                                      FirebaseAuth.instance.currentUser?.uid) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => ProfilePage(
+                                          userId: FirebaseAuth
+                                              .instance.currentUser!.uid,
+                                        ),
+                                      ),
+                                    );
+                                  } else {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            SearchedProfile(user: user),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: Column(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 40,
+                                      backgroundImage: user
+                                              .profilePicture.isNotEmpty
+                                          ? NetworkImage(user.profilePicture)
+                                          : const AssetImage(
+                                                  'assets/profile_avatars/av1.png')
+                                              as ImageProvider,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      user.username,
+                                      style: theme.textTheme.bodySmall,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                const SizedBox(height: 20),
+                // Popular Clubs Section
+                Text(
+                  'Popular Clubs',
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 120,
+                  child: _popularClubs.isEmpty
+                      ? const Center(child: Text("No popular clubs found"))
+                      : ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _popularClubs.length,
+                          itemBuilder: (context, index) {
+                            final club = _popularClubs[index];
+                            return Container(
+                              width: 100,
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
+                              child: GestureDetector(
+                                onTap: () {
+                                  club.status == 'active'
+                                      ? Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                ClubProfilePage(club: club),
+                                          ),
+                                        )
+                                      : Fluttertoast.showToast(
+                                          msg: 'This club is pending approval',
+                                          toastLength: Toast.LENGTH_SHORT,
+                                          gravity: ToastGravity.BOTTOM,
+                                          backgroundColor: Colors.red,
+                                          textColor: Colors.white,
+                                        );
+                                },
+                                child: Column(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 40,
+                                      backgroundImage:
+                                          club.clubImageUrl.isNotEmpty
+                                              ? NetworkImage(club.clubImageUrl)
+                                              : const AssetImage(
+                                                      'assets/club_default.png')
+                                                  as ImageProvider,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      club.clubName,
+                                      style: theme.textTheme.bodySmall,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                 ),
                 const SizedBox(height: 100),
               ],
@@ -258,7 +468,7 @@ class _SearchPageState extends State<SearchPage> {
                               horizontal: 16.0, vertical: 4.0),
                           leading: CircleAvatar(
                             backgroundImage: profilePicture.isNotEmpty
-                                ? AssetImage(profilePicture)
+                                ? NetworkImage(profilePicture)
                                 : const AssetImage(
                                         'assets/profile_avatars/av1.png')
                                     as ImageProvider,
@@ -329,82 +539,6 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class CategoryCard extends StatelessWidget {
-  final String label;
-  final String imagePath;
-  final VoidCallback onTap;
-
-  const CategoryCard(
-      {Key? key,
-      required this.label,
-      required this.imagePath,
-      required this.onTap})
-      : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 150,
-        height: 100,
-        margin: const EdgeInsets.symmetric(horizontal: 7.0),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20.0),
-          color: theme.cardColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 5,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20.0),
-          child: Stack(
-            children: [
-              Image.asset(
-                imagePath,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.6),
-                    ],
-                  ),
-                ),
-              ),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

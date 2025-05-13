@@ -1,9 +1,9 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class RecommendationService {
-  static const String baseUrl =
-      'https://event-prediction-unihub-fb067f672467.herokuapp.com';
+  static const String baseUrl = 'http://192.168.100.240:5000';
 
   static Future<Map<String, List<String>>> fetchFeed(String userId) async {
     final response = await http.get(Uri.parse('$baseUrl/feed/$userId'));

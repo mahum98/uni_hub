@@ -5,7 +5,8 @@ import 'package:http/http.dart' as http;
 
 class PredictionService {
   //static const String apiUrl = 'https://68f5-111-68-99-41.ngrok-free.app';
-  static const String apiUrl ='https://event-prediction-unihub-fb067f672467.herokuapp.com';
+  static const String apiUrl = 'http://192.168.100.240:5000';
+  //'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
   Future<Map<String, dynamic>> makePrediction({
     required String eventDate,
@@ -19,7 +20,7 @@ class PredictionService {
       // Parse eventDate and eventTime
       final startDateTime = DateTime.parse('$eventDate $eventTime');
       final endDateTime =
-      startDateTime.add(Duration(minutes: (duration * 60).round()));
+          startDateTime.add(Duration(minutes: (duration * 60).round()));
 
       // Format to ISO 8601 UTC
       final formattedEventDate = startDateTime.toUtc().toIso8601String();
@@ -35,8 +36,7 @@ class PredictionService {
       };
       print("Request Payload: $data");
 
-      final response = await http
-          .post(
+      final response = await http.post(
         Uri.parse('$apiUrl/predict'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
@@ -71,7 +71,7 @@ class PredictionService {
     try {
       final startDateTime = DateTime.parse('$eventDate $eventTime');
       final endDateTime =
-      startDateTime.add(Duration(minutes: (duration * 60).round()));
+          startDateTime.add(Duration(minutes: (duration * 60).round()));
       final formattedEventDate = startDateTime.toUtc().toIso8601String();
       final formattedEndDate = endDateTime.toUtc().toIso8601String();
 
@@ -84,8 +84,7 @@ class PredictionService {
         'registrationLimit': registrationLimit ?? 100,
       };
 
-      final response = await http
-          .post(
+      final response = await http.post(
         Uri.parse('$apiUrl/suggest'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
@@ -96,7 +95,7 @@ class PredictionService {
         final result = jsonDecode(response.body);
         if (result['timeslots'] != null) {
           final timeslots =
-          List<Map<String, dynamic>>.from(result['timeslots']);
+              List<Map<String, dynamic>>.from(result['timeslots']);
           for (var timeslot in timeslots) {
             timeslot['reasons'] ??= [];
           }

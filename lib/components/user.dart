@@ -41,6 +41,7 @@ class StudentUser {
   final String department;
   final String about;
   List interests;
+  final int popularityScore;
 
   StudentUser({
     required this.userID,
@@ -52,6 +53,7 @@ class StudentUser {
     this.department = 'not specified',
     this.about = 'hello there!',
     required this.interests,
+    required this.popularityScore,
   });
 
   // Factory method to create a User instance from Firestore document
@@ -66,6 +68,7 @@ class StudentUser {
       department: data['department'] ?? 'not specified',
       about: data['about'] ?? 'hello there!',
       interests: data['interests'] ?? [],
+      popularityScore: data['popularityScore'] ?? 0,
     );
   }
 
@@ -80,7 +83,8 @@ class StudentUser {
       'friendCount': friendCount,
       'department': department,
       'about': about,
-      'interests': interests
+      'interests': interests,
+      'popularityScore': popularityScore,
     };
   }
 }

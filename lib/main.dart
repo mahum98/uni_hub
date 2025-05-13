@@ -1,18 +1,20 @@
 import 'dart:async';
+import 'dart:math';
+
 import 'package:app_links/app_links.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uni_hub/pages/events/event_page_loader.dart';
 import 'package:uni_hub/themes/theme_data.dart';
+
 import 'authentication/start_page.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'dart:math';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -65,29 +67,95 @@ Future<void> main() async {
     androidProvider: AndroidProvider.debug,
   );
   //checkConnectivity();
+  await updatePopularityScores();
   runApp(MyApp());
 }
 
+Future<void> updatePopularityScores() async {
+  try {
+    // Check if scores need updating
+    final flagDoc = await FirebaseFirestore.instance
+        .collection('metadata')
+        .doc('popularityUpdated')
+        .get();
+    if (flagDoc.exists && flagDoc.data()!['updated'] == true) {
+      print('Popularity scores already updated, skipping...');
+      return;
+    }
+
+    final usersSnapshot =
+        await FirebaseFirestore.instance.collection('users').get();
+    print('Updating popularity scores for ${usersSnapshot.docs.length} users');
+
+    final batch = FirebaseFirestore.instance.batch();
+    for (var userDoc in usersSnapshot.docs) {
+      final userId = userDoc.id;
+      final userData = userDoc.data();
+      final friendCount = userData['friendCount'] ?? 0;
+
+      // Fetch engagement count (requires index)
+      final engagementsSnapshot = await FirebaseFirestore.instance
+          .collectionGroup('engagements')
+          .where('userID', isEqualTo: userId)
+          .get();
+      final engagementCount = engagementsSnapshot.docs.length;
+
+      final popularityScore = (friendCount * 2) + engagementCount;
+      batch.update(
+        FirebaseFirestore.instance.collection('users').doc(userId),
+        {'popularityScore': popularityScore},
+      );
+    }
+
+    await batch.commit();
+    print('Popularity scores updated successfully');
+
+    await FirebaseFirestore.instance
+        .collection('metadata')
+        .doc('popularityUpdated')
+        .set({'updated': true});
+  } catch (e) {
+    print('Error updating popularity scores: $e');
+  }
+}
 
 Future<void> seedDummyData() async {
   final firestore = FirebaseFirestore.instance;
   final random = Random();
 
   final interests = [
-    'Sports', 'Music', 'Photography', 'Tech', 'Art',
-    'Gaming', 'Travel', 'Food', 'Literature',
+    'Sports',
+    'Music',
+    'Photography',
+    'Tech',
+    'Art',
+    'Gaming',
+    'Travel',
+    'Food',
+    'Literature',
   ];
 
   final departments = [
-    'Computer Science', 'Art and Design', 'Business Studies',
-    'Electrical and Mechanical Engineering', 'Physics',
-    'Chemistry', 'Biological and Environmental Sciences',
-    'Psychology', 'Mathematics', 'Education',
+    'Computer Science',
+    'Art and Design',
+    'Business Studies',
+    'Electrical and Mechanical Engineering',
+    'Physics',
+    'Chemistry',
+    'Biological and Environmental Sciences',
+    'Psychology',
+    'Mathematics',
+    'Education',
   ];
 
   final eventTypes = [
-    'Workshop', 'Seminar', 'Meetup', 'Fair',
-    'Competition', 'Activity', 'Other',
+    'Workshop',
+    'Seminar',
+    'Meetup',
+    'Fair',
+    'Competition',
+    'Activity',
+    'Other',
   ];
 
   // Create 5 Clubs
@@ -121,7 +189,8 @@ Future<void> seedDummyData() async {
       'friendCount': random.nextInt(50),
       'department': departments[random.nextInt(departments.length)],
       'about': 'About user $i',
-      'interests': List.generate(3, (_) => interests[random.nextInt(interests.length)]),
+      'interests':
+          List.generate(3, (_) => interests[random.nextInt(interests.length)]),
     });
     userIDs.add(userRef.id);
   }
@@ -138,8 +207,10 @@ Future<void> seedDummyData() async {
       'description': 'Description for event $i',
       'tags': ['fun', 'tech', '2025'],
       'location': 'Hall ${i + 1}',
-      'eventDate': Timestamp.fromDate(DateTime.now().add(Duration(days: i + 1))),
-      'endDate': Timestamp.fromDate(DateTime.now().add(Duration(days: i + 1, hours: 2))),
+      'eventDate':
+          Timestamp.fromDate(DateTime.now().add(Duration(days: i + 1))),
+      'endDate': Timestamp.fromDate(
+          DateTime.now().add(Duration(days: i + 1, hours: 2))),
       'isAllDay': false,
       'isPublic': true,
       'postedBy': 'user${random.nextInt(15)}',
@@ -205,7 +276,8 @@ class _MyAppState extends State<MyApp> {
 
   void _handleDeepLink(Uri uri) {
     if (uri.scheme == 'unihub' && uri.host == 'event') {
-      final eventId = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : null;
+      final eventId =
+          uri.pathSegments.isNotEmpty ? uri.pathSegments.last : null;
       if (eventId != null && navigatorKey.currentState != null) {
         navigatorKey.currentState!.push(
           MaterialPageRoute(
@@ -215,6 +287,7 @@ class _MyAppState extends State<MyApp> {
       }
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
