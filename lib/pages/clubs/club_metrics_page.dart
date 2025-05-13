@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -20,10 +22,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
   bool _isLoading = false;
   String? _error;
 
-  // Initial metrics
+  // Metrics
   Map<String, dynamic>? _clubHealthData;
-  Map<String, dynamic>? _memberEngagementData;
   List<Map<String, dynamic>> _allFeedback = [];
+  Map<String, dynamic>? _tagCloudData;
   int _totalLikes = 0;
   int _totalMembers = 0;
   List<Event> _events = [];
@@ -42,11 +44,12 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
   Future<void> _fetchClubMetrics() async {
     setState(() => _isLoading = true);
     try {
-      // Fetch health and engagement
+      // Fetch club health
       _clubHealthData =
           await FeedbackService().getClubHealthReport(widget.clubId);
-      _memberEngagementData =
-          await FeedbackService().getMemberEngagementData(widget.clubId);
+
+      // Fetch tag cloud
+      _tagCloudData = await FeedbackService().getFeedbackTagCloud();
 
       // Fetch events
       final eventSnap = await FirebaseFirestore.instance
@@ -79,7 +82,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
     } catch (e) {
       setState(() {
         _isLoading = false;
-        _error = e.toString();
+        _error = 'Error: ${e.toString()}';
       });
     }
   }
@@ -98,39 +101,356 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       final start = _dateRange!.start;
       final end = _dateRange!.end;
 
-      final snapshot = await FirebaseFirestore.instance
-          .collection('events')
-          .where('clubID', isEqualTo: widget.clubId)
-          .where('eventDate', isGreaterThanOrEqualTo: start)
-          .where('eventDate', isLessThanOrEqualTo: end)
-          .get();
+      if (_reportType == 'Attendance') {
+        final snapshot = await FirebaseFirestore.instance
+            .collection('events')
+            .where('clubID', isEqualTo: widget.clubId)
+            .where('eventDate', isGreaterThanOrEqualTo: start)
+            .where('eventDate', isLessThanOrEqualTo: end)
+            .get();
 
-      if (snapshot.docs.isEmpty) {
-        setState(() {
-          _isLoading = false;
-        });
-        setState(() => _error = 'No data available for selected range.');
-        return;
+        if (snapshot.docs.isEmpty) {
+          setState(() {
+            _isLoading = false;
+            _error = 'No events available for selected range.';
+          });
+          return;
+        }
+
+        _reportData = snapshot.docs.map((d) {
+          final data = d.data();
+          return {
+            'Event': data['eventName'] ?? 'Unnamed Event',
+            'Date': DateFormat('yyyy-MM-dd')
+                .format((data['eventDate'] as Timestamp).toDate()),
+            'Registrations': data['registrationLimit'] as int? ?? 0,
+            'Attendance': data['attendance'] as int? ?? 0,
+          };
+        }).toList();
+      } else if (_reportType == 'Feedback') {
+        final snapshot = await FirebaseFirestore.instance
+            .collection('events')
+            .where('clubID', isEqualTo: widget.clubId)
+            .where('eventDate', isGreaterThanOrEqualTo: start)
+            .where('eventDate', isLessThanOrEqualTo: end)
+            .get();
+
+        if (snapshot.docs.isEmpty) {
+          setState(() {
+            _isLoading = false;
+            _error = 'No events with feedback available for selected range.';
+          });
+          return;
+        }
+
+        List<Map<String, dynamic>> feedbackData = [];
+        for (var doc in snapshot.docs) {
+          final eventData = doc.data();
+          final feedbackSnapshot = await FirebaseFirestore.instance
+              .collection('events')
+              .doc(doc.id)
+              .collection('feedback')
+              .get();
+
+          for (var fb in feedbackSnapshot.docs) {
+            final fbData = fb.data();
+            feedbackData.add({
+              'Event': eventData['eventName'] ?? 'Unnamed Event',
+              'Date': DateFormat('yyyy-MM-dd')
+                  .format((eventData['eventDate'] as Timestamp).toDate()),
+              'Rating': fbData['rating'] as int? ?? 0,
+              'Comment': fbData['comment'] as String? ?? '',
+            });
+          }
+        }
+
+        if (feedbackData.isEmpty) {
+          setState(() {
+            _isLoading = false;
+            _error = 'No feedback available for selected range.';
+          });
+          return;
+        }
+
+        _reportData = feedbackData;
       }
-
-      _reportData = snapshot.docs.map((d) {
-        final data = d.data();
-        return {
-          'Event': data['eventName'] ?? '',
-          'Date': DateFormat('yyyy-MM-dd')
-              .format((data['eventDate'] as Timestamp).toDate()),
-          'Regs': (data['registeredUsers'] as List<dynamic>?)?.length ?? 0,
-          'Attnd': data['attendedCount'] as int? ?? 0,
-        };
-      }).toList();
 
       setState(() => _isLoading = false);
     } catch (e) {
       setState(() {
         _isLoading = false;
-        _error = e.toString();
+        _error = 'Error generating report: ${e.toString()}';
       });
     }
+  }
+
+  Widget _buildRegistrationVsAttendanceGraph() {
+    if (_events.isEmpty) {
+      return Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('No event data available for graph.'),
+        ),
+      );
+    }
+
+    // Prepare data for the graph
+    final sortedEvents = _events
+      ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
+
+    final spotsRegistered = <FlSpot>[];
+    final spotsAttended = <FlSpot>[];
+    final eventLabels = <String>[];
+
+    for (int i = 0; i < sortedEvents.length; i++) {
+      final event = sortedEvents[i];
+      spotsRegistered
+          .add(FlSpot(i.toDouble(), event.registrationLimit!.toDouble()));
+      spotsAttended.add(FlSpot(i.toDouble(), event.attendance.toDouble()));
+      eventLabels.add(event.eventName.length > 10
+          ? '${event.eventName.substring(0, 10)}...'
+          : event.eventName);
+    }
+
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Registrations vs Attendance',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 200,
+              child: LineChart(
+                LineChartData(
+                  gridData: const FlGridData(show: true),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 40,
+                        getTitlesWidget: (value, meta) {
+                          return Text(
+                            value.toInt().toString(),
+                            style: const TextStyle(fontSize: 12),
+                          );
+                        },
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 60,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index >= 0 && index < eventLabels.length) {
+                            return SideTitleWidget(
+                              axisSide: meta.axisSide,
+                              child: Transform.rotate(
+                                angle: -45 * 3.14159 / 180,
+                                child: Text(
+                                  eventLabels[index],
+                                  style: const TextStyle(fontSize: 10),
+                                ),
+                              ),
+                            );
+                          }
+                          return const Text('');
+                        },
+                      ),
+                    ),
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                  ),
+                  borderData: FlBorderData(show: true),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spotsRegistered,
+                      isCurved: true,
+                      color: Colors.blue,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: true),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: Colors.blue.withOpacity(0.1),
+                      ),
+                    ),
+                    LineChartBarData(
+                      spots: spotsAttended,
+                      isCurved: true,
+                      color: Colors.green,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: true),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: Colors.green.withOpacity(0.1),
+                      ),
+                    ),
+                  ],
+                  minY: 0,
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      HorizontalLine(
+                        y: 0,
+                        color: Colors.grey.withOpacity(0.5),
+                        strokeWidth: 1,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildLegend(color: Colors.blue, text: 'Registrations'),
+                const SizedBox(width: 16),
+                _buildLegend(color: Colors.green, text: 'Attendance'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAttendanceTrackingGraph() {
+    if (_events.isEmpty) {
+      return Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('No event data available for graph.'),
+        ),
+      );
+    }
+
+    // Prepare data for the graph
+    final sortedEvents = _events
+      ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
+
+    final spots = <FlSpot>[];
+    final dateLabels = <String>[];
+
+    for (int i = 0; i < sortedEvents.length; i++) {
+      final event = sortedEvents[i];
+      spots.add(FlSpot(i.toDouble(), event.attendance.toDouble()));
+      dateLabels.add(DateFormat('MM-dd').format(event.eventDate.toDate()));
+    }
+
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Attendance Tracking',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 200,
+              child: LineChart(
+                LineChartData(
+                  gridData: const FlGridData(show: true),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 40,
+                        getTitlesWidget: (value, meta) {
+                          return Text(
+                            value.toInt().toString(),
+                            style: const TextStyle(fontSize: 12),
+                          );
+                        },
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 40,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index >= 0 && index < dateLabels.length) {
+                            return SideTitleWidget(
+                              axisSide: meta.axisSide,
+                              child: Text(
+                                dateLabels[index],
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            );
+                          }
+                          return const Text('');
+                        },
+                      ),
+                    ),
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                  ),
+                  borderData: FlBorderData(show: true),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      color: Colors.green,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: true),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: Colors.green.withOpacity(0.1),
+                      ),
+                    ),
+                  ],
+                  minY: 0,
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      HorizontalLine(
+                        y: 0,
+                        color: Colors.grey.withOpacity(0.5),
+                        strokeWidth: 1,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+// Helper method for legend
+  Widget _buildLegend({required Color color, required String text}) {
+    return Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          color: color,
+        ),
+        const SizedBox(width: 4),
+        Text(text, style: const TextStyle(fontSize: 12)),
+      ],
+    );
   }
 
   Future<void> _shareReport() async {
@@ -139,54 +459,67 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       return;
     }
     final csv = StringBuffer();
-    csv.writeln(_reportData.first.keys.join(','));
+    csv.writeln('Event,Date,Registrations,Attendance');
     for (var row in _reportData) {
-      csv.writeln(row.values.join(','));
+      csv.writeln(
+          '${row['Event']},${row['Date']},${row['Registrations']},${row['Attendance']}');
     }
     final dir = await getTemporaryDirectory();
-    final xfile = XFile('${dir.path}/report.csv');
-    Share.shareXFiles([xfile], text: 'Here is the report!');
+    final file =
+        await File('${dir.path}/club_report.csv').writeAsString(csv.toString());
+    await Share.shareXFiles([XFile(file.path)], text: 'Club Metrics Report');
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Club Metrics'),
+        title: const Text('Club Dashboard'),
+        elevation: 0,
+        backgroundColor: Theme.of(context).primaryColor,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _isLoading ? null : _fetchClubMetrics,
+            tooltip: 'Refresh Metrics',
           ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(_error!,
-                          style: const TextStyle(color: Colors.red)),
-                    ),
-                  _buildClubHealthSummary(),
-                  const SizedBox(height: 16),
-                  _buildMemberEngagementSection(),
-                  const SizedBox(height: 16),
-                  _buildMembershipSection(),
-                  const SizedBox(height: 16),
-                  _buildEngagementSection(),
-                  const SizedBox(height: 16),
-                  _buildFeedbackSection(),
-                  const Divider(height: 32),
-                  _buildReportControls(),
-                  const SizedBox(height: 16),
-                  if (_reportData.isNotEmpty) _buildReportTable(),
-                ],
+          : RefreshIndicator(
+              onRefresh: _fetchClubMetrics,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_error != null)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.red[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(_error!,
+                            style: const TextStyle(color: Colors.red)),
+                      ),
+                    _buildClubHealthSummary(),
+                    const SizedBox(height: 16),
+                    _buildFeedbackTagCloud(),
+                    const SizedBox(height: 16),
+                    _buildMembershipSection(),
+                    const SizedBox(height: 16),
+                    _buildEngagementSection(),
+                    const SizedBox(height: 16),
+                    _buildFeedbackSection(),
+                    const Divider(height: 32),
+                    _buildReportControls(),
+                    const SizedBox(height: 16),
+                    if (_reportData.isNotEmpty) _buildReportTable(),
+                  ],
+                ),
               ),
             ),
     );
@@ -197,59 +530,86 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
     final eventsH = _clubHealthData?['events_hosted_last_30_days'] ?? 0;
     final avgT = _clubHealthData?['average_turnout_percentage'] ?? 0.0;
     final taskC = _clubHealthData?['task_completion_rate'] ?? 0.0;
+    final engagement = _clubHealthData?['member_engagement_score'] ?? 0.0;
+
     return Card(
+      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Club Health', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text('New Members (30d): $newM'),
-            Text('Events Hosted (30d): $eventsH'),
-            Text('Avg Turnout: ${avgT.toStringAsFixed(1)}%'),
-            Text('Task Completion: ${taskC.toStringAsFixed(1)}%'),
+            Text('Club Health',
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            _buildMetricRow(
+                Icons.person_add, 'New Members (30d)', newM.toString()),
+            _buildMetricRow(
+                Icons.event, 'Events Hosted (30d)', eventsH.toString()),
+            _buildMetricRow(
+                Icons.percent, 'Avg Turnout', '${avgT.toStringAsFixed(1)}%'),
+            _buildMetricRow(
+                Icons.task, 'Task Completion', '${taskC.toStringAsFixed(1)}%'),
+            _buildMetricRow(Icons.group, 'Engagement Score',
+                '${engagement.toStringAsFixed(1)}%'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMemberEngagementSection() {
-    final act =
-        (_memberEngagementData?['active_members']?.length ?? 0).toDouble();
-    final ina =
-        (_memberEngagementData?['inactive_members']?.length ?? 0).toDouble();
+  Widget _buildMetricRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, color: Theme.of(context).primaryColor, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedbackTagCloud() {
+    final tags = _tagCloudData?['tags'] as List<dynamic>? ?? [];
+    if (tags.isEmpty) {
+      return Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('No tag cloud data available.'),
+        ),
+      );
+    }
+
     return Card(
+      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Member Engagement',
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 180,
-              child: PieChart(
-                PieChartData(
-                  sections: [
-                    PieChartSectionData(
-                        value: act,
-                        color: Colors.green,
-                        title: 'Active\n${act.toInt()}'),
-                    PieChartSectionData(
-                        value: ina,
-                        color: Colors.red,
-                        title: 'Inactive\n${ina.toInt()}'),
-                  ],
-                  centerSpaceRadius: 40,
-                ),
-              ),
+            Text('Feedback Tag Cloud',
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: tags.take(10).map((tag) {
+                final word = tag['word'] as String;
+                final count = tag['count'] as int;
+                return Chip(
+                  label: Text('$word ($count)'),
+                  backgroundColor:
+                      Theme.of(context).primaryColor.withOpacity(0.1),
+                  labelStyle: TextStyle(color: Theme.of(context).primaryColor),
+                );
+              }).toList(),
             ),
           ],
         ),
@@ -259,34 +619,40 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
 
   Widget _buildMembershipSection() {
     return Card(
+      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
       child: ListTile(
         leading: const Icon(Icons.group, size: 32, color: Colors.blue),
-        title: Text('Total Members'),
-        trailing: Text('$_totalMembers',
-            style: Theme.of(context).textTheme.titleLarge),
+        title: const Text('Total Members'),
+        trailing: Text(
+          '$_totalMembers',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
     );
   }
 
   Widget _buildEngagementSection() {
     return Card(
+      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
       child: ListTile(
         leading: const Icon(Icons.thumb_up, size: 32, color: Colors.green),
-        title: Text('Total Likes'),
-        trailing:
-            Text('$_totalLikes', style: Theme.of(context).textTheme.titleLarge),
+        title: const Text('Total Likes'),
+        trailing: Text(
+          '$_totalLikes',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
     );
   }
 
   Widget _buildFeedbackSection() {
     if (_allFeedback.isEmpty) {
-      return const Card(
-        child: Padding(
+      return Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: const Padding(
           padding: EdgeInsets.all(16),
           child: Text('No feedback available.'),
         ),
@@ -297,19 +663,22 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
             _allFeedback.length;
     final flaggedCount =
         _allFeedback.where((f) => f['isFlagged'] == true).length;
+
     return Card(
+      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Feedback Analysis',
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text('Avg Rating: ${avgRating.toStringAsFixed(1)}/5'),
-            Text('Flagged Comments: $flaggedCount'),
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            _buildMetricRow(
+                Icons.star, 'Avg Rating', '${avgRating.toStringAsFixed(1)}/5'),
+            _buildMetricRow(
+                Icons.flag, 'Flagged Comments', flaggedCount.toString()),
           ],
         ),
       ),
@@ -318,69 +687,132 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
 
   Widget _buildReportControls() {
     return Card(
+      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Generate Report',
-              style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: _reportType,
-                onChanged: (v) => setState(() => _reportType = v!),
-                items: ['Attendance', 'Feedback']
-                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                    .toList(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Generate Report',
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            // Use Column instead of Row to stack elements vertically
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<String>(
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    labelText: 'Report Type',
+                    labelStyle:
+                        TextStyle(color: Theme.of(context).primaryColor),
+                  ),
+                  value: _reportType,
+                  onChanged: (v) => setState(() => _reportType = v!),
+                  items: ['Attendance', 'Feedback']
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  isExpanded: true,
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final dr = await showDateRangePicker(
+                      context: context,
+                      firstDate:
+                          DateTime.now().subtract(const Duration(days: 365)),
+                      lastDate: DateTime.now(),
+                      builder: (context, child) {
+                        return Theme(
+                          data: Theme.of(context).copyWith(
+                            colorScheme: ColorScheme.light(
+                              primary: Theme.of(context).primaryColor,
+                            ),
+                          ),
+                          child: child!,
+                        );
+                      },
+                    );
+                    if (dr != null) setState(() => _dateRange = dr);
+                  },
+                  icon: const Icon(Icons.date_range),
+                  label: Text(
+                    _dateRange == null
+                        ? 'Select Date Range'
+                        : '${DateFormat.yMd().format(_dateRange!.start)} - ${DateFormat.yMd().format(_dateRange!.end)}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 48),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _generateReport,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
               ),
+              child: const Text('Generate Report'),
             ),
-            const SizedBox(width: 12),
-            ElevatedButton.icon(
-              onPressed: () async {
-                final dr = await showDateRangePicker(
-                  context: context,
-                  firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                  lastDate: DateTime.now(),
-                );
-                if (dr != null) setState(() => _dateRange = dr);
-              },
-              icon: const Icon(Icons.date_range),
-              label: Text(_dateRange == null
-                  ? 'Select Range'
-                  : '${DateFormat.yMd().format(_dateRange!.start)} - ${DateFormat.yMd().format(_dateRange!.end)}'),
-            ),
-          ]),
-          const SizedBox(height: 12),
-          ElevatedButton(
-              onPressed: _generateReport, child: const Text('Generate')),
-          const SizedBox(height: 8),
-          if (_reportData.isNotEmpty)
-            ElevatedButton.icon(
-              onPressed: _shareReport,
-              icon: const Icon(Icons.share),
-              label: const Text('Share CSV'),
-            ),
-        ]),
+            const SizedBox(height: 8),
+            if (_reportData.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: _shareReport,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 48),
+                ),
+                icon: const Icon(Icons.share),
+                label: const Text('Share CSV'),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildReportTable() {
-    final columns = _reportData.first.keys.toList();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        columns: columns.map((c) => DataColumn(label: Text(c))).toList(),
-        rows: _reportData
-            .map((row) => DataRow(
-                  cells: columns
-                      .map((c) => DataCell(Text(row[c].toString())))
-                      .toList(),
-                ))
-            .toList(),
+    final columns = _reportType == 'Attendance'
+        ? ['Event', 'Date', 'Registrations', 'Attendance']
+        : ['Event', 'Date', 'Rating', 'Comment'];
+
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 16,
+          columns: columns
+              .map((c) => DataColumn(
+                    label: Text(
+                      c,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ))
+              .toList(),
+          rows: _reportData.map((row) {
+            return DataRow(
+              cells: columns.map((c) {
+                final value = row[c] ?? '';
+                return DataCell(
+                  c == 'Comment'
+                      ? Text(
+                          value.toString().length > 30
+                              ? '${value.toString().substring(0, 30)}...'
+                              : value.toString(),
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      : Text(value.toString()),
+                );
+              }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

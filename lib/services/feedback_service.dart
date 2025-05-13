@@ -7,14 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 class FeedbackService {
-  static const String apiUrl = 'http://192.168.100.240:5000';
-  //  'https://event-prediction-unihub-fb067f672467.herokuapp.com';
+  static const String apiUrl = 'http://10.113.90.182:5000';
 
   // Trigger event report generation
   Future<void> generateEventReport(String eventId) async {
     try {
       final response = await http.post(
-        Uri.parse('$apiUrl/generate-event-report'),
+        Uri.parse('$apiUrl/analytics/generate-event-report'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'eventID': eventId}),
       );
@@ -63,7 +62,7 @@ class FeedbackService {
   Future<Map<String, dynamic>> getEventPerformanceReport(String eventId) async {
     try {
       final response = await http.post(
-        Uri.parse('$apiUrl/generate-event-report'),
+        Uri.parse('$apiUrl/analytics/generate-event-report'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'eventID': eventId}),
       );
@@ -84,7 +83,7 @@ class FeedbackService {
   Future<Map<String, dynamic>> getClubHealthReport(String clubId) async {
     try {
       final response = await http.post(
-        Uri.parse('$apiUrl/generate-club-health'),
+        Uri.parse('$apiUrl/analytics/generate-club-health'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'clubID': clubId}),
       );
@@ -101,23 +100,22 @@ class FeedbackService {
     }
   }
 
-  // Member Engagement Data
-  Future<Map<String, dynamic>> getMemberEngagementData(String clubId) async {
+  // Feedback Tag Cloud
+  Future<Map<String, dynamic>> getFeedbackTagCloud() async {
     try {
-      final response = await http.post(
-        Uri.parse('$apiUrl/track-member-engagement'),
+      final response = await http.get(
+        Uri.parse('$apiUrl/analytics/feedback-tag-cloud'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'clubID': clubId}),
       );
 
       if (response.statusCode != 200) {
-        throw Exception('Failed to fetch engagement data: ${response.body}');
+        throw Exception('Failed to fetch tag cloud: ${response.body}');
       }
 
       final result = jsonDecode(response.body) as Map<String, dynamic>;
-      return result['engagementData'] as Map<String, dynamic>;
+      return result;
     } catch (e) {
-      debugPrint('Failed to fetch engagement data: $e');
+      debugPrint('Failed to fetch tag cloud: $e');
       rethrow;
     }
   }
