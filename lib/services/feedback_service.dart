@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 class FeedbackService {
   static const String apiUrl = 'http://10.0.2.2:5000';
 
+  //  'https://event-prediction-unihub-fb067f672467.herokuapp.com';
+
   // Trigger event report generation
   Future<void> generateEventReport(String eventId) async {
     try {

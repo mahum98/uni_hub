@@ -55,6 +55,7 @@ class _EventPageState extends State<EventPage> {
     _initializePage();
     _checkEventTiming();
     _fetchEngagementData();
+    _fetchRegisteredUsersCount();
     print('Event image URL: ${widget.event.eventImgUrl}');
   }
 
@@ -98,7 +99,7 @@ class _EventPageState extends State<EventPage> {
         .doc(widget.event.eventID)
         .collection('registeredUsers')
         .get();
-    return snapshot.size;
+    return snapshot.docs.length;
   }
 
   Future<void> _checkUserRegistrationStatus() async {
@@ -280,7 +281,7 @@ class _EventPageState extends State<EventPage> {
           eventStart.hour +
           (eventEnd.minute - eventStart.minute) / 60;
       if (dailyHours < 0) dailyHours += 24; // Handle overnight events
-      durationDisplay = '$dailyHours hrs daily';
+      durationDisplay = '${dailyHours.toInt()} hrs daily';
     } else {
       double duration = widget.event.duration.toDouble();
       durationDisplay = '$duration hrs';
@@ -561,13 +562,13 @@ class _EventPageState extends State<EventPage> {
           onPressed: disabled || isPast || isRegistered
               ? null
               : () async {
-                  // Optional: show temporary loading indicator here if needed
+                  isButtonDisabled.value = true;
+
                   final success = await _handleRegistration();
 
                   if (success) {
                     // Update registration state and disable the button
                     isRegistered = true;
-                    isButtonDisabled.value = true;
                   } else {
                     // Re-enable the button if registration failed
                     isButtonDisabled.value = false;
