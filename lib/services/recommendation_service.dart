@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class RecommendationService {
-  static const String baseUrl = 'http://127.0.0.1:5000';
+  static const String baseUrl = 'http://10.113.80.94:5000';
 
   // 'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
