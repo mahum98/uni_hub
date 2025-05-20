@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class RecommendationService {
-  static const String baseUrl = 'http://10.113.80.94:5000';
+  static const String baseUrl = //'http://192.168.0.195:5000';
 
-  // 'https://event-prediction-unihub-fb067f672467.herokuapp.com';
+
+      'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
   static Future<Map<String, List<String>>> fetchFeed(String userId) async {
     final response = await http.get(Uri.parse('$baseUrl/feed/$userId'));
@@ -22,9 +23,9 @@ class RecommendationService {
   }
 
   static Future<List<Map<String, dynamic>>>
-      fetchPopularEventsWithCounts() async {
+  fetchPopularEventsWithCounts() async {
     final response =
-        await http.get(Uri.parse('$baseUrl/popular-events?raw=true'));
+    await http.get(Uri.parse('$baseUrl/popular-events?raw=true'));
     if (response.statusCode == 200) {
       return List<Map<String, dynamic>>.from(json.decode(response.body));
     } else {
