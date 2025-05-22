@@ -1,3 +1,4 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uni_hub/pages/clubs/my_clubs_page.dart';
@@ -16,12 +17,14 @@ class Homepage extends StatefulWidget {
 }
 
 class _HomePageState extends State<Homepage> {
+  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
   int _selectedIndex = 0; // Default to FeedPage
   String? userId;
 
   @override
   void initState() {
     super.initState();
+    analytics.setAnalyticsCollectionEnabled(true);
     _getUserId();
     getFCMToken();
   }
