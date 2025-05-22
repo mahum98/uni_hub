@@ -7,8 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 class FeedbackService {
-  static const String apiUrl = 'http://10.113.80.94:5000';
-
+  static const String apiUrl = 'http://10.113.91.161:5000';
   //  'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 
   // Trigger event report generation

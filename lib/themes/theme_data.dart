@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   static const Color primary =
-      Colors.deepPurple; // Purple accent (vibrant, Instagram-like)
+      Colors.purple; // Purple accent (vibrant, Instagram-like)
   static const Color background =
       Color(0xFFFFFFFF); // Pure white for light mode
   static const Color surface =
