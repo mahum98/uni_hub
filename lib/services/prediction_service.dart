@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 class PredictionService {
   //static const String apiUrl = 'https://68f5-111-68-99-41.ngrok-free.app';
-  static const String apiUrl = 'http://192.168.18.129:5000';
+  static const String apiUrl = 'http://192.168.100.240:5000';
 
   // 'https://event-prediction-unihub-fb067f672467.herokuapp.com';
 

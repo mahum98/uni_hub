@@ -5,8 +5,8 @@ class AppColors {
       Colors.deepPurple; // Purple accent (vibrant, Instagram-like)
   static const Color background =
       Color(0xFFFFFFFF); // Pure white for light mode
-  static const Color surface =
-      Color(0xFFF5F5F5); // Light gray for cards, secondary backgrounds
+  static const Color surface = Color(0xFFF5F5F5);
+  static const Color onPrimary = Colors.white;
   static const Color onSurface = Color(0xFF1C1C1E); // Near-black for text/icons
   static const Color muted = Color(0xFF8E8E93); // Gray for secondary text/icons
   static const Color divider = Color(0xFFE5E5EA); // Subtle gray for dividers
@@ -71,9 +71,9 @@ final ThemeData lightMode = ThemeData(
   appBarTheme: AppBarTheme(
     backgroundColor: AppColors.primary,
     elevation: 0, // Flat, minimal look
-    iconTheme: IconThemeData(color: AppColors.onSurface),
+    iconTheme: IconThemeData(color: AppColors.onPrimary),
     titleTextStyle: TextStyle(
-      color: AppColors.onSurface,
+      color: AppColors.onPrimary,
       fontSize: 20,
       fontWeight: FontWeight.w600,
     ),
