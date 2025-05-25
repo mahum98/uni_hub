@@ -268,7 +268,7 @@ class _EventCreationPageState extends State<EventCreationPage> {
       Navigator.pop(context, true);
       FCMService().sendNotificationToTopic(
           event.eventID,
-          'Event ${widget.event != null ? 'Update' : 'Added'}!',
+          'Event ${widget.event != null ? 'Updated' : 'Added'}!',
           '${widget.event != null ? 'new event added by club ${event.clubID}' : 'event ${event.eventName} updated!'}',
           {'type': 'event_update', 'eventId': event.eventID});
     } catch (e) {

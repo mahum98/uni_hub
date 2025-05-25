@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -34,6 +35,13 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
   String _reportType = 'Attendance';
   DateTimeRange? _dateRange;
   List<Map<String, dynamic>> _reportData = [];
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -46,7 +54,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
     try {
       // Fetch club health
       _clubHealthData =
-      await FeedbackService().getClubHealthReport(widget.clubId);
+          await FeedbackService().getClubHealthReport(widget.clubId);
 
       // Fetch tag cloud
       _tagCloudData = await FeedbackService().getFeedbackTagCloud();
@@ -224,10 +232,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           children: [
             Text(
               'Registrations vs Attendance',
-              style: Theme
-                  .of(context)
-                  .textTheme
-                  .headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -363,10 +368,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           children: [
             Text(
               'Attendance Tracking',
-              style: Theme
-                  .of(context)
-                  .textTheme
-                  .headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -472,7 +474,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
     }
     final dir = await getTemporaryDirectory();
     final file =
-    await File('${dir.path}/club_report.csv').writeAsString(csv.toString());
+        await File('${dir.path}/club_report.csv').writeAsString(csv.toString());
     await Share.shareXFiles([XFile(file.path)], text: 'Club Metrics Report');
   }
 
@@ -480,11 +482,9 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Club Dashboard'),
+        title: const Text('Club Metrics'),
         elevation: 0,
-        backgroundColor: Theme
-            .of(context)
-            .primaryColor,
+        backgroundColor: Theme.of(context).primaryColor,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -496,38 +496,254 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-        onRefresh: _fetchClubMetrics,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_error != null)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.red[100],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(_error!,
-                      style: const TextStyle(color: Colors.red)),
+              onRefresh: _fetchClubMetrics,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_error != null)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.red[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(_error!,
+                            style: const TextStyle(color: Colors.red)),
+                      ),
+                    _buildMemberJoinChart(widget.clubId),
+                    const SizedBox(height: 16),
+                    _buildClubHealthSummary(),
+                    const SizedBox(height: 16),
+                    _buildFeedbackTagCloud(),
+                    const SizedBox(height: 16),
+                    _buildMembershipSection(),
+                    const SizedBox(height: 16),
+                    _buildEngagementSection(),
+                    const SizedBox(height: 16),
+                    _buildFeedbackSection(),
+                    const Divider(height: 32),
+                    _buildReportControls(),
+                    const SizedBox(height: 16),
+                    if (_reportData.isNotEmpty) _buildReportTable(),
+                  ],
                 ),
-              _buildClubHealthSummary(),
-              const SizedBox(height: 16),
-              _buildFeedbackTagCloud(),
-              const SizedBox(height: 16),
-              _buildMembershipSection(),
-              const SizedBox(height: 16),
-              _buildEngagementSection(),
-              const SizedBox(height: 16),
-              _buildFeedbackSection(),
-              const Divider(height: 32),
-              _buildReportControls(),
-              const SizedBox(height: 16),
-              if (_reportData.isNotEmpty) _buildReportTable(),
-            ],
-          ),
+              ),
+            ),
+    );
+  }
+
+  /// Call this in your State to fetch and bucket join‐dates:
+  Future<Map<DateTime, int>> _fetchCumulativeJoins(String clubId) async {
+    final snap = await FirebaseFirestore.instance
+        .collection('clubs')
+        .doc(clubId)
+        .collection('clubMembers')
+        .orderBy('joinedAt')
+        .get();
+
+    // Count per day
+    final Map<DateTime, int> daily = {};
+    for (var doc in snap.docs) {
+      final ts = doc.data()['joinedAt'] as Timestamp?;
+      if (ts == null) continue;
+      final d = DateTime(ts.toDate().year, ts.toDate().month, ts.toDate().day);
+      daily[d] = (daily[d] ?? 0) + 1;
+    }
+
+    // Sort keys and build cumulative
+    final dates = daily.keys.toList()..sort();
+    final Map<DateTime, int> cumulative = {};
+    int running = 0;
+    for (final day in dates) {
+      running += daily[day]!;
+      cumulative[day] = running;
+    }
+    return cumulative;
+  }
+
+  /// The widget itself. Drops into your Column.
+  Widget _buildMemberJoinChart(String clubId) {
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Members Joined Over Time',
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 220,
+              child: FutureBuilder<Map<DateTime, int>>(
+                future: _fetchCumulativeJoins(widget.clubId),
+                builder: (ctx, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final data = snap.data;
+                  if (data == null || data.isEmpty) {
+                    return Center(
+                      child: Text('No membership data yet.',
+                          style: Theme.of(ctx).textTheme.bodyMedium),
+                    );
+                  }
+
+                  final dataKeys = data.keys.toList()..sort();
+                  final firstDate = dataKeys.first;
+                  final lastDate = dataKeys.last;
+
+                  // Fill all missing days
+                  final fullData = <DateTime, int>{};
+                  for (int i = 0;
+                      i <= lastDate.difference(firstDate).inDays;
+                      i++) {
+                    final date = firstDate.add(Duration(days: i));
+                    fullData[date] = data[date] ?? 0;
+                  }
+
+                  final dates = fullData.keys.toList();
+                  final spots = <FlSpot>[];
+                  final labels = <String>[];
+
+                  for (int i = 0; i < dates.length; i++) {
+                    spots.add(
+                        FlSpot(i.toDouble(), fullData[dates[i]]!.toDouble()));
+                    labels.add(DateFormat.Md().format(dates[i]));
+                  }
+
+                  final chartWidth = dates.length * 40.0;
+
+                  // Auto-scroll to latest 30 days
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    final visibleWidth = MediaQuery.of(context).size.width - 60;
+                    final scrollTo = chartWidth - visibleWidth;
+                    if (_scrollController.hasClients && scrollTo > 0) {
+                      _scrollController.jumpTo(scrollTo);
+                    }
+                  });
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Fixed Y-axis
+                      SizedBox(
+                        width: 48,
+                        height: 200,
+                        child: LineChart(
+                          LineChartData(
+                            minY: 0,
+                            maxY: spots.map((e) => e.y).reduce(math.max) + 1,
+                            lineBarsData: [],
+                            titlesData: FlTitlesData(
+                              leftTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 40,
+                                  getTitlesWidget: (value, _) {
+                                    return Text(
+                                      value.toInt().toString(),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 10),
+                                    );
+                                  },
+                                ),
+                              ),
+                              topTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false)),
+                              rightTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false)),
+                              bottomTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false)),
+                            ),
+                            gridData: FlGridData(show: false),
+                            borderData: FlBorderData(show: false),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Scrollable X-axis chart
+                      Expanded(
+                        child: Scrollbar(
+                          controller: _scrollController,
+                          thumbVisibility: true,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            controller: _scrollController,
+                            child: SizedBox(
+                              width: chartWidth < MediaQuery.of(ctx).size.width
+                                  ? MediaQuery.of(ctx).size.width
+                                  : chartWidth,
+                              height: 200,
+                              child: LineChart(
+                                LineChartData(
+                                  minY: 0,
+                                  gridData: const FlGridData(show: true),
+                                  borderData: FlBorderData(show: true),
+                                  lineBarsData: [
+                                    LineChartBarData(
+                                      spots: spots,
+                                      isCurved: true,
+                                      barWidth: 2,
+                                      dotData: const FlDotData(show: true),
+                                      belowBarData: BarAreaData(
+                                        show: true,
+                                        color: Theme.of(ctx)
+                                            .primaryColor
+                                            .withOpacity(0.1),
+                                      ),
+                                      color: Theme.of(ctx).primaryColor,
+                                    )
+                                  ],
+                                  titlesData: FlTitlesData(
+                                    leftTitles: const AxisTitles(
+                                      sideTitles: SideTitles(showTitles: false),
+                                    ),
+                                    rightTitles: const AxisTitles(
+                                        sideTitles:
+                                            SideTitles(showTitles: false)),
+                                    topTitles: const AxisTitles(
+                                        sideTitles:
+                                            SideTitles(showTitles: false)),
+                                    bottomTitles: AxisTitles(
+                                      sideTitles: SideTitles(
+                                        showTitles: true,
+                                        reservedSize: 60,
+                                        getTitlesWidget: (value, meta) {
+                                          final idx = value.toInt();
+                                          if (idx < 0 || idx >= labels.length) {
+                                            return const SizedBox();
+                                          }
+                                          return SideTitleWidget(
+                                            axisSide: meta.axisSide,
+                                            child: Transform.rotate(
+                                              angle: -45 * math.pi / 180,
+                                              child: Text(labels[idx],
+                                                  style: const TextStyle(
+                                                      fontSize: 10)),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -549,10 +765,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Club Health',
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .headlineSmall),
+                style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
             _buildMetricRow(
                 Icons.person_add, 'New Members (30d)', newM.toString()),
@@ -575,9 +788,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, color: Theme
-              .of(context)
-              .primaryColor, size: 20),
+          Icon(icon, color: Theme.of(context).primaryColor, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(label)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -608,10 +819,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Feedback Tag Cloud',
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .headlineSmall),
+                style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -622,13 +830,8 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                 return Chip(
                   label: Text('$word ($count)'),
                   backgroundColor:
-                  Theme
-                      .of(context)
-                      .primaryColor
-                      .withValues(alpha: 0.1),
-                  labelStyle: TextStyle(color: Theme
-                      .of(context)
-                      .primaryColor),
+                      Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                  labelStyle: TextStyle(color: Theme.of(context).primaryColor),
                 );
               }).toList(),
             ),
@@ -647,10 +850,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         title: const Text('Total Members'),
         trailing: Text(
           '$_totalMembers',
-          style: Theme
-              .of(context)
-              .textTheme
-              .headlineSmall,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
       ),
     );
@@ -665,10 +865,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         title: const Text('Total Likes'),
         trailing: Text(
           '$_totalLikes',
-          style: Theme
-              .of(context)
-              .textTheme
-              .headlineSmall,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
       ),
     );
@@ -689,9 +886,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         _allFeedback.map((f) => f['rating'] as int).reduce((a, b) => a + b) /
             _allFeedback.length;
     final flaggedCount =
-        _allFeedback
-            .where((f) => f['isFlagged'] == true)
-            .length;
+        _allFeedback.where((f) => f['isFlagged'] == true).length;
 
     return Card(
       elevation: 4,
@@ -702,10 +897,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Feedback Analysis',
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .headlineSmall),
+                style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
             _buildMetricRow(
                 Icons.star, 'Avg Rating', '${avgRating.toStringAsFixed(1)}/5'),
@@ -727,10 +919,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Generate Report',
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .headlineSmall),
+                style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
             // Use Column instead of Row to stack elements vertically
             Column(
@@ -740,12 +929,10 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                   decoration: InputDecoration(
                     border: const OutlineInputBorder(),
                     contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     labelText: 'Report Type',
                     labelStyle:
-                    TextStyle(color: Theme
-                        .of(context)
-                        .primaryColor),
+                        TextStyle(color: Theme.of(context).primaryColor),
                   ),
                   value: _reportType,
                   onChanged: (v) => setState(() => _reportType = v!),
@@ -760,15 +947,13 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                     final dr = await showDateRangePicker(
                       context: context,
                       firstDate:
-                      DateTime.now().subtract(const Duration(days: 365)),
+                          DateTime.now().subtract(const Duration(days: 365)),
                       lastDate: DateTime.now(),
                       builder: (context, child) {
                         return Theme(
                           data: Theme.of(context).copyWith(
                             colorScheme: ColorScheme.light(
-                              primary: Theme
-                                  .of(context)
-                                  .primaryColor,
+                              primary: Theme.of(context).primaryColor,
                             ),
                           ),
                           child: child!,
@@ -781,9 +966,7 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                   label: Text(
                     _dateRange == null
                         ? 'Select Date Range'
-                        : '${DateFormat.yMd().format(
-                        _dateRange!.start)} - ${DateFormat.yMd().format(
-                        _dateRange!.end)}',
+                        : '${DateFormat.yMd().format(_dateRange!.start)} - ${DateFormat.yMd().format(_dateRange!.end)}',
                     overflow: TextOverflow.ellipsis,
                   ),
                   style: OutlinedButton.styleFrom(
@@ -829,13 +1012,12 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
         child: DataTable(
           columnSpacing: 16,
           columns: columns
-              .map((c) =>
-              DataColumn(
-                label: Text(
-                  c,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ))
+              .map((c) => DataColumn(
+                    label: Text(
+                      c,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ))
               .toList(),
           rows: _reportData.map((row) {
             return DataRow(
@@ -844,13 +1026,11 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                 return DataCell(
                   c == 'Comment'
                       ? Text(
-                    value
-                        .toString()
-                        .length > 30
-                        ? '${value.toString().substring(0, 30)}...'
-                        : value.toString(),
-                    overflow: TextOverflow.ellipsis,
-                  )
+                          value.toString().length > 30
+                              ? '${value.toString().substring(0, 30)}...'
+                              : value.toString(),
+                          overflow: TextOverflow.ellipsis,
+                        )
                       : Text(value.toString()),
                 );
               }).toList(),

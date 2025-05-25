@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:uni_hub/components/event.dart';
 import 'package:uni_hub/pages/events/engagement.dart';
 import 'package:uni_hub/services/feedback_service.dart';
@@ -17,6 +20,7 @@ class EventMetricsPage extends StatefulWidget {
 class _EventMetricsPageState extends State<EventMetricsPage>
     with SingleTickerProviderStateMixin {
   bool _isLoading = false;
+  bool _isChartLoading = true;
   Map<String, dynamic>? _eventPerformanceReport;
   int _registeredUsersCount = 0;
   int _likeCount = 0;
@@ -34,7 +38,10 @@ class _EventMetricsPageState extends State<EventMetricsPage>
   }
 
   Future<void> _fetchMetrics() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _isChartLoading = true;
+    });
     try {
       _registeredUsersCount = await _getRegisteredUsersCount();
       _likeCount = await EngagementsCollection().countEngagementsByType(
@@ -54,7 +61,10 @@ class _EventMetricsPageState extends State<EventMetricsPage>
         ),
       );
     } finally {
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _isChartLoading = false;
+      });
     }
   }
 
@@ -226,23 +236,12 @@ class _EventMetricsPageState extends State<EventMetricsPage>
           groups: _makeRatingBars(),
           labels: ratingLabels,
         ),
-        if (_likeSpots.isNotEmpty || _shareSpots.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _buildLineChartCard(
-            title: 'Likes and Shares Over Time',
-            likeSpots: _likeSpots,
-            shareSpots: _shareSpots,
-          ),
-        ] else if (!_isLoading) ...[
-          const SizedBox(height: 16),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No likes or shares data available.',
-                  style: TextStyle(fontSize: 14)),
-            ),
-          ),
-        ],
+        const SizedBox(height: 16),
+        _buildLineChartCard(
+          title: 'Likes and Shares Over Time',
+          likeSpots: _likeSpots,
+          shareSpots: _shareSpots,
+        ),
       ],
     );
   }
@@ -440,20 +439,7 @@ class _EventMetricsPageState extends State<EventMetricsPage>
     required List<FlSpot> likeSpots,
     required List<FlSpot> shareSpots,
   }) {
-    if (likeSpots.isEmpty && shareSpots.isEmpty) return const SizedBox.shrink();
-
-    double minX = double.maxFinite;
-    double maxX = double.negativeInfinity;
-    for (var spot in likeSpots + shareSpots) {
-      if (spot.x < minX) minX = spot.x;
-      if (spot.x > maxX) maxX = spot.x;
-    }
-    if (minX == double.maxFinite) minX = 0;
-    if (maxX == double.negativeInfinity) maxX = 0;
-
-    final range = maxX - minX;
-    final interval =
-        range < 2 * 86400000 ? 3600000 : 86400000; // 1 hour or 1 day
+    final hasData = likeSpots.isNotEmpty || shareSpots.isNotEmpty;
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -467,97 +453,138 @@ class _EventMetricsPageState extends State<EventMetricsPage>
                 style:
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 200,
-              child: LineChart(
-                LineChartData(
-                  lineBarsData: [
-                    if (likeSpots.isNotEmpty)
-                      LineChartBarData(
-                        spots: likeSpots,
-                        isCurved: true,
-                        color: Colors.blue,
-                        barWidth: 2,
-                        dotData: FlDotData(show: false),
-                      ),
-                    if (shareSpots.isNotEmpty)
-                      LineChartBarData(
-                        spots: shareSpots,
-                        isCurved: true,
-                        color: Colors.green,
-                        barWidth: 2,
-                        dotData: FlDotData(show: false),
-                      ),
-                  ],
-                  titlesData: FlTitlesData(
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        interval: interval.toDouble(),
-                        getTitlesWidget: (value, meta) {
-                          final date = DateTime.fromMillisecondsSinceEpoch(
-                              value.toInt());
-                          return Text(
-                            interval == 3600000
-                                ? '${date.hour}:00'
-                                : '${date.day}/${date.month}',
-                            style: const TextStyle(fontSize: 12),
-                          );
-                        },
-                      ),
-                    ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 40,
-                        getTitlesWidget: (value, meta) => Text(
-                          value.toInt().toString(),
-                          style: const TextStyle(fontSize: 12),
+
+            // Animate between loading / empty / chart
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: _isChartLoading
+                  // 1) Loading skeleton
+                  ? Container(
+                      key: const ValueKey('loading'),
+                      height: 200,
+                      color: Colors.grey.shade300,
+                    )
+                  : !hasData
+                      // 2) Empty state
+                      ? Container(
+                          key: const ValueKey('empty'),
+                          height: 200,
+                          alignment: Alignment.center,
+                          child: Text(
+                            'No likes or shares yet.',
+                            style: TextStyle(color: Colors.grey[600]),
+                          ),
+                        )
+                      // 3) Actual chart
+                      : SizedBox(
+                          key: const ValueKey('chart'),
+                          height: 200,
+                          child: LineChart(
+                            LineChartData(
+                              minX: likeSpots.fold<double>(
+                                  double.infinity, (m, e) => e.x < m ? e.x : m),
+                              maxX: likeSpots.fold<double>(
+                                  double.negativeInfinity,
+                                  (m, e) => e.x > m ? e.x : m),
+                              minY: 0,
+                              maxY: ([
+                                    ...likeSpots.map((s) => s.y),
+                                    ...shareSpots.map((s) => s.y)
+                                  ].fold<double>(0, (p, y) => y > p ? y : p)) +
+                                  1,
+                              gridData: FlGridData(
+                                  show: true, drawVerticalLine: false),
+                              borderData: FlBorderData(
+                                show: true,
+                                border: Border.all(color: Colors.grey.shade300),
+                              ),
+                              lineBarsData: [
+                                if (likeSpots.isNotEmpty)
+                                  LineChartBarData(
+                                    spots: likeSpots,
+                                    isCurved: true,
+                                    color: Colors.blue,
+                                    barWidth: 2,
+                                    dotData: FlDotData(show: false),
+                                  ),
+                                if (shareSpots.isNotEmpty)
+                                  LineChartBarData(
+                                    spots: shareSpots,
+                                    isCurved: true,
+                                    color: Colors.green,
+                                    barWidth: 2,
+                                    dotData: FlDotData(show: false),
+                                  ),
+                              ],
+                              titlesData: FlTitlesData(
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    getTitlesWidget: (value, meta) {
+                                      final date =
+                                          DateTime.fromMillisecondsSinceEpoch(
+                                              value.toInt());
+                                      return Transform.rotate(
+                                        angle: -45 * math.pi / 180,
+                                        child: Text(
+                                          DateFormat.Md().format(date),
+                                          style: const TextStyle(fontSize: 10),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                leftTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    reservedSize: 40,
+                                    getTitlesWidget: (v, meta) => Text(
+                                      v.toInt().toString(),
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ),
+                                topTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                                rightTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    topTitles:
-                        AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    rightTitles:
-                        AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  ),
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
-                  borderData: FlBorderData(
-                      show: true,
-                      border: Border.all(color: Colors.grey.shade300)),
-                  minX: minX,
-                  maxX: maxX,
-                  minY: 0,
-                  maxY: (likeSpots + shareSpots).fold(
-                          0,
-                          (prev, spot) =>
-                              spot.y.toInt() > prev ? spot.y.toInt() : prev) +
-                      1,
-                ),
+            ),
+
+            // Legend
+            if (!_isChartLoading && hasData) ...[
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (likeSpots.isNotEmpty) ...[
+                    _legendDot(Colors.blue),
+                    const SizedBox(width: 4),
+                    const Text('Likes'),
+                    const SizedBox(width: 16),
+                  ],
+                  if (shareSpots.isNotEmpty) ...[
+                    _legendDot(Colors.green),
+                    const SizedBox(width: 4),
+                    const Text('Shares'),
+                  ],
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (likeSpots.isNotEmpty) ...[
-                  Container(width: 12, height: 12, color: Colors.blue),
-                  const SizedBox(width: 4),
-                  const Text('Likes', style: TextStyle(fontSize: 12)),
-                  const SizedBox(width: 16),
-                ],
-                if (shareSpots.isNotEmpty) ...[
-                  Container(width: 12, height: 12, color: Colors.green),
-                  const SizedBox(width: 4),
-                  const Text('Shares', style: TextStyle(fontSize: 12)),
-                ],
-              ],
-            ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  Widget _legendDot(Color c) => Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+      );
 
   Widget _buildChipsSection(List<String> keywords) {
     if (keywords.isEmpty && !_isLoading) {

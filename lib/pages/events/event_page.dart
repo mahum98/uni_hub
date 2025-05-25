@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +56,6 @@ class _EventPageState extends State<EventPage> {
     _initializePage();
     _checkEventTiming();
     _fetchEngagementData();
-    _fetchRegisteredUsersCount();
     print('Event image URL: ${widget.event.eventImgUrl}');
   }
 
@@ -115,7 +115,6 @@ class _EventPageState extends State<EventPage> {
           ? (registeredSnapshot.data() as Map<String, dynamic>)['attended'] ??
               false
           : false;
-
       bool alreadyRegisteredOrRequested = await EventCollection()
           .isUserAlreadyRegisteredOrRequested(userId, widget.event);
       bool limitReached = widget.event.registrationLimit != null &&
@@ -465,9 +464,10 @@ class _EventPageState extends State<EventPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildRegisteredUsersSection(),
+            SizedBox(
+              height: 8,
+            ),
             if (!widget.event.happened) ...[
-              const SizedBox(height: 16),
               Wrap(
                 //mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
@@ -500,10 +500,13 @@ class _EventPageState extends State<EventPage> {
                           MaterialPageRoute(
                               builder: (context) => EventCreationPage(
                                   clubID: widget.event.clubID,
-                                  event: widget.event)))),
+                                  event: widget.event))).then(
+                          (value) => {if (value == true) setState(() {})})),
                 ],
               ),
-            ] else
+            ] else ...[
+              _buildRegisteredUsersSection(),
+              const SizedBox(height: 8),
               _buildActionButton(
                 "View Metrics",
                 () => Navigator.push(
@@ -512,7 +515,8 @@ class _EventPageState extends State<EventPage> {
                     builder: (context) => EventMetricsPage(event: widget.event),
                   ),
                 ),
-              ),
+              )
+            ],
           ],
         ),
       ),
@@ -542,12 +546,20 @@ class _EventPageState extends State<EventPage> {
           return const Center(child: CircularProgressIndicator());
         }
         final count = snapshot.data ?? 0;
-        return Text(
-          "Registered Users: $count",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: count > 0 ? Theme.of(context).primaryColor : Colors.grey,
+        return OutlinedButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RegisteredUsersPage(event: widget.event),
+            ),
+          ),
+          child: Text(
+            "Registered Users: $count",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: count > 0 ? Theme.of(context).primaryColor : Colors.grey,
+            ),
           ),
         );
       },
@@ -569,6 +581,9 @@ class _EventPageState extends State<EventPage> {
                   if (success) {
                     // Update registration state and disable the button
                     isRegistered = true;
+                    FirebaseAnalytics.instance.logEvent(
+                        name: 'event_registration',
+                        parameters: {'event': widget.event});
                   } else {
                     // Re-enable the button if registration failed
                     isButtonDisabled.value = false;

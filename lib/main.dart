@@ -4,13 +4,16 @@ import 'dart:math';
 import 'package:app_links/app_links.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:csv/csv.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/events/event_page_loader.dart';
 import 'package:uni_hub/themes/theme_data.dart';
 
@@ -67,6 +70,10 @@ Future<void> main() async {
     androidProvider: AndroidProvider.debug,
   );
   //checkConnectivity();
+  // await createClubsFromCSV();
+  //await ClubsCollection().addClubsToUsersArray();
+  //await ClubsCollection().updateAllClubMemberCounts();
+//  await ClubsCollection().autoAssignUsersToClubs();
   await updatePopularityScores();
   runApp(MyApp());
 }
@@ -243,6 +250,46 @@ Future<void> seedDummyData() async {
   }
 
   print("🎉 Dummy data added successfully.");
+}
+
+Future<void> createClubsFromCSV() async {
+  try {
+    final rawData = await rootBundle.loadString('assets/dummy_clubs.csv');
+    final fields = const CsvToListConverter().convert(rawData);
+
+    // Loop through each row (skip header)
+    for (int i = 1; i < fields.length; i++) {
+      final row = fields[i];
+      try {
+        final clubId = row[0].toString();
+        final clubCreatorId = row[1].toString();
+        final clubDescription = row[2].toString();
+        final clubImageUrl = row[3].toString();
+        final clubName = row[4].toString();
+        //final clubNameLower = row[5].toString();
+        final isPublic = row[7].toString().toLowerCase() == 'true';
+        //final memberCount = /*int.tryParse(row[7].toString()) ??*/ 0;
+        // final status = row[8].toString();
+
+        /* // Parse realistic DateTime from CSV (e.g., "2025-03-04 21:37:24")
+        final createdAtStr = row[9].toString();
+        final createdAt = DateFormat("yyyy-MM-dd HH:mm:ss").parse(createdAtStr);
+*/
+        await ClubsCollection().createNewClub(
+          clubId: clubId,
+          clubCreatorId: clubCreatorId,
+          clubName: clubName,
+          clubDescription: clubDescription,
+          clubImageUrl: clubImageUrl,
+          isPublic: isPublic,
+        );
+      } catch (e) {
+        print('Error on row $i: $e');
+      }
+    }
+  } catch (e) {
+    print('Error reading CSV: $e');
+  }
 }
 
 class MyApp extends StatefulWidget {

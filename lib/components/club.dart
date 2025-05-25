@@ -315,6 +315,98 @@ class ClubsCollection {
     }
   }
 
+  /// helper method to fix 'memberCount' field in club documents
+  Future<void> updateAllClubMemberCounts() async {
+    final FirebaseFirestore firestore = FirebaseFirestore.instance;
+    final clubsCollection = firestore.collection('clubs');
+
+    try {
+      final clubSnapshots = await clubsCollection.get();
+
+      for (final clubDoc in clubSnapshots.docs) {
+        final clubId = clubDoc.id;
+        final membersSnapshot =
+            await clubsCollection.doc(clubId).collection('clubMembers').get();
+
+        final memberCount = membersSnapshot.size;
+
+        await clubsCollection.doc(clubId).update({
+          'memberCount': memberCount,
+        });
+
+        print('Updated $clubId with memberCount: $memberCount');
+      }
+
+      print('All clubs updated successfully.');
+    } catch (e) {
+      print('Error updating member counts: $e');
+    }
+  }
+
+  /// helper method
+  /// Automatically assigns a predefined list of users to clubs that match their interests,
+  /// skipping any clubs the user is already a member of.
+  Future<void> autoAssignUsersToClubs() async {
+    final firestore = FirebaseFirestore.instance;
+    final clubsCol = firestore.collection('clubs');
+    final usersCol = firestore.collection('users');
+
+    // List of all user IDs to auto assign
+    final userIds = [
+      /*add uids here*/
+    ];
+
+    for (final uid in userIds) {
+      final userSnap = await usersCol.doc(uid).get();
+      if (!userSnap.exists) {
+        print('User $uid not found, skipping.');
+        continue;
+      }
+
+      final userData = userSnap.data()!;
+      final interests = (userData['interests'] as List<dynamic>?)
+              ?.map((i) => (i as String).toLowerCase())
+              .toList() ??
+          [];
+      final userName = userData['username'] as String? ?? 'Unknown';
+
+      if (interests.isEmpty) {
+        print('User $uid has no interests, skipping.');
+        continue;
+      }
+
+      final clubSnapshots = await clubsCol.get();
+      for (final clubDoc in clubSnapshots.docs) {
+        final clubId = clubDoc.id;
+        final clubData = clubDoc.data();
+        final clubName = (clubData['clubNameLower'] ?? '') as String;
+
+        final matches =
+            interests.any((interest) => clubName.contains(interest));
+        if (!matches) continue;
+
+        final memberDoc =
+            await clubsCol.doc(clubId).collection('clubMembers').doc(uid).get();
+
+        if (memberDoc.exists) {
+          print('User $uid already in club $clubId, skipping.');
+          continue;
+        }
+
+        await addUserToClub(
+          userID: uid,
+          clubID: clubId,
+          userName: userName,
+          role: 'member',
+        );
+
+        print('Added user $uid to club $clubId.');
+      }
+    }
+
+    print('autoAssignUsersToClubs completed.');
+  }
+
   /// Add a user to the club with a specific role
   Future<void> addUserToClub({
     required String userID,

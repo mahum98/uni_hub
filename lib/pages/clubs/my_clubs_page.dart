@@ -472,6 +472,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
           const Divider(height: 32),
           _buildSectionHeader("Requested Clubs"),
           _buildClubList(
+              requested: true,
               stream:
                   Stream.fromFuture(clubs.getRequestedClubs(currentUserId!)),
               emptyMessage: 'no club join requests pending')
@@ -495,6 +496,7 @@ class _MyClubsPageState extends State<MyClubsPage> {
   }
 
   Widget _buildClubList({
+    bool requested = false,
     required Stream<List<Club>> stream,
     required String emptyMessage,
   }) {
@@ -575,26 +577,32 @@ class _MyClubsPageState extends State<MyClubsPage> {
                         ? Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              ElevatedButton.icon(
-                                icon: Icon(
-                                  Icons.chat,
-                                  size: 16,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                ),
-                                label: Text("Discuss",
-                                    style: TextStyle(
-                                        color: Colors.black, fontSize: 12)),
-                                onPressed: () => club.status != 'suspended'
-                                    ? _openGroupDiscussions(context, club)
-                                    : null,
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 8),
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.secondary,
-                                ),
-                              ),
+                              requested
+                                  ? SizedBox.shrink()
+                                  : ElevatedButton.icon(
+                                      icon: Icon(
+                                        Icons.chat,
+                                        size: 16,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                      ),
+                                      label: Text("Discuss",
+                                          style: TextStyle(
+                                              color: Colors.black,
+                                              fontSize: 12)),
+                                      onPressed: () => club.status !=
+                                              'suspended'
+                                          ? _openGroupDiscussions(context, club)
+                                          : null,
+                                      style: ElevatedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 8),
+                                        backgroundColor: Theme.of(context)
+                                            .colorScheme
+                                            .secondary,
+                                      ),
+                                    ),
                               const SizedBox(width: 8),
                               OutlinedButton.icon(
                                 icon: Icon(
