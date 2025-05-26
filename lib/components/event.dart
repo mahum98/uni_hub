@@ -361,7 +361,8 @@ class EventCollection {
   // Method to update 'happened' field for all the events that have passed
   Future<void> updateEventStatus() async {
     try {
-      QuerySnapshot querySnapshot = await eventsRef.get();
+      QuerySnapshot querySnapshot =
+          await eventsRef.where('happened', isEqualTo: false).get();
 
       for (var doc in querySnapshot.docs) {
         Event event = Event.fromFirestore(doc);

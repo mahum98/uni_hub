@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:uni_hub/components/user.dart';
 import 'package:uni_hub/pages/clubs/club_metrics_page.dart';
 import 'package:uni_hub/pages/events/event_creation_page.dart';
 import 'package:uni_hub/pages/events/event_page.dart';
+
 import '../../components/notification_model.dart';
 import '../../services/fcm.dart';
 import 'club_management_page.dart';
@@ -41,7 +43,6 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   Timer? _debounceTimer;
   String clubStatus = 'pending';
   bool _isDescriptionExpanded = false;
-
 
   @override
   void initState() {
@@ -109,7 +110,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     try {
       final events = await EventCollection()
           .getEventsByClub(widget.club.clubID)
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 10));
       final now = DateTime.now();
       setState(() {
         clubEvents = _filterEvents(
@@ -405,34 +406,34 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
     return Scaffold(
       floatingActionButton: (isAdmin || isMember)
           ? Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Semantics(
-          label: 'Show announcements',
-          child: Stack(
-            children: [
-              FloatingActionButton(
-                onPressed: _showAnnouncementsDialog,
-                elevation: 3,
-                child: const Icon(Icons.campaign),
-              ),
-              if (hasNewAnnouncements)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+              padding: const EdgeInsets.all(16.0),
+              child: Semantics(
+                label: 'Show announcements',
+                child: Stack(
+                  children: [
+                    FloatingActionButton(
+                      onPressed: _showAnnouncementsDialog,
+                      elevation: 3,
+                      child: const Icon(Icons.campaign),
                     ),
-                  ),
+                    if (hasNewAnnouncements)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-        ),
-      )
+              ),
+            )
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
       body: CustomScrollView(
@@ -443,14 +444,14 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
             flexibleSpace: FlexibleSpaceBar(
               background: widget.club.clubImageUrl.isNotEmpty
                   ? Image.network(
-                widget.club.clubImageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.broken_image,
-                  size: 50,
-                  color: Colors.grey,
-                ),
-              )
+                      widget.club.clubImageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.broken_image,
+                        size: 50,
+                        color: Colors.grey,
+                      ),
+                    )
                   : Image.asset('assets/defclubimg.jpg', fit: BoxFit.cover),
             ),
             pinned: true,
@@ -477,7 +478,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     if (widget.club.status == 'pending')
                       Container(
                         margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: Colors.amber.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(16),
@@ -486,7 +488,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.hourglass_empty, size: 16, color: Colors.amber),
+                            Icon(Icons.hourglass_empty,
+                                size: 16, color: Colors.amber),
                             SizedBox(width: 8),
                             Text(
                               'Pending Approval',
@@ -508,7 +511,7 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                         //   style: theme.textTheme.titleMedium?.copyWith(
                         //     fontWeight: FontWeight.bold,
                         //   ),
-                      //  ),
+                        //  ),
                         const SizedBox(height: 8),
                         AnimatedCrossFade(
                           firstChild: Text(
@@ -517,27 +520,33 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                                 : "No description available",
                             maxLines: 3,
                             overflow: TextOverflow.fade,
-                            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(height: 1.4),
                           ),
                           secondChild: Text(
                             widget.club.clubDescription.isNotEmpty
                                 ? widget.club.clubDescription
                                 : "No description available",
-                            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(height: 1.4),
                           ),
                           crossFadeState: _isDescriptionExpanded
                               ? CrossFadeState.showSecond
                               : CrossFadeState.showFirst,
                           duration: const Duration(milliseconds: 200),
                         ),
-                        if (widget.club.clubDescription.length > 100) // toggle only if it's long
+                        if (widget.club.clubDescription.length >
+                            100) // toggle only if it's long
                           TextButton(
                             onPressed: () {
                               setState(() {
-                                _isDescriptionExpanded = !_isDescriptionExpanded;
+                                _isDescriptionExpanded =
+                                    !_isDescriptionExpanded;
                               });
                             },
-                            child: Text(_isDescriptionExpanded ? 'Show less' : 'Show more'),
+                            child: Text(_isDescriptionExpanded
+                                ? 'Show less'
+                                : 'Show more'),
                           ),
                       ],
                     ),
@@ -553,7 +562,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                             onPressed: () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => MembersListPage(clubID: widget.club.clubID),
+                                builder: (_) =>
+                                    MembersListPage(clubID: widget.club.clubID),
                               ),
                             ),
                             icon: const Icon(Icons.groups),
@@ -562,7 +572,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 10),
                             ),
                           ),
                         ),
@@ -575,7 +586,9 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                             child: OutlinedButton.icon(
                               onPressed: _toggleClubStatus,
                               icon: Icon(
-                                clubStatus == 'closed' ? Icons.lock: Icons.lock_open ,
+                                clubStatus == 'closed'
+                                    ? Icons.lock
+                                    : Icons.lock_open,
                               ),
                               label: Text(
                                 clubStatus == 'closed'
@@ -586,7 +599,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 10),
                               ),
                             ),
                           ),
@@ -599,10 +613,10 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     clubStatus == 'pending'
                         ? const SizedBox.shrink()
                         : isAdmin
-                        ? _buildAdminView()
-                        : isMember
-                        ? _buildMemberView()
-                        : _buildNonMemberView(),
+                            ? _buildAdminView()
+                            : isMember
+                                ? _buildMemberView()
+                                : _buildNonMemberView(),
 
                     // Events section with better visual separation
                     Padding(
@@ -643,39 +657,39 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     // Events list with better loading state
                     isLoadingEvents
                         ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: CircularProgressIndicator(),
-                      ),
-                    )
-                        : clubEvents.isEmpty
-                        ? Container(
-                      padding: const EdgeInsets.all(24),
-                      alignment: Alignment.center,
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.event_busy,
-                            size: 40,
-                            color: colorScheme.outline,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            "No upcoming events available",
-                            style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
+                            child: Padding(
+                              padding: EdgeInsets.all(16.0),
+                              child: CircularProgressIndicator(),
                             ),
-                          ),
-                        ],
-                      ),
-                    )
-                        : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: clubEvents.length,
-                      itemBuilder: (context, index) =>
-                          _buildEventCard(clubEvents[index]),
-                    ),
+                          )
+                        : clubEvents.isEmpty
+                            ? Container(
+                                padding: const EdgeInsets.all(24),
+                                alignment: Alignment.center,
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      Icons.event_busy,
+                                      size: 40,
+                                      color: colorScheme.outline,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      "No upcoming events available",
+                                      style: TextStyle(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: clubEvents.length,
+                                itemBuilder: (context, index) =>
+                                    _buildEventCard(clubEvents[index]),
+                              ),
 
                     // Past events section
                     Divider(
@@ -698,32 +712,32 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     // Past events list with improved empty state
                     pastEvents.isEmpty
                         ? Container(
-                      padding: const EdgeInsets.all(24),
-                      alignment: Alignment.center,
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.history,
-                            size: 40,
-                            color: colorScheme.outline,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            "No past events available",
-                            style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
+                            padding: const EdgeInsets.all(24),
+                            alignment: Alignment.center,
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.history,
+                                  size: 40,
+                                  color: colorScheme.outline,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  "No past events available",
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
-                    )
+                          )
                         : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: pastEvents.length,
-                      itemBuilder: (context, index) =>
-                          _buildEventCard(pastEvents[index]),
-                    ),
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: pastEvents.length,
+                            itemBuilder: (context, index) =>
+                                _buildEventCard(pastEvents[index]),
+                          ),
                   ],
                 ),
               ),
@@ -792,7 +806,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
 
                     // Public/Private badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: event.isPublic
                             ? Colors.green.withOpacity(0.1)
@@ -814,14 +829,16 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
                     // Date and time with icons
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today, size: 14, color: Colors.grey),
+                        const Icon(Icons.calendar_today,
+                            size: 14, color: Colors.grey),
                         const SizedBox(width: 4),
                         Text(
                           formattedDate,
                           style: const TextStyle(color: Colors.grey),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(Icons.access_time, size: 14, color: Colors.grey),
+                        const Icon(Icons.access_time,
+                            size: 14, color: Colors.grey),
                         const SizedBox(width: 4),
                         Text(
                           formattedTime,
@@ -841,72 +858,72 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
       ),
     );
   }
+
   Widget _buildAdminView() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12),
       child: widget.club.status == 'pending'
           ? const Text(
-        'This club is pending approval...',
-        style: TextStyle(fontStyle: FontStyle.italic),
-      )
+              'This club is pending approval...',
+              style: TextStyle(fontStyle: FontStyle.italic),
+            )
           : Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Admin Controls",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.primary,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Admin Controls",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildAdminActionCard(
+                      icon: Icons.manage_accounts,
+                      label: 'Manage',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ClubManagementPage(
+                            clubId: widget.club.clubID,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _buildAdminActionCard(
+                      icon: Icons.event_note,
+                      label: 'Add Event',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => EventCreationPage(
+                            clubID: widget.club.clubID,
+                          ),
+                        ),
+                      ).then((value) {
+                        if (value == true) _loadClubEvents();
+                      }),
+                    ),
+                    _buildAdminActionCard(
+                      icon: Icons.bar_chart,
+                      label: 'Metrics',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ClubMetricsPage(
+                            clubId: widget.club.clubID,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildAdminActionCard(
-                icon: Icons.manage_accounts,
-                label: 'Manage',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ClubManagementPage(
-                      clubId: widget.club.clubID,
-                    ),
-                  ),
-                ),
-              ),
-              _buildAdminActionCard(
-                icon: Icons.event_note,
-                label: 'Add Event',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => EventCreationPage(
-                      clubID: widget.club.clubID,
-                    ),
-                  ),
-                ).then((value) {
-                  if (value == true) _loadClubEvents();
-                }),
-              ),
-              _buildAdminActionCard(
-                icon: Icons.bar_chart,
-                label: 'Metrics',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ClubMetricsPage(
-                      clubId: widget.club.clubID,
-                    ),
-                  ),
-                ),
-              ),
-
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -936,7 +953,8 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 28, color: Theme.of(context).colorScheme.primary),
+              Icon(icon,
+                  size: 28, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 8),
               Text(
                 label,
@@ -954,62 +972,62 @@ class _ClubProfilePageState extends State<ClubProfilePage> {
   }
 
   Widget _buildMemberView() => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8.0),
-    child: ElevatedButton.icon(
-      onPressed: isMembershipLoading ? null : _toggleMembership,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.red.shade50,
-        foregroundColor: Colors.red,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: ElevatedButton.icon(
+          onPressed: isMembershipLoading ? null : _toggleMembership,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red.shade50,
+            foregroundColor: Colors.red,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          icon: isMembershipLoading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    color: Colors.red,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(Icons.person_remove),
+          label: const Text(
+            "Leave Club",
+            style: TextStyle(fontSize: 16),
+          ),
         ),
-      ),
-      icon: isMembershipLoading
-          ? const SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(
-          color: Colors.red,
-          strokeWidth: 2,
-        ),
-      )
-          : const Icon(Icons.person_remove),
-      label: const Text(
-        "Leave Club",
-        style: TextStyle(fontSize: 16),
-      ),
-    ),
-  );
+      );
 
   Widget _buildNonMemberView() => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8.0),
-    child: ElevatedButton.icon(
-      onPressed: isMembershipLoading ? null : _toggleMembership,
-      style: ElevatedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: ElevatedButton.icon(
+          onPressed: isMembershipLoading ? null : _toggleMembership,
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          icon: isMembershipLoading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                )
+              : Icon(!requested ? Icons.person_add : Icons.person_remove),
+          label: Text(
+            !requested
+                ? "Join Club"
+                : widget.club.isPublic
+                    ? "Leave Club"
+                    : "Undo Request",
+            style: const TextStyle(fontSize: 16),
+          ),
         ),
-      ),
-      icon: isMembershipLoading
-          ? const SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(
-          color: Colors.white,
-          strokeWidth: 2,
-        ),
-      )
-          : Icon(!requested ? Icons.person_add : Icons.person_remove),
-      label: Text(
-        !requested
-            ? "Join Club"
-            : widget.club.isPublic
-            ? "Leave Club"
-            : "Undo Request",
-        style: const TextStyle(fontSize: 16),
-      ),
-    ),
-  );
+      );
 }

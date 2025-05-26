@@ -36,7 +36,7 @@ class EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<EventPage> {
-  int registeredUsersCount = 0;
+  ValueNotifier<int> registeredUsersCount = ValueNotifier(0);
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   final ValueNotifier<bool> isButtonDisabled = ValueNotifier<bool>(false);
   bool isPast = false;
@@ -87,7 +87,7 @@ class _EventPageState extends State<EventPage> {
 
   Future<void> _fetchRegisteredUsersCount() async {
     try {
-      registeredUsersCount = await _getRegisteredUsersCount();
+      registeredUsersCount = ValueNotifier(await _getRegisteredUsersCount());
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error fetching registered users: $e');
     }
@@ -118,7 +118,7 @@ class _EventPageState extends State<EventPage> {
       bool alreadyRegisteredOrRequested = await EventCollection()
           .isUserAlreadyRegisteredOrRequested(userId, widget.event);
       bool limitReached = widget.event.registrationLimit != null &&
-          registeredUsersCount >= widget.event.registrationLimit!;
+          registeredUsersCount.value >= widget.event.registrationLimit!;
 
       isButtonDisabled.value =
           alreadyRegisteredOrRequested || limitReached || isUserRegistered;
@@ -310,15 +310,15 @@ class _EventPageState extends State<EventPage> {
               Icons.groups,
               "Registrations",
               widget.event.registrationLimit != null
-                  ? "$registeredUsersCount / ${widget.event.registrationLimit}"
-                  : "$registeredUsersCount",
+                  ? "${registeredUsersCount.value} / ${widget.event.registrationLimit}"
+                  : "${registeredUsersCount.value}",
             ),
             if (isPast) Divider(height: 24, color: Colors.grey.shade300),
             if (isPast)
               _detailRow(
                 Icons.check_circle,
                 "Attendance",
-                "${widget.event.attendance} / $registeredUsersCount",
+                "${widget.event.attendance} / ${registeredUsersCount.value}",
               ),
           ],
         ),
@@ -480,6 +480,7 @@ class _EventPageState extends State<EventPage> {
                                   RegisteredUsersPage(event: widget.event),
                             ),
                           )),
+                  SizedBox(width: 8),
                   _buildActionButton(
                       "Tasks",
                       () => Navigator.push(
@@ -492,7 +493,9 @@ class _EventPageState extends State<EventPage> {
                                   eventDate: widget.event.eventDate),
                             ),
                           )),
+                  SizedBox(width: 8),
                   _buildActionButton("QR Code", _showQrCodeDialog),
+                  SizedBox(width: 8),
                   _buildActionButton(
                       "Edit Event",
                       () => Navigator.push(
