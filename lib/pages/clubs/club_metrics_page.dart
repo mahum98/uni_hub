@@ -629,49 +629,56 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                   });
 
                   return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Fixed Y-axis
+                      // --- Fixed Y-axis chart (bottom aligned) ---
                       SizedBox(
                         width: 48,
-                        height: 200,
-                        child: LineChart(
-                          LineChartData(
-                            minY: 0,
-                            maxY: spots.map((e) => e.y).reduce(math.max) + 1,
-                            lineBarsData: [],
-                            titlesData: FlTitlesData(
-                              leftTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 40,
-                                  getTitlesWidget: (value, _) {
-                                    return Text(
-                                      value.toInt().toString(),
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 10),
-                                    );
-                                  },
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: SizedBox(
+                            height: 200,
+                            child: LineChart(
+                              LineChartData(
+                                minY: 0,
+                                maxY:
+                                    spots.map((e) => e.y).reduce(math.max) + 1,
+                                lineBarsData: [],
+                                titlesData: FlTitlesData(
+                                  leftTitles: AxisTitles(
+                                    sideTitles: SideTitles(
+                                      showTitles: true,
+                                      reservedSize: 40,
+                                      getTitlesWidget: (val, _) => Text(
+                                        val.toInt().toString(),
+                                        style: const TextStyle(fontSize: 10),
+                                      ),
+                                    ),
+                                  ),
+                                  topTitles: const AxisTitles(
+                                      sideTitles:
+                                          SideTitles(showTitles: false)),
+                                  rightTitles: const AxisTitles(
+                                      sideTitles:
+                                          SideTitles(showTitles: false)),
+                                  bottomTitles: const AxisTitles(
+                                      sideTitles:
+                                          SideTitles(showTitles: false)),
                                 ),
+                                borderData: FlBorderData(show: false),
+                                gridData: FlGridData(show: false),
                               ),
-                              topTitles: const AxisTitles(
-                                  sideTitles: SideTitles(showTitles: false)),
-                              rightTitles: const AxisTitles(
-                                  sideTitles: SideTitles(showTitles: false)),
-                              bottomTitles: const AxisTitles(
-                                  sideTitles: SideTitles(showTitles: false)),
                             ),
-                            gridData: FlGridData(show: false),
-                            borderData: FlBorderData(show: false),
                           ),
                         ),
                       ),
+
                       const SizedBox(width: 8),
-                      // Scrollable X-axis chart
+
+                      // --- Scrollable X-axis chart (no Scrollbar wrapper) ---
                       Expanded(
-                        child: Scrollbar(
-                          controller: _scrollController,
-                          thumbVisibility: true,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
                           child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             controller: _scrollController,
@@ -702,28 +709,27 @@ class _ClubMetricsPageState extends State<ClubMetricsPage> {
                                   ],
                                   titlesData: FlTitlesData(
                                     leftTitles: const AxisTitles(
-                                      sideTitles: SideTitles(showTitles: false),
-                                    ),
-                                    rightTitles: const AxisTitles(
                                         sideTitles:
                                             SideTitles(showTitles: false)),
                                     topTitles: const AxisTitles(
+                                        sideTitles:
+                                            SideTitles(showTitles: false)),
+                                    rightTitles: const AxisTitles(
                                         sideTitles:
                                             SideTitles(showTitles: false)),
                                     bottomTitles: AxisTitles(
                                       sideTitles: SideTitles(
                                         showTitles: true,
                                         reservedSize: 60,
-                                        getTitlesWidget: (value, meta) {
-                                          final idx = value.toInt();
-                                          if (idx < 0 || idx >= labels.length) {
+                                        getTitlesWidget: (v, meta) {
+                                          final i = v.toInt();
+                                          if (i < 0 || i >= labels.length)
                                             return const SizedBox();
-                                          }
                                           return SideTitleWidget(
                                             axisSide: meta.axisSide,
                                             child: Transform.rotate(
                                               angle: -45 * math.pi / 180,
-                                              child: Text(labels[idx],
+                                              child: Text(labels[i],
                                                   style: const TextStyle(
                                                       fontSize: 10)),
                                             ),

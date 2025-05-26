@@ -343,80 +343,83 @@ class _FeedPageState extends State<FeedPage> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       )
-                    : ListView(
-                        children: [
-                          if (popularEvents.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.all(12.0),
-                              child: Text("🔥 Popular Events",
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium!
-                                      .copyWith(fontWeight: FontWeight.bold)),
-                            ),
-                            SizedBox(
-                              height:
-                                  180, // Reduced height to fit tighter layout
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: popularEvents.length,
-                                itemBuilder: (context, index) {
-                                  final event = popularEvents[index];
-                                  return FutureBuilder<String>(
-                                    future: _getEventTag(event),
-                                    builder: (context, snapshot) {
-                                      return Container(
-                                        width: 280,
-                                        margin: const EdgeInsets.symmetric(
-                                            horizontal: 8),
-                                        child: _buildPopularEventCard(event,
-                                            tag: snapshot.data ?? ""),
-                                      );
-                                    },
-                                  );
-                                },
+                    : RefreshIndicator(
+                        onRefresh: _fetchEvents,
+                        child: ListView(
+                          children: [
+                            if (popularEvents.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.all(12.0),
+                                child: Text("🔥 Popular Events",
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium!
+                                        .copyWith(fontWeight: FontWeight.bold)),
                               ),
-                            ),
-                          ],
-                          if (recommendedEvents.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.all(12.0),
-                              child: Text("🎯 For You",
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium!
-                                      .copyWith(fontWeight: FontWeight.bold)),
-                            ),
-                            ...recommendedEvents
-                                .map((event) => FutureBuilder<String>(
+                              SizedBox(
+                                height:
+                                    180, // Reduced height to fit tighter layout
+                                child: ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: popularEvents.length,
+                                  itemBuilder: (context, index) {
+                                    final event = popularEvents[index];
+                                    return FutureBuilder<String>(
                                       future: _getEventTag(event),
                                       builder: (context, snapshot) {
-                                        return _buildEventCard(event,
-                                            tag: snapshot.data ?? "");
+                                        return Container(
+                                          width: 280,
+                                          margin: const EdgeInsets.symmetric(
+                                              horizontal: 8),
+                                          child: _buildPopularEventCard(event,
+                                              tag: snapshot.data ?? ""),
+                                        );
                                       },
-                                    ))
-                                .toList(),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            if (recommendedEvents.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.all(12.0),
+                                child: Text("🎯 For You",
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium!
+                                        .copyWith(fontWeight: FontWeight.bold)),
+                              ),
+                              ...recommendedEvents
+                                  .map((event) => FutureBuilder<String>(
+                                        future: _getEventTag(event),
+                                        builder: (context, snapshot) {
+                                          return _buildEventCard(event,
+                                              tag: snapshot.data ?? "");
+                                        },
+                                      ))
+                                  .toList(),
+                            ],
+                            if (events.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.all(12.0),
+                                child: Text("🗓 Upcoming Events",
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge!
+                                        .copyWith(fontWeight: FontWeight.bold)),
+                              ),
+                              ...events
+                                  .map((event) => FutureBuilder<String>(
+                                        future: _getEventTag(event),
+                                        builder: (context, snapshot) {
+                                          return _buildEventCard(event,
+                                              tag: snapshot.data ?? "");
+                                        },
+                                      ))
+                                  .toList(),
+                            ],
                           ],
-                          if (events.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.all(12.0),
-                              child: Text("🗓 Upcoming Events",
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge!
-                                      .copyWith(fontWeight: FontWeight.bold)),
-                            ),
-                            ...events
-                                .map((event) => FutureBuilder<String>(
-                                      future: _getEventTag(event),
-                                      builder: (context, snapshot) {
-                                        return _buildEventCard(event,
-                                            tag: snapshot.data ?? "");
-                                      },
-                                    ))
-                                .toList(),
-                          ],
-                        ],
+                        ),
                       ),
           ),
         ],

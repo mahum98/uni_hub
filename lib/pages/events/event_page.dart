@@ -36,7 +36,7 @@ class EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<EventPage> {
-  ValueNotifier<int> registeredUsersCount = ValueNotifier(0);
+  late ValueNotifier<int> registeredUsersCount;
   final String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
   final ValueNotifier<bool> isButtonDisabled = ValueNotifier<bool>(false);
   bool isPast = false;
@@ -51,16 +51,19 @@ class _EventPageState extends State<EventPage> {
   @override
   void initState() {
     super.initState();
+    registeredUsersCount = ValueNotifier(0);
     _likeCount = ValueNotifier<int>(0);
     _isLiked = ValueNotifier<bool>(false);
     _initializePage();
     _checkEventTiming();
+    _fetchRegisteredUsersCount();
     _fetchEngagementData();
     print('Event image URL: ${widget.event.eventImgUrl}');
   }
 
   @override
   void dispose() {
+    registeredUsersCount.dispose();
     _likeCount.dispose();
     _isLiked.dispose();
     isButtonDisabled.dispose();
@@ -68,7 +71,6 @@ class _EventPageState extends State<EventPage> {
   }
 
   Future<void> _initializePage() async {
-    await _fetchRegisteredUsersCount();
     await _checkUserRegistrationStatus();
   }
 
@@ -87,7 +89,8 @@ class _EventPageState extends State<EventPage> {
 
   Future<void> _fetchRegisteredUsersCount() async {
     try {
-      registeredUsersCount = ValueNotifier(await _getRegisteredUsersCount());
+      final regs = await _getRegisteredUsersCount();
+      registeredUsersCount.value = regs;
     } catch (e) {
       Fluttertoast.showToast(msg: 'Error fetching registered users: $e');
     }
