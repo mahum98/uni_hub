@@ -51,7 +51,7 @@ class _EventPageState extends State<EventPage> {
   @override
   void initState() {
     super.initState();
-    registeredUsersCount = ValueNotifier(0);
+    registeredUsersCount = ValueNotifier<int>(0);
     _likeCount = ValueNotifier<int>(0);
     _isLiked = ValueNotifier<bool>(false);
     _initializePage();
