@@ -217,11 +217,27 @@ class _SearchedProfileState extends State<SearchedProfile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CircleAvatar(
-                  radius: MediaQuery.of(context).size.width * 0.20,
-                  backgroundImage:
-                      _getProfilePicture(p.userData['profilePicture']),
-                  backgroundColor: theme.colorScheme.primary,
+                Container(
+                  width: double.infinity,
+                  height: 200,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 150,
+                        height: 150,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          image: DecorationImage(
+                            image: _getProfilePicture(
+                                p.userData['profilePicture']),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Center(

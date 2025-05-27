@@ -455,28 +455,31 @@ class _MyClubsPageState extends State<MyClubsPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          _buildSectionHeader("Administration"),
-          _buildClubList(
-            stream: clubs.getAdminClubs(currentUserId!),
-            emptyMessage: "You do not administer any clubs.",
-          ),
-          const Divider(height: 32),
-          _buildSectionHeader("Memberships"),
-          _buildClubList(
-            stream: clubs.getMemberClubs(currentUserId!),
-            emptyMessage: "You have not joined any clubs.",
-          ),
-          const Divider(height: 32),
-          _buildSectionHeader("Requested Clubs"),
-          _buildClubList(
-              requested: true,
-              stream:
-                  Stream.fromFuture(clubs.getRequestedClubs(currentUserId!)),
-              emptyMessage: 'no club join requests pending')
-        ],
+      body: RefreshIndicator(
+        onRefresh: () async => setState(() {}),
+        child: ListView(
+          padding: const EdgeInsets.all(16.0),
+          children: [
+            _buildSectionHeader("Administration"),
+            _buildClubList(
+              stream: clubs.getAdminClubs(currentUserId!),
+              emptyMessage: "You do not administer any clubs.",
+            ),
+            const Divider(height: 32),
+            _buildSectionHeader("Memberships"),
+            _buildClubList(
+              stream: clubs.getMemberClubs(currentUserId!),
+              emptyMessage: "You have not joined any clubs.",
+            ),
+            const Divider(height: 32),
+            _buildSectionHeader("Requested Clubs"),
+            _buildClubList(
+                requested: true,
+                stream:
+                    Stream.fromFuture(clubs.getRequestedClubs(currentUserId!)),
+                emptyMessage: 'no club join requests pending')
+          ],
+        ),
       ),
     );
   }

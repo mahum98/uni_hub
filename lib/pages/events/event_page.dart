@@ -160,6 +160,18 @@ class _EventPageState extends State<EventPage> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                onPressed: () {
+                  _initializePage();
+                  _checkEventTiming();
+                  _fetchRegisteredUsersCount();
+                  _fetchEngagementData();
+                },
+                tooltip: 'Refresh friends list',
+              ),
+            ],
             expandedHeight: 300.0,
             floating: false,
             pinned: true,

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   static const Color primary =
       Colors.deepPurple; // Purple accent (vibrant, Instagram-like)
-  static const Color secondary =
-      Colors.deepPurpleAccent; // Purple accent (vibrant, Instagram-like)
+  static const Color secondary = Colors.deepPurpleAccent;
 
   static const Color background =
       Color(0xFFFFFFFF); // Pure white for light mode
@@ -65,8 +64,8 @@ const TextTheme minimalTextThemeDark = TextTheme(
 final ThemeData lightMode = ThemeData(
   colorScheme: ColorScheme.light().copyWith(
     primary: AppColors.primary,
+    secondary: AppColors.secondary,
     surface: AppColors.surface,
-    background: AppColors.background,
     onSurface: AppColors.onSurface,
     onPrimary: AppColors.background, // White text on primary buttons
   ),
@@ -108,7 +107,6 @@ final ThemeData darkMode = ThemeData(
   colorScheme: ColorScheme.dark().copyWith(
     primary: AppColors.primary,
     surface: AppColors.surfaceDark,
-    background: AppColors.backgroundDark,
     onSurface: AppColors.onSurfaceDark,
     onPrimary: AppColors.background,
   ),
