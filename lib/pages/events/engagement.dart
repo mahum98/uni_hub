@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uni_hub/components/event.dart';
 
 
 /// Represents an engagement (e.g., like, share) for an event.
@@ -164,7 +163,7 @@ class EngagementsCollection {
           .where('userID', isEqualTo: userID)
           .get();
       return snapshot.docs
-          .map((doc) => doc.data() as Map<String, dynamic>)
+          .map((doc) => doc.data())
           .toList();
     } catch (e) {
       print('Error searching for engagements: $e');

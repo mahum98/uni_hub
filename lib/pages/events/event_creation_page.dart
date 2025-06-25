@@ -13,6 +13,8 @@ import 'package:uni_hub/services/cloudinary_service.dart';
 import 'package:uni_hub/services/fcm.dart';
 import 'package:uni_hub/services/prediction_service.dart';
 
+import 'event_page.dart';
+
 class EventCreationPage extends StatefulWidget {
   final Event? event;
   final String clubID;
@@ -77,27 +79,34 @@ class _EventCreationPageState extends State<EventCreationPage> {
   int _currentMessageIndex = 0;
   Timer? _messageTimer;
 
+  bool get isEditMode => widget.event != null;
+
   @override
   void initState() {
     super.initState();
     _endDate = _eventDate;
-    if (widget.event != null) {
-      _eventImgUrl = widget.event!.eventImgUrl;
-      _eventName = widget.event!.eventName;
-      _eventDate = widget.event!.eventDate.toDate();
-      _description = widget.event!.description;
-      _endDate = widget.event!.endDate.toDate();
-      _isAllDay = widget.event!.isAllDay;
-      _startTime = TimeOfDay.fromDateTime(widget.event!.eventDate.toDate());
-      _endTime = TimeOfDay.fromDateTime(widget.event!.endDate.toDate());
-      _enableAttendance = widget.event!.qrCode != null ? true : false;
-      _location = widget.event!.location;
-      _eventType = widget.event!.eventType;
-      _isPublic = widget.event!.isPublic;
-      _isIndoor = widget.event!.isIndoor;
-      _link = widget.event!.link;
-      _registrationLimit = widget.event!.registrationLimit;
-      _registrationFormQuestions = widget.event!.registrationForm!;
+    if (isEditMode) {
+      _eventImgUrl = widget.event?.eventImgUrl;
+      _eventName = widget.event?.eventName ?? '';
+      _eventDate = widget.event?.eventDate.toDate() ?? DateTime.now();
+      _description = widget.event?.description ?? '';
+      _endDate = widget.event?.endDate.toDate() ?? DateTime.now();
+      _isAllDay = widget.event?.isAllDay ?? false;
+      _startTime = TimeOfDay.fromDateTime(
+          widget.event?.eventDate.toDate() ?? DateTime.now());
+      _endTime = TimeOfDay.fromDateTime(
+          widget.event?.endDate.toDate() ?? DateTime.now());
+      _enableAttendance = widget.event?.qrCode != null ? true : false;
+      _location = widget.event?.location ?? '';
+      _eventType = Event.allowedEventTypes.contains(widget.event!.eventType)
+          ? widget.event!.eventType
+          : 'Other';
+      _isPublic = widget.event?.isPublic ?? false;
+      _isIndoor = widget.event?.isIndoor ?? false;
+      _link = widget.event?.link;
+      _registrationLimit = widget.event?.registrationLimit;
+      if (widget.event!.registrationForm != [])
+        _registrationFormQuestions = widget.event?.registrationForm ?? [];
     }
     _fetchClubName();
     _updateDuration();
@@ -263,12 +272,23 @@ class _EventCreationPageState extends State<EventCreationPage> {
     final event =
         _buildEvent(eventID, qrCode: qrCode, eventImgUrl: uploadedUrl);
     try {
-      await EventCollection().eventsRef.doc(eventID).set(event.toMap());
-      Fluttertoast.showToast(msg: 'Event "${event.eventName}" created!');
-      Navigator.pop(context, true);
+      await EventCollection()
+          .eventsRef
+          .doc(eventID)
+          .set(event.toMap(), SetOptions(merge: true));
+      Fluttertoast.showToast(
+          msg:
+              'Event "${event.eventName}" ${widget.event == null ? 'created!' : 'updated!'}');
+      Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+              builder: (context) => EventPage(
+                    event: event,
+                    isAdmin: true,
+                  )));
       FCMService().sendNotificationToTopic(
           event.eventID,
-          'Event ${widget.event != null ? 'Updated' : 'Added'}!',
+          'Event ${widget.event != null ? 'Updnullated' : 'Added'}!',
           '${widget.event != null ? 'new event added by club ${event.clubID}' : 'event ${event.eventName} updated!'}',
           {'type': 'event_update', 'eventId': event.eventID});
     } catch (e) {
@@ -871,7 +891,8 @@ class _EventCreationPageState extends State<EventCreationPage> {
                     foregroundColor: Colors.white,
                     elevation: 6,
                   ),
-                  child: const Text('Create Event',
+                  child: Text(
+                      '${widget.event == null ? "Create" : "Update"} Event',
                       style:
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ),
@@ -1430,9 +1451,4 @@ class _EventCreationPageState extends State<EventCreationPage> {
       ),
     );
   }
-}
-
-extension CompareDateOnly on DateTime {
-  bool isSameDay(DateTime other) =>
-      year == other.year && month == other.month && day == other.day;
 }

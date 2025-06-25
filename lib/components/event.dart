@@ -9,6 +9,25 @@ class Event {
     'Fair',
     'Competition',
     'Activity',
+    /*'Conference',
+    'Hackathon',
+    'Guest Lecture',
+    'Orientation',
+    'Webinar',
+    'Training',
+    'Panel Discussion',
+    'Exhibition',
+    'Fundraiser',
+    'Networking',
+    'Social',
+    'Cultural Festival',
+    'Sports Event',
+    'Awareness Campaign',
+    'Q&A Session',
+    'Debate',
+    'Movie Screening',
+    'Alumni Meetup',
+    'Recruitment Drive',*/
     'Other',
   ];
 
@@ -508,7 +527,7 @@ class EventCollection {
       return querySnapshot.docs
           .map((doc) => {
                 'feedbackID': doc.id,
-                ...doc.data() as Map<String, dynamic>,
+                ...doc.data(),
               })
           .toList();
     } catch (e) {

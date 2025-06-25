@@ -309,9 +309,8 @@ class ClubsCollection {
       final clubsSnapshot =
           await getAllClubs(user.id).first; // get first event from stream
       final clubIds = clubsSnapshot.map((c) => c.clubID).toList();
-      await user.reference.set({
-        'clubs': clubIds,
-      }, SetOptions(merge: true)); // merge to avoid overwriting
+      await user.reference.set({'clubs': clubIds, 'club': FieldValue.delete()},
+          SetOptions(merge: true)); // merge to avoid overwriting
     }
   }
 

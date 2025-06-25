@@ -227,7 +227,7 @@ class _EventPageState extends State<EventPage> {
                         end: Alignment.bottomCenter,
                         colors: [
                           Colors.transparent,
-                          Colors.black.withOpacity(0.7),
+                          Colors.black.withValues(alpha: 0.7),
                         ],
                       ),
                     ),
@@ -513,13 +513,15 @@ class _EventPageState extends State<EventPage> {
                   SizedBox(width: 8),
                   _buildActionButton(
                       "Edit Event",
-                      () => Navigator.push(
+                      () => Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
                               builder: (context) => EventCreationPage(
                                   clubID: widget.event.clubID,
-                                  event: widget.event))).then(
-                          (value) => {if (value == true) setState(() {})})),
+                                  event: widget
+                                      .event))) /*.then(
+                          (value) => {if (value == true) setState(() {})})*/
+                      ),
                 ],
               ),
             ] else ...[
@@ -613,7 +615,7 @@ class _EventPageState extends State<EventPage> {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             elevation: 6,
             backgroundColor: disabled || isPast || isRegistered
-                ? Colors.grey[400]?.withOpacity(0.8)
+                ? Colors.grey[400]?.withValues(alpha: 0.8)
                 : Theme.of(context).primaryColor,
           ),
           child: Text(

@@ -78,9 +78,7 @@ class _ChatsPageState extends State<ChatsPage> {
         DateTime? lastMessageTime;
         String lastMessageText = "No messages yet";
         if (messageSnapshot.docs.isNotEmpty) {
-          final lastMessage = messageSnapshot.docs.first.data() as Map<
-              String,
-              dynamic>;
+          final lastMessage = messageSnapshot.docs.first.data();
           lastMessageText = lastMessage['text'] ?? "No text";
           lastMessageTime = (lastMessage['timestamp'] as Timestamp?)?.toDate();
         }
@@ -172,9 +170,9 @@ class _ChatsPageState extends State<ChatsPage> {
                 final otherUserData = _cachedUserMap[otherUserId]!;
                 otherUserName = otherUserData['username'] ?? 'Unknown User';
                 otherUserProfile = otherUserData['profilePicture'] ?? '';
-              } else if (_cachedAppManagerIds!.contains(otherUserId) &&
-                  _cachedAppManagerMap!.containsKey(otherUserId)) {
-                final appManagerDoc = _cachedAppManagerMap![otherUserId]!;
+              } else if (_cachedAppManagerIds.contains(otherUserId) &&
+                  _cachedAppManagerMap.containsKey(otherUserId)) {
+                final appManagerDoc = _cachedAppManagerMap[otherUserId]!;
                 otherUserName = appManagerDoc.exists
                     ? 'App Manager-${appManagerDoc['managerName'] ?? 'Unknown'}'
                     : 'Unknown Participant';
