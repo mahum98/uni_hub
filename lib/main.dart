@@ -7,12 +7,15 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:csv/csv.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:logger/logger.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:uni_hub/components/club.dart';
 import 'package:uni_hub/pages/events/event_page_loader.dart';
 import 'package:uni_hub/themes/theme_data.dart';
@@ -21,6 +24,23 @@ import 'authentication/start_page.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  await dotenv.load(fileName: ".env");
+  await FirebaseAppCheck.instance.activate(
+    androidProvider: AndroidProvider.debug,
+  );
+
+  runApp(MyApp());
+  // Run popularity scoring in background
+  scheduleMicrotask(() {
+    compute(_updatePopularityScoresInIsolate, null);
+  });
+}
 
 void setupNotificationChannels() async {
   const AndroidNotificationChannel chatChannel = AndroidNotificationChannel(
@@ -51,7 +71,10 @@ void setupNotificationChannels() async {
 }
 
 void checkConnectivity() {
-  Connectivity().onConnectivityChanged.listen((result) {
+  Connectivity()
+      .onConnectivityChanged
+      .debounceTime(const Duration(seconds: 2))
+      .listen((result) {
     if (result == ConnectivityResult.none) {
       Fluttertoast.showToast(msg: 'No internet connection!');
     } else {
@@ -60,69 +83,177 @@ void checkConnectivity() {
   });
 }
 
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  await dotenv.load(fileName: ".env");
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: AndroidProvider.debug,
-  );
-  //checkConnectivity();
-  // await createClubsFromCSV();
-  //await ClubsCollection().addClubsToUsersArray();
-  //await ClubsCollection().updateAllClubMemberCounts();
-//  await ClubsCollection().autoAssignUsersToClubs();
-  await updatePopularityScores();
-  runApp(MyApp());
-}
-
-Future<void> updatePopularityScores() async {
+void _updatePopularityScoresInIsolate(dynamic _) async {
   try {
-    // Check if scores need updating
-    final flagDoc = await FirebaseFirestore.instance
-        .collection('metadata')
-        .doc('popularityUpdated')
-        .get();
+    final firestore = FirebaseFirestore.instance;
+
+    final flagDoc =
+        await firestore.collection('metadata').doc('popularityUpdated').get();
+
     if (flagDoc.exists && flagDoc.data()!['updated'] == true) {
+      final logger = Logger();
+
+      logger.i('Popularity scores updated');
+
       print('Popularity scores already updated, skipping...');
       return;
     }
 
-    final usersSnapshot =
-        await FirebaseFirestore.instance.collection('users').get();
-    print('Updating popularity scores for ${usersSnapshot.docs.length} users');
+    const batchSize = 100;
+    final usersRef = firestore.collection('users');
+    Query query = usersRef.orderBy(FieldPath.documentId).limit(batchSize);
+    DocumentSnapshot? lastDoc;
+    int totalProcessed = 0;
 
-    final batch = FirebaseFirestore.instance.batch();
-    for (var userDoc in usersSnapshot.docs) {
-      final userId = userDoc.id;
-      final userData = userDoc.data();
-      final friendCount = userData['friendCount'] ?? 0;
+    while (true) {
+      final querySnapshot = await query.get();
+      final docs = querySnapshot.docs;
 
-      // Fetch engagement count (requires index)
-      final engagementsSnapshot = await FirebaseFirestore.instance
-          .collectionGroup('engagements')
-          .where('userID', isEqualTo: userId)
-          .get();
-      final engagementCount = engagementsSnapshot.docs.length;
+      if (docs.isEmpty) break;
 
-      final popularityScore = (friendCount * 2) + engagementCount;
-      batch.update(
-        FirebaseFirestore.instance.collection('users').doc(userId),
-        {'popularityScore': popularityScore},
-      );
+      final batch = firestore.batch();
+
+      for (final userDoc in docs) {
+        final userId = userDoc.id;
+        final Map<String, dynamic>? userData =
+            userDoc.data() as Map<String, dynamic>?;
+        final friendCount = userData?['friendCount'] ?? 0;
+
+        final engagementsSnapshot = await firestore
+            .collectionGroup('engagements')
+            .where('userID', isEqualTo: userId)
+            .get();
+
+        final engagementCount = engagementsSnapshot.docs.length;
+        final popularityScore = (friendCount * 2) + engagementCount;
+
+        batch.update(usersRef.doc(userId), {
+          'popularityScore': popularityScore,
+        });
+      }
+
+      await batch.commit();
+      totalProcessed += docs.length;
+      print('✅ Processed $totalProcessed users');
+
+      lastDoc = docs.last;
+      query = usersRef
+          .orderBy(FieldPath.documentId)
+          .startAfterDocument(lastDoc)
+          .limit(batchSize);
     }
 
-    await batch.commit();
-    print('Popularity scores updated successfully');
-
-    await FirebaseFirestore.instance
+    await firestore
         .collection('metadata')
         .doc('popularityUpdated')
         .set({'updated': true});
+
+    print('✅ Popularity scores updated successfully!');
   } catch (e) {
-    print('Error updating popularity scores: $e');
+    print('❌ Error updating popularity scores: $e');
+  }
+}
+
+class MyApp extends StatefulWidget {
+  MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final AppLinks _appLinks = AppLinks();
+
+  @override
+  void initState() {
+    super.initState();
+    // Set up notifications in the background
+    scheduleMicrotask(() {
+      setupNotificationChannels();
+    });
+    _initDeepLinks();
+    // Optionally enable: checkConnectivity();
+  }
+
+  Future<void> _initDeepLinks() async {
+    // Handle initial deep link (app opened via link)
+    final initialUri = await _appLinks.getInitialLink();
+    if (initialUri != null) {
+      _handleDeepLink(initialUri);
+    }
+
+    // Listen for deep links while app is running
+    _appLinks.uriLinkStream.listen(_handleDeepLink, onError: (err) {
+      debugPrint('Error handling deep link: $err');
+    });
+  }
+
+  void _handleDeepLink(Uri uri) {
+    if (uri.scheme == 'unihub' && uri.host == 'event') {
+      final eventId =
+          uri.pathSegments.isNotEmpty ? uri.pathSegments.last : null;
+      if (eventId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (navigatorKey.currentState != null) {
+            navigatorKey.currentState!.push(
+              MaterialPageRoute(
+                builder: (context) => EventPageLoader(eventId: eventId),
+              ),
+            );
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      // For normal date format
+      supportedLocales: const [
+        Locale('en', 'GB'),
+        Locale('en', 'US'),
+        Locale('en', 'IN'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      localeResolutionCallback: (locale, supportedLocales) {
+        for (var supportedLocale in supportedLocales) {
+          if (supportedLocale.languageCode == locale?.languageCode &&
+              supportedLocale.countryCode == locale?.countryCode) {
+            return supportedLocale;
+          }
+        }
+        return supportedLocales.first;
+      },
+      locale: const Locale('en', 'IN'),
+      navigatorKey: navigatorKey,
+      debugShowCheckedModeBanner: false,
+      title: 'University Hub',
+      theme: lightMode,
+      darkTheme: darkMode,
+      themeMode: ThemeMode.system,
+      initialRoute: '/',
+      routes: {
+        '/': (context) => StartPage(),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name?.startsWith('/event') ?? false) {
+          final uri = Uri.parse(settings.name!);
+          final eventId = uri.pathSegments.last;
+          return MaterialPageRoute(
+            builder: (context) => EventPageLoader(eventId: eventId),
+          );
+        }
+        return null;
+      },
+      onGenerateInitialRoutes: (initialRoute) {
+        //DeepLinkHandler handled by _initDeepLinks
+        return [MaterialPageRoute(builder: (_) => StartPage())];
+      },
+    );
   }
 }
 
@@ -289,99 +420,5 @@ Future<void> createClubsFromCSV() async {
     }
   } catch (e) {
     print('Error reading CSV: $e');
-  }
-}
-
-class MyApp extends StatefulWidget {
-  MyApp({super.key});
-
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  final AppLinks _appLinks = AppLinks();
-
-  @override
-  void initState() {
-    super.initState();
-    _initDeepLinks();
-  }
-
-  Future<void> _initDeepLinks() async {
-    // Handle initial deep link (app opened via link)
-    final initialUri = await _appLinks.getInitialLink();
-    if (initialUri != null) {
-      _handleDeepLink(initialUri);
-    }
-
-    // Listen for deep links while app is running
-    _appLinks.uriLinkStream.listen(_handleDeepLink, onError: (err) {
-      debugPrint('Error handling deep link: $err');
-    });
-  }
-
-  void _handleDeepLink(Uri uri) {
-    if (uri.scheme == 'unihub' && uri.host == 'event') {
-      final eventId =
-          uri.pathSegments.isNotEmpty ? uri.pathSegments.last : null;
-      if (eventId != null && navigatorKey.currentState != null) {
-        navigatorKey.currentState!.push(
-          MaterialPageRoute(
-            builder: (context) => EventPageLoader(eventId: eventId),
-          ),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      // For normal date format
-      supportedLocales: const [
-        Locale('en', 'GB'),
-        Locale('en', 'US'),
-        Locale('en', 'IN'),
-      ],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      localeResolutionCallback: (locale, supportedLocales) {
-        for (var supportedLocale in supportedLocales) {
-          if (supportedLocale.languageCode == locale?.languageCode &&
-              supportedLocale.countryCode == locale?.countryCode) {
-            return supportedLocale;
-          }
-        }
-        return supportedLocales.first;
-      },
-      locale: const Locale('en', 'IN'),
-      navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: false,
-      title: 'University Hub',
-      theme: lightMode,
-      darkTheme: darkMode,
-      themeMode: ThemeMode.system,
-      initialRoute: '/',
-      routes: {
-        '/': (context) => StartPage(),
-      },
-      onGenerateRoute: (settings) {
-        if (settings.name?.startsWith('/event') ?? false) {
-          final uri = Uri.parse(settings.name!);
-          final eventId = uri.pathSegments.last;
-          return MaterialPageRoute(
-            builder: (context) => EventPageLoader(eventId: eventId),
-          );
-        }
-        return null;
-      },
-      onGenerateInitialRoutes: (initialRoute) {
-        //DeepLinkHandler handled by _initDeepLinks
-        return [MaterialPageRoute(builder: (_) => StartPage())];
-      },
-    );
   }
 }
