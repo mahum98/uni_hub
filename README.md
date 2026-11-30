@@ -1,16 +1,13 @@
-# uni_hub
+# University Hub 
 
-A new Flutter project.
+## Final Year Project
+Flutter · Python · Flask · Firebase · Scikit-learn
 
-## Getting Started
+Developed a full-stack AI-powered social platform for university students using Flutter, Flask
+REST APIs, and Firebase.
 
-This project is a starting point for a Flutter application.
+Integrated machine learning services for collaborative-filtering recommendations, sentiment
+classification, and event-attendance prediction.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Implemented Firebase Cloud Messaging for notifications and Firebase Analytics for user
+insights.
